@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>组织调整申请</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .tabs { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 16px; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+    .tab:hover { color: #1890ff; } .tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"], input[type="date"], textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus, input[type="date"]:focus, textarea:focus { border-color: #1890ff; }
+    input[type="text"] { width: 200px; } select { width: 200px; }
+    textarea { height: auto; min-height: 60px; resize: vertical; width: 100%; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; } .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; } .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; } .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; } .tbl .link:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .tag-warning { color: #faad14; background: #fffbe6; border-color: #ffe58f; }
+    .tag-default { color: #999; background: #fafafa; border-color: #d9d9d9; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; } .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 800px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; } .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 120px; min-width: 120px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; height: 32px; padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 13px; color: #333; background: #fff; outline: none; transition: border-color .2s, box-shadow .2s; box-sizing: border-box; font-family: inherit; }
+    .fg input:focus, .fg select:focus, .fg textarea:focus { border-color: #40a9ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.15); }
+    .fg input[readonly], .fg select[disabled] { background: #f5f7fa; color: #999; cursor: not-allowed; }
+    .fg input::placeholder, .fg textarea::placeholder { color: #bfbfbf; }
+    .fg textarea { height: auto; min-height: 60px; resize: vertical; }
+    .fg .half-row { display: flex; gap: 20px; flex: 1; width: 100%; }
+    .fg .half-row .half-field { flex: 1; display: flex; align-items: flex-start; }
+    .fg .half-row .half-field label { width: 100px; min-width: 100px; white-space: nowrap; }
+    .form-section { margin-bottom: 20px; padding: 14px 16px; background: #fafbfc; border-radius: 6px; border: 1px solid #f0f0f0; }
+    .form-section-title { font-size: 14px; font-weight: 600; color: #1890ff; margin-bottom: 12px; padding-left: 10px; border-left: 3px solid #1890ff; line-height: 1; }
+    .form-section .fg { margin-bottom: 10px; }
+    .form-section .fg:last-child { margin-bottom: 0; }
+    .form-section:last-child { margin-bottom: 0; }
+    .page-title { color: #000; font-size: 16px; margin: 14px 0 10px; font-weight: 600; border-left: 3px solid #1890ff; padding-left: 8px; }
+    .section-divider { border: none; border-top: 2px dashed #e8e8e8; margin: 16px 0; }
+    .half-field select { height: 32px; }
+    /* 类型选择卡片 */
+    .type-selector { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    .type-card { flex: 1; min-width: 140px; padding: 18px 12px; border: 2px solid #e8e8e8; border-radius: 8px; text-align: center; cursor: pointer; transition: all .2s; }
+    .type-card:hover { border-color: #1890ff; background: #e6f7ff; }
+    .type-card .tc-icon { font-size: 28px; margin-bottom: 6px; }
+    .type-card .tc-label { font-size: 14px; font-weight: 500; color: #333; }
+    .type-card .tc-desc { font-size: 12px; color: #999; margin-top: 4px; }
+    /* 审批步骤 */
+    .steps { display: flex; align-items: center; justify-content: center; margin: 16px 0 20px; }
+    .step { display: flex; align-items: center; gap: 8px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: #e8e8e8; color: #999; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+    .step.active .step-num { background: #1890ff; color: #fff; }
+    .step.done .step-num { background: #52c41a; color: #fff; }
+    .step-label { font-size: 13px; color: #999; }
+    .step.active .step-label { color: #1890ff; font-weight: 500; }
+    .step.done .step-label { color: #52c41a; }
+    .step-line { width: 50px; height: 2px; background: #e8e8e8; margin: 0 6px; }
+    .step-line.done { background: #52c41a; }
+    .approval-item { display: flex; margin-bottom: 12px; padding: 10px 14px; background: #fafafa; border-radius: 4px; border: 1px solid #e8e8e8; }
+    .approval-avatar { width: 32px; height: 32px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-right: 12px; flex-shrink: 0; }
+    .approval-info { flex: 1; }
+    .approval-name { font-size: 13px; font-weight: 500; color: #333; }
+    .approval-time { font-size: 12px; color: #999; margin-top: 2px; }
+    .approval-comment { font-size: 13px; color: #666; margin-top: 4px; }
+    /* 合并可视化 */
+    .merge-visual { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 0; flex-wrap: wrap; }
+    .merge-box { padding: 10px 16px; border-radius: 6px; color: #fff; font-weight: 600; font-size: 13px; text-align: center; min-width: 100px; }
+    .merge-arrow { font-size: 22px; color: #1890ff; }
+    .merge-source-list { border: 1px solid #d9d9d9; border-radius: 4px; max-height: 160px; overflow-y: auto; }
+    .merge-source-item { display: flex; align-items: center; padding: 6px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+    .merge-source-item:last-child { border-bottom: none; }
+    .merge-source-item input { margin-right: 8px; cursor: pointer; }
+    .merge-source-item:hover { background: #f5f7fa; }
+    /* 拆分列表 */
+    .split-item { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .split-item input { flex: 1; }
+    /* 编辑对比区域 */
+    .compare-wrap { display: flex; gap: 16px; margin-bottom: 16px; }
+    .compare-col { flex: 1; border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; }
+    .compare-col-header { padding: 8px 14px; font-weight: 600; font-size: 13px; text-align: center; }
+    .compare-col.old .compare-col-header { background: #fff7e6; color: #d48806; border-bottom: 2px solid #ffd591; }
+    .compare-col.new .compare-col-header { background: #e6f7ff; color: #1890ff; border-bottom: 2px solid #91d5ff; }
+    .compare-row { display: flex; padding: 6px 14px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .compare-row:last-child { border-bottom: none; }
+    .compare-row:hover { background: #fafafa; }
+    .compare-row .clabel { width: 100px; min-width: 100px; color: #999; text-align: right; padding-right: 10px; }
+    .compare-row .cval { flex: 1; color: #333; word-break: break-all; }
+    .compare-row.changed .cval { color: #1890ff; font-weight: 500; }
+    /* 岗位标签 */
+    .pos-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pos-tag { display: inline-flex; align-items: center; padding: 4px 10px; background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 4px; font-size: 12px; color: #2f54eb; }
+    .pos-tag .pos-count { margin-left: 6px; background: #2f54eb; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; line-height: 18px; }
+    .pos-tag-small { display: inline-flex; align-items: center; padding: 2px 8px; background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 3px; font-size: 12px; color: #389e0d; margin: 2px; }
+    /* 合并多组织选择 */
+    .merge-org-list { border: 1px solid #d9d9d9; border-radius: 4px; max-height: 200px; overflow-y: auto; }
+    .merge-org-item { display: flex; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; cursor: pointer; }
+    .merge-org-item:last-child { border-bottom: none; }
+    .merge-org-item:hover { background: #e6f7ff; }
+    .merge-org-item.selected { background: #e6f7ff; }
+    .merge-org-item input[type=checkbox] { margin-right: 10px; cursor: pointer; }
+    .merge-org-item .moi-info { flex: 1; }
+    .merge-org-item .moi-name { font-weight: 500; color: #333; }
+    .merge-org-item .moi-dept { font-size: 12px; color: #999; margin-top: 2px; }
+    .merge-org-item .moi-pos { font-size: 12px; color: #2f54eb; margin-top: 2px; }
+    .merge-summary { background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 6px; padding: 14px; margin-top: 12px; }
+    .merge-summary-title { font-weight: 600; color: #2f54eb; margin-bottom: 8px; font-size: 13px; }
+    /* 拆分岗位分配 */
+    .split-org-block { border: 1px solid #e8e8e8; border-radius: 6px; margin-bottom: 12px; overflow: hidden; }
+    .split-org-header { display: flex; align-items: center; padding: 10px 14px; background: #fafafa; border-bottom: 1px solid #e8e8e8; gap: 10px; }
+    .split-org-header .soh-num { width: 24px; height: 24px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+    .split-org-header input { flex: 1; font-weight: 500; }
+    .split-org-body { padding: 12px 14px; }
+    .split-org-body .sob-label { font-size: 12px; color: #999; margin-bottom: 6px; }
+    .split-pos-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; padding: 6px; border: 1px dashed #d9d9d9; border-radius: 4px; background: #fafafa; }
+    .split-pos-item { display: inline-flex; align-items: center; padding: 3px 8px; background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: move; }
+    .split-pos-item .sp-remove { margin-left: 6px; color: #ff4d4f; cursor: pointer; font-size: 14px; }
+    /* 拆分块组织字段 */
+    .split-org-fields { padding: 12px 14px; border-top: 1px solid #f0f0f0; background: #fafcff; }
+    .split-org-fields .sof-row { display: flex; gap: 12px; margin-bottom: 8px; }
+    .split-org-fields .sof-fg { flex: 1; display: flex; align-items: center; gap: 4px; font-size: 12px; }
+    .split-org-fields .sof-fg label { width: 70px; min-width: 70px; text-align: right; color: #666; font-size: 12px; white-space: nowrap; }
+    .split-org-fields .sof-fg label .req { color: #ff4d4f; }
+    .split-org-fields .sof-fg input, .split-org-fields .sof-fg select { flex: 1; height: 26px; font-size: 12px; border: 1px solid #d9d9d9; border-radius: 3px; padding: 2px 6px; }
+    .split-org-fields .sof-fg textarea { flex: 1; min-height: 32px; font-size: 12px; border: 1px solid #d9d9d9; border-radius: 3px; padding: 2px 6px; resize: vertical; }
+    /* 岗位配置区域 */
+    .pos-cfg-wrap { margin-top: 12px; border: 1px solid #e8e8e8; border-radius: 6px; overflow: hidden; }
+    .pos-cfg-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fafafa; border-bottom: 1px solid #e8e8e8; }
+    .pos-cfg-header .pch-title { font-weight: 600; font-size: 13px; color: #333; }
+    .pos-cfg-header .pch-count { font-size: 12px; color: #999; }
+    .pos-cfg-list { padding: 10px 14px; min-height: 40px; }
+    .pos-cfg-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 12px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; }
+    .pos-cfg-item:hover { border-color: #91d5ff; background: #f0f8ff; }
+    .pos-cfg-item .pci-name { flex: 1; }
+    .pos-cfg-item .pci-name input { width: 100%; height: 28px; font-size: 13px; border: 1px solid #d9d9d9; border-radius: 3px; padding: 2px 8px; }
+    .pos-cfg-item .pci-count { width: 100px; display: flex; align-items: center; gap: 4px; }
+    .pos-cfg-item .pci-count input { width: 60px; height: 28px; font-size: 13px; border: 1px solid #d9d9d9; border-radius: 3px; padding: 2px 8px; text-align: center; }
+    .pos-cfg-item .pci-count span { font-size: 12px; color: #666; }
+    .pos-cfg-empty { padding: 16px; text-align: center; color: #ccc; font-size: 13px; }
+    /* 编辑对比中的岗位对比 */
+    .compare-pos-section { padding: 10px 14px; border-top: 2px dashed #e8e8e8; }
+    .compare-pos-section .cps-title { font-size: 12px; font-weight: 600; color: #666; margin-bottom: 6px; }
+    /* 文件上传 */
+    .file-list { margin-top: 6px; }
+    .file-item { display: flex; align-items: center; padding: 4px 8px; background: #f5f7fa; border-radius: 4px; margin-bottom: 4px; font-size: 13px; }
+    .file-item .fname { flex: 1; margin-left: 6px; }
+    .file-item .fremove { color: #ff4d4f; cursor: pointer; margin-left: 8px; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>组织架构</b><i>/</i><b>组织调整申请</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="0" onclick="switchTab('0')">全部申请</div>
+        <div class="tab" data-tab="1" onclick="switchTab('1')">待审批</div>
+        <div class="tab" data-tab="2" onclick="switchTab('2')">已通过</div>
+        <div class="tab" data-tab="3" onclick="switchTab('3')">已驳回</div>
+        <div class="tab" data-tab="4" onclick="switchTab('4')">历史记录</div>
+      </div>
+      <div id="tabTableArea">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div><label>申请类型</label><br><select id="selType" onchange="renderTable()"><option value="">全部类型</option><option value="新增">新增</option><option value="编辑">编辑</option><option value="停用">停用</option><option value="启用">启用</option><option value="合并">合并</option><option value="拆分">拆分</option><option value="撤销">撤销</option></select></div>
+            <div><label>组织名称</label><br><input type="text" id="selName" placeholder="请输入组织名称"></div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn" onclick="renderTable()">&#128269; 查询</button>
+            <button class="btn" onclick="doReset()">&#128260; 重置</button>
+            <button class="btn btn-primary" onclick="openApplyDialog()">&#128640; 发起申请</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+        <div class="pager" id="pagerArea"></div>
+      </div>
+      <div id="tabHistoryArea" class="hidden">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div><label>组织名称</label><br><input type="text" id="selHistName" placeholder="请输入组织名称" oninput="renderHistoryTable()"></div>
+            <div><label>操作类型</label><br><select id="selHistType" onchange="renderHistoryTable()"><option value="">全部</option><option value="新增">新增</option><option value="编辑">编辑</option><option value="停用">停用</option><option value="启用">启用</option><option value="合并">合并</option><option value="拆分">拆分</option></select></div>
+          </div>
+          <div class="toolbar-right"><button class="btn" onclick="renderHistoryTable()">&#128269; 查询</button><button class="btn" onclick="doResetHistory()">&#128260; 重置</button></div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl"><thead id="histTableHead"></thead><tbody id="histTableBody"></tbody></table></div>
+        <div class="pager" id="histPager"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 发起申请弹窗（第一步：选择类型） ========== -->
+<div class="overlay" id="applyTypeOverlay">
+  <div class="dialog" style="width:650px;">
+    <div class="dialog-header"><h3>发起组织调整申请</h3><button class="dialog-close" onclick="closeApplyType()">&times;</button></div>
+    <div class="dialog-body">
+      <div style="text-align:center;color:#666;margin-bottom:8px;">请选择申请类型</div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('新增')"><div class="tc-icon">&#10133;</div><div class="tc-label">新增组织</div><div class="tc-desc">申请新增一个组织</div></div>
+        <div class="type-card" onclick="selectApplyType('编辑')"><div class="tc-icon">&#9998;</div><div class="tc-label">编辑组织</div><div class="tc-desc">修改现有组织信息</div></div>
+        <div class="type-card" onclick="selectApplyType('停用')"><div class="tc-icon">&#9209;</div><div class="tc-label">停用组织</div><div class="tc-desc">停用启用中的组织</div></div>
+      </div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('启用')"><div class="tc-icon">&#9654;</div><div class="tc-label">启用组织</div><div class="tc-desc">重新启用已停用组织</div></div>
+        <div class="type-card" onclick="selectApplyType('合并')"><div class="tc-icon">&#128279;</div><div class="tc-label">合并组织</div><div class="tc-desc">将多个组织合并</div></div>
+        <div class="type-card" onclick="selectApplyType('拆分')"><div class="tc-icon">&#128165;</div><div class="tc-label">拆分组织</div><div class="tc-desc">将组织拆分为多个</div></div>
+      </div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('撤销')"><div class="tc-icon">&#10060;</div><div class="tc-label">撤销申请</div><div class="tc-desc">撤销现有组织调整</div></div>
+      </div>
+
+    </div>
+    <div class="dialog-footer"><button class="btn" onclick="closeApplyType()">取 消</button></div>
+  </div>
+</div>
+
+<!-- ========== 申请表单弹窗（第二步） ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:820px;">
+    <div class="dialog-header"><h3 id="formDialogTitle">组织调整申请</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="page-title">申请信息</div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>申请类型</label><div class="fc"><input type="text" id="f_applyType" disabled style="font-weight:600;color:#1890ff;"></div></div>
+        <div class="fg" style="flex:1;"><label>申请日期</label><div class="fc"><input type="text" id="f_applyDate" disabled></div></div>
+      </div>
+      <div class="fg"><label><span class="req">*</span>方案名称</label><div class="fc"><input type="text" id="f_schemeName" placeholder="请输入方案名称" maxlength="50"></div></div>
+      <div class="fg"><label><span class="req">*</span>申请原因</label><div class="fc"><textarea id="f_reason" maxlength="500" placeholder="请输入调整原因及背景"></textarea></div></div>
+      <!-- 选择原组织（编辑/停用/启用/合并/拆分时显示） -->
+      <div id="selectOrgArea" class="hidden">
+        <div class="fg"><label><span class="req">*</span>选择原组织</label><div class="fc"><select id="f_selectOrg" onchange="loadOrgData()"><option value="">请选择要操作的组织</option></select></div></div>
+      </div>
+      <hr class="section-divider">
+      <!-- 编辑对比区域（编辑时显示） -->
+      <div id="editCompareArea" class="hidden">
+        <div class="page-title">原组织信息对比</div>
+        <div class="compare-wrap">
+          <div class="compare-col old">
+            <div class="compare-col-header">ℹ️ 原信息</div>
+            <div id="oldInfoContent"><div style="padding:20px;text-align:center;color:#999;">请先选择原组织</div></div>
+          </div>
+          <div class="compare-col new">
+            <div class="compare-col-header">✏️ 新信息（可修改）</div>
+            <div id="newInfoContent"><div style="padding:20px;text-align:center;color:#999;">请先选择原组织</div></div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:#999;margin-bottom:12px;">ℹ️ 请在右侧"新信息"栏中修改需要变更的字段，未修改的字段将保持原值</div>
+        <!-- 编辑岗位对比 -->
+        <div id="editPosCompareArea" class="hidden">
+          <div class="page-title">岗位配置对比</div>
+          <div class="compare-wrap">
+            <div class="compare-col old">
+              <div class="compare-col-header">ℹ️ 原岗位</div>
+              <div id="oldPosContent" class="compare-pos-section"><div style="padding:16px;text-align:center;color:#999;">请先选择原组织</div></div>
+            </div>
+            <div class="compare-col new">
+              <div class="compare-col-header">✏️ 新岗位（可修改）</div>
+              <div id="newPosContent" class="compare-pos-section"><div style="padding:16px;text-align:center;color:#999;">请先选择原组织</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 组织详情（新增时直接显示，编辑时已含在对比区域右侧） -->
+      <div id="orgDetailArea" class="hidden">
+        <div class="page-title">组织详情</div>
+        <div class="form-section">
+          <div class="form-section-title">基本信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门编码</label><div class="fc"><input type="text" id="f_orgCode" placeholder="如：ORG001"></div></div>
+            <div class="half-field"><label><span class="req">*</span>名称</label><div class="fc"><input type="text" id="f_name" placeholder="请输入名称"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门全称</label><div class="fc"><input type="text" id="f_fullName" placeholder="请输入部门全称"></div></div>
+            <div class="half-field"><label>层级</label><div class="fc"><input type="text" id="f_level" readonly style="background:#f5f7fa;"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field" style="flex:2;"><label>上级部门</label><div class="fc"><input type="text" id="f_parentDept" placeholder="上级部门"></div></div>
+            <div class="half-field"></div>
+          </div></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">组织信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>用工形式</label><div class="fc"><select id="f_workType"><option>一类工程</option><option>二类外包</option></select></div></div>
+            <div class="half-field"><label>分管领导</label><div class="fc"><input type="text" id="f_supervisor" placeholder="请输入分管领导"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>组织类型</label><div class="fc"><select id="f_orgType" onchange="toggleApplyContractor()"><option>部门</option><option>队伍</option><option>班组</option></select></div></div>
+            <div class="half-field"></div>
+          </div></div>
+          <div class="fg" id="f_contractorRow" style="display:none;">
+            <label>分承包方</label><div class="fc"><select id="f_company"><option>大连中远海运重工有限公司</option><option>大连中远海运重工船舶工程有限公司</option><option>大连中远海运重工海洋工程有限公司</option></select></div>
+          </div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>设立日期</label><div class="fc"><input type="date" id="f_setupDate"></div></div>
+            <div class="half-field"><label>所在地</label><div class="fc"><input type="text" id="f_location" placeholder="请输入所在地"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>强编制限制</label><div class="fc"><select id="f_strictEstablishment"><option value="否">否</option><option value="是">是</option></select></div></div>
+            <div class="half-field"><label>最低编制数</label><div class="fc"><input type="number" id="f_minEstablishment" placeholder="0" min="0" value="0"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>最高编制数</label><div class="fc"><input type="number" id="f_maxEstablishment" placeholder="不限" min="0" value=""></div></div>
+            <div class="half-field"><label>最大下设组织数</label><div class="fc"><input type="number" id="f_maxChildren" placeholder="不限" min="0" value=""></div></div>
+          </div></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">人员信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门负责人</label><div class="fc"><input type="text" id="f_deptLeader" placeholder="请输入部门负责人"></div></div>
+            <div class="half-field"><label>联系电话</label><div class="fc"><input type="text" id="f_phone" placeholder="请输入联系电话"></div></div>
+          </div></div>
+          <div class="fg" style="align-items:flex-start;"><div class="half-row" style="width:100%;"><div class="half-field" style="align-items:flex-start;"><label>简介</label><div class="fc"><textarea id="f_intro" placeholder="请输入简介" rows="4" style="min-height:80px;"></textarea></div></div></div></div>
+        </div>
+        <!-- 新增岗位配置 -->
+        <div class="pos-cfg-wrap">
+          <div class="pos-cfg-header">
+            <div class="pch-title">👥 岗位配置</div>
+            <div class="pch-count" id="newPosCfgCount">已配置 0 个岗位，共 0 人</div>
+          </div>
+          <div class="pos-cfg-list" id="newPosCfgList">
+            <div class="pos-cfg-empty">暂无岗位，点击下方按钮添加</div>
+          </div>
+          <div style="padding:8px 14px;border-top:1px solid #f0f0f0;">
+            <button class="btn-link" onclick="addPosCfg()">+ 添加岗位</button>
+          </div>
+        </div>
+      </div>
+      <!-- 合并区域（合并时显示） -->
+      <div id="mergeArea" class="hidden">
+        <div class="page-title">合并方案</div>
+        <div style="margin-bottom:8px;font-size:13px;color:#666;">ℹ️ 请选择要合并的多个组织（至少2个），系统将汇总所有岗位信息用于创建新组织</div>
+        <div class="fg"><label><span class="req">*</span>选择合并组织</label><div class="fc"><div class="merge-org-list" id="mergeOrgList"></div></div></div>
+        <div id="mergeSummaryArea" class="hidden">
+          <div class="merge-summary">
+            <div class="merge-summary-title">📊 合并岗位汇总</div>
+            <div id="mergePosSummary" class="pos-tags"></div>
+            <div style="margin-top:8px;font-size:12px;color:#666;" id="mergePosTotal"></div>
+          </div>
+        </div>
+        <div class="merge-visual" id="mergeVisual"><span style="color:#999;">请选择要合并的组织后预览</span></div>
+        <div class="page-title" style="margin-top:16px;">新组织信息（请填写完整组织信息）</div>
+        <div class="form-section">
+          <div class="form-section-title">基本信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门编码</label><div class="fc"><input type="text" id="f_mergeNewOrgCode" placeholder="如：ORG-M001"></div></div>
+            <div class="half-field"><label><span class="req">*</span>名称</label><div class="fc"><input type="text" id="f_mergeNewName" placeholder="请输入合并后新组织名称" oninput="updateMergeVisual()"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门全称</label><div class="fc"><input type="text" id="f_mergeNewFullName" placeholder="请输入部门全称"></div></div>
+            <div class="half-field"></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field" style="flex:2;"><label>上级部门</label><div class="fc"><input type="text" id="f_mergeNewParent" placeholder="上级部门"></div></div>
+            <div class="half-field"></div>
+          </div></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">组织信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>用工形式</label><div class="fc"><select id="f_mergeNewWorkType"><option>一类工程</option><option>二类外包</option></select></div></div>
+            <div class="half-field"><label>分管领导</label><div class="fc"><input type="text" id="f_mergeNewSupervisor" placeholder="请输入分管领导"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>设立日期</label><div class="fc"><input type="date" id="f_mergeNewSetupDate"></div></div>
+            <div class="half-field"><label>所在地</label><div class="fc"><input type="text" id="f_mergeNewLocation" placeholder="请输入所在地"></div></div>
+          </div></div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">人员信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>部门负责人</label><div class="fc"><input type="text" id="f_mergeNewLeader" placeholder="请输入部门负责人"></div></div>
+            <div class="half-field"><label>联系电话</label><div class="fc"><input type="text" id="f_mergeNewPhone" placeholder="请输入联系电话"></div></div>
+          </div></div>
+          <div class="fg" style="align-items:flex-start;"><div class="half-row" style="width:100%;"><div class="half-field" style="align-items:flex-start;"><label>简介</label><div class="fc"><textarea id="f_mergeNewIntro" placeholder="请输入简介" rows="4" style="min-height:80px;"></textarea></div></div></div></div>
+        </div>
+      </div>
+      <!-- 拆分区域（拆分时显示） -->
+      <div id="splitArea" class="hidden">
+        <div class="page-title">拆分方案</div>
+        <div style="margin-bottom:8px;font-size:13px;color:#666;">ℹ️ 将原组织的岗位按数量分配给多个新组织，每个新组织需填写完整组织信息</div>
+        <div id="splitOrgPosInfo" class="hidden" style="margin-bottom:12px;">
+          <div style="font-weight:500;color:#333;margin-bottom:6px;">📊 原组织岗位（可分配池）：</div>
+          <div id="splitOrgPosList" class="pos-tags"></div>
+          <div style="margin-top:6px;font-size:12px;color:#666;" id="splitPosRemain"></div>
+        </div>
+        <div style="font-weight:500;color:#333;margin:12px 0 8px;">拆分后新组织（含完整信息+岗位分配）：</div>
+        <div id="splitOrgBlocks"></div>
+        <button class="btn-link" onclick="addSplitBlock()" style="margin-top:4px;">+ 添加新组织</button>
+      </div>
+      <!-- 方案信息（所有类型通用） -->
+      <hr class="section-divider">
+      <div class="page-title">方案信息</div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>决议时间</label><div class="fc"><input type="date" id="f_resolutionTime"></div></div>
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>生效时间</label><div class="fc"><input type="date" id="f_startTime"></div></div>
+      </div>
+      <div class="fg"><label>调整目标</label><div class="fc"><textarea id="f_target" placeholder="请输入调整目标"></textarea></div></div>
+      <div class="fg"><label>决策文件</label><div class="fc"><input type="file" id="f_file" multiple accept=".png,.jpg,.jpeg,.doc,.xls,.ppt,.txt,.pdf" onchange="addFile(this)"><div style="font-size:12px;color:#999;margin-top:4px;">支持 png/jpg/doc/xls/ppt/txt/pdf</div><div class="file-list" id="fileList"></div></div></div>
+      <!-- 审批流程 -->
+      <hr class="section-divider">
+      <div class="page-title">审批流程</div>
+      <div class="steps" id="formSteps">
+        <div class="step active"><div class="step-num">1</div><div class="step-label">填写申请</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">2</div><div class="step-label">提交审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">3</div><div class="step-label">部门审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">4</div><div class="step-label">HR审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">5</div><div class="step-label">完成生效</div></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="saveDraft()">&#128190; 保存草稿</button>
+      <button class="btn btn-success" onclick="submitApply()">&#128640; 提交申请</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 查看详情弹窗 ========== -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog" style="width:800px;">
+    <div class="dialog-header"><h3 id="detailDialogTitle">查看申请详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeDetail()">关 闭</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 组织原数据 =====
+var orgDataList=[
+  {id:1,name:'大连中远海运重工有限公司',fullName:'大连中远海运重工有限公司',parentDept:'—',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-01-01',location:'大连市甘井子区',deptLeader:'张建国',phone:'0411-88888001',intro:'公司总部',orgCode:'HQ001',sortOrder:0,disabled:false},
+  {id:2,name:'轮机车间',fullName:'大连中远海运重工有限公司-轮机车间',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-03-15',location:'大连市甘井子区',deptLeader:'李明',phone:'0411-88888101',intro:'负责轮机修理',orgCode:'LJ001',sortOrder:1,disabled:false},
+  {id:3,name:'涂装车间',fullName:'大连中远海运重工有限公司-涂装车间',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-03-15',location:'大连市甘井子区',deptLeader:'赵刚',phone:'0411-88888201',intro:'负责涂装作业',orgCode:'TZ001',sortOrder:2,disabled:false},
+  {id:4,name:'电装车间',fullName:'大连中远海运重工有限公司-电装车间',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-03-15',location:'大连市甘井子区',deptLeader:'钱进',phone:'0411-88888301',intro:'负责电装作业',orgCode:'DZ001',sortOrder:3,disabled:false},
+  {id:5,name:'钳工班组',fullName:'大连中远海运重工有限公司-轮机车间-钳工班组',parentDept:'轮机车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'李明',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'王强',phone:'0411-88888111',intro:'钳工班组',orgCode:'LJ-QG001',sortOrder:0,disabled:false},
+  {id:6,name:'管工班组',fullName:'大连中远海运重工有限公司-轮机车间-管工班组',parentDept:'轮机车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'李明',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'刘洋',phone:'0411-88888112',intro:'管工班组',orgCode:'LJ-GG001',sortOrder:1,disabled:false},
+  {id:7,name:'铜工班组',fullName:'大连中远海运重工有限公司-轮机车间-铜工班组',parentDept:'轮机车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'李明',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'陈伟',phone:'0411-88888113',intro:'铜工班组',orgCode:'LJ-TG001',sortOrder:2,disabled:false},
+  {id:8,name:'涂装一组',fullName:'大连中远海运重工有限公司-涂装车间-涂装一组',parentDept:'涂装车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'赵刚',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'孙磊',phone:'0411-88888211',intro:'涂装一组',orgCode:'TZ-001',sortOrder:0,disabled:false},
+  {id:9,name:'电装一组',fullName:'大连中远海运重工有限公司-电装车间-电装一组',parentDept:'电装车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'钱进',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'吴昊',phone:'0411-88888311',intro:'电装一组',orgCode:'DZ-001',sortOrder:0,disabled:false},
+  {id:10,name:'结构工区',fullName:'大连中远海运重工有限公司-结构工区',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-03-15',location:'大连市甘井子区',deptLeader:'韩冰',phone:'0411-88888401',intro:'负责结构作业',orgCode:'JG001',sortOrder:4,disabled:false},
+  {id:11,name:'上建工区',fullName:'大连中远海运重工有限公司-上建工区',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2020-03-15',location:'大连市甘井子区',deptLeader:'蒋华',phone:'0411-88888501',intro:'负责上建作业',orgCode:'SJ001',sortOrder:5,disabled:false}
+];
+var stoppedOrgList=[
+  {id:101,name:'涂装二组',fullName:'大连中远海运重工有限公司-涂装车间-涂装二组',parentDept:'涂装车间',workType:'二类外包',company:'大连中远海运重工有限公司',supervisor:'赵刚',setupDate:'2020-06-01',location:'大连市甘井子区',deptLeader:'周杰',phone:'0411-88888212',intro:'涂装二组',orgCode:'TZ-002',sortOrder:1,disabled:true},
+  {id:102,name:'原综合管理组',fullName:'大连中远海运重工有限公司-原综合管理组',parentDept:'大连中远海运重工有限公司',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'刘总',setupDate:'2019-01-01',location:'大连市甘井子区',deptLeader:'周八',phone:'0411-88888099',intro:'原综合管理组',orgCode:'ZH001',sortOrder:99,disabled:true}
+];
+// ===== 岗位数据（模拟） =====
+var positionData={
+  1:[{name:'总经理',count:1},{name:'副总经理',count:2},{name:'行政专员',count:3}],
+  2:[{name:'轮机工程师',count:5},{name:'轮机技术员',count:8},{name:'轮机实习生',count:3}],
+  3:[{name:'涂装工程师',count:3},{name:'涂装技术员',count:6},{name:'喷涂工',count:10}],
+  4:[{name:'电装工程师',count:4},{name:'电装技术员',count:7},{name:'电工',count:8}],
+  5:[{name:'钳工师傅',count:4},{name:'钳工学徒',count:6}],
+  6:[{name:'管工师傅',count:3},{name:'管工学徒',count:5}],
+  7:[{name:'铜工师傅',count:2},{name:'铜工学徒',count:3}],
+  8:[{name:'涂装组长',count:1},{name:'喷涂工',count:8}],
+  9:[{name:'电装组长',count:1},{name:'电工',count:6}],
+  10:[{name:'结构工程师',count:4},{name:'焊工',count:12},{name:'铆工',count:6}],
+  11:[{name:'上建工程师',count:3},{name:'装修工',count:8},{name:'安装工',count:5}],
+  101:[{name:'涂装组长',count:1},{name:'喷涂工',count:5}],
+  102:[{name:'综合管理员',count:2},{name:'文员',count:3}]
+};
+// ===== 申请记录 =====
+var applyData=[
+  {id:1,applyType:'新增',schemeName:'新增智能制造工区方案',orgName:'智能制造工区',applicant:'张三',applyDate:'2026-07-20',reason:'适应业务发展，新设智能制造工区',status:'待审批',step:1,resolutionTime:'2026-07-18',startTime:'2026-08-01',approvals:[{name:'张三',role:'申请人',time:'2026-07-20 09:00',action:'提交申请',comment:'新增智能制造工区'}]},
+  {id:2,applyType:'编辑',schemeName:'轮机车间信息更新方案',orgName:'轮机车间',applicant:'李四',applyDate:'2026-07-22',reason:'更新部门负责人信息',status:'审批中',step:3,resolutionTime:'2026-07-20',startTime:'2026-08-01',approvals:[{name:'李四',role:'申请人',time:'2026-07-22 10:00',action:'提交申请',comment:'编辑轮机车间信息'},{name:'王主任',role:'部门主管',time:'2026-07-23 14:30',action:'审批通过',comment:'同意更新'}]},
+  {id:3,applyType:'停用',schemeName:'停用涂装二组方案',orgName:'涂装二组',applicant:'王五',applyDate:'2026-07-25',reason:'业务调整，停用涂装二组',status:'已通过',step:5,resolutionTime:'2026-07-23',startTime:'2026-07-28',approvals:[{name:'王五',role:'申请人',time:'2026-07-25 08:30',action:'提交申请',comment:'停用涂装二组'},{name:'赵经理',role:'部门主管',time:'2026-07-25 15:00',action:'审批通过',comment:'同意停用'},{name:'HR刘',role:'HR审批',time:'2026-07-26 09:00',action:'审批通过',comment:'同意，人员已安置'}]},
+  {id:4,applyType:'启用',schemeName:'重新启用原综合管理组',orgName:'原综合管理组',applicant:'赵六',applyDate:'2026-07-28',reason:'因工作需要重新启用',status:'已通过',step:5,resolutionTime:'2026-07-26',startTime:'2026-08-01',approvals:[{name:'赵六',role:'申请人',time:'2026-07-28 09:00',action:'提交申请',comment:'启用原综合管理组'},{name:'李主任',role:'部门主管',time:'2026-07-28 16:00',action:'审批通过',comment:'同意启用'},{name:'HR刘',role:'HR审批',time:'2026-07-29 10:00',action:'审批通过',comment:'同意'}]},
+  {id:5,applyType:'合并',schemeName:'钳工管工班组合并方案',orgName:'钳工班组+管工班组',applicant:'孙七',applyDate:'2026-08-01',reason:'优化人员配置，合并两个班组',status:'已驳回',step:3,resolutionTime:'2026-07-30',startTime:'2026-08-15',approvals:[{name:'孙七',role:'申请人',time:'2026-08-01 09:00',action:'提交申请',comment:'合并钳工和管工班组'},{name:'王主任',role:'部门主管',time:'2026-08-02 11:00',action:'审批驳回',comment:'建议分步实施，暂不同意'}]},
+  {id:6,applyType:'拆分',schemeName:'电装一组拆分方案',orgName:'电装一组',applicant:'周八',applyDate:'2026-08-03',reason:'业务扩大，拆分为两个组',status:'待审批',step:1,resolutionTime:'2026-08-01',startTime:'2026-09-01',approvals:[{name:'周八',role:'申请人',time:'2026-08-03 14:00',action:'提交申请',comment:'拆分电装一组为电装一组和三供班组'}]}
+];
+var historyData=[
+  {id:1,opType:'新增',orgName:'智能制造工区',operator:'张三',opTime:'2026-07-20 09:00:00',detail:'发起新增组织"智能制造工区"申请'},
+  {id:2,opType:'编辑',orgName:'轮机车间',operator:'李四',opTime:'2026-07-22 10:00:00',detail:'发起编辑"轮机车间"申请，部门审批通过'},
+  {id:3,opType:'停用',orgName:'涂装二组',operator:'王五',opTime:'2026-07-25 08:30:00',detail:'发起停用"涂装二组"申请，审批通过已生效'},
+  {id:4,opType:'启用',orgName:'原综合管理组',operator:'赵六',opTime:'2026-07-28 09:00:00',detail:'发起启用"原综合管理组"申请，审批通过已生效'},
+  {id:5,opType:'合并',orgName:'钳工班组+管工班组',operator:'孙七',opTime:'2026-08-01 09:00:00',detail:'发起合并申请，被部门主管驳回'},
+  {id:6,opType:'拆分',orgName:'电装一组',operator:'周八',opTime:'2026-08-03 14:00:00',detail:'发起拆分"电装一组"申请，待审批'}
+];
+// ===== 状态变量 =====
+var currentTab='0', applyType='', splitBlocks=[], splitPosPools=[], mergeSelectedIds=[], currentEditOrg=null, newPosCfg=[];
+var orgFieldKeys=['orgCode','name','fullName','parentDept','workType','orgType','company','supervisor','setupDate','location','strictEstablishment','minEstablishment','maxEstablishment','maxChildren','deptLeader','phone','intro'];
+var orgFieldLabels={'orgCode':'部门编码','name':'名称','fullName':'部门全称','parentDept':'上级部门','workType':'用工形式','orgType':'组织类型','company':'分承包方','supervisor':'分管领导','setupDate':'设立日期','location':'所在地','strictEstablishment':'强编制限制','minEstablishment':'最低编制数','maxEstablishment':'最高编制数','maxChildren':'最大下设组织数','deptLeader':'部门负责人','phone':'联系电话','intro':'简介'};
+
+var tableColumns = [
+  { key: 'checkbox', label: '复选框', visible: true, sortable: false, filterable: false },
+  { key: 'seq', label: '序号', visible: true, sortable: true, filterable: false },
+  { key: 'applyType', label: '申请类型', visible: true, sortable: true, filterable: true },
+  { key: 'schemeName', label: '方案名称', visible: true, sortable: true, filterable: true },
+  { key: 'orgName', label: '涉及组织', visible: true, sortable: true, filterable: true },
+  { key: 'applicant', label: '申请人', visible: true, sortable: true, filterable: true },
+  { key: 'applyDate', label: '申请日期', visible: true, sortable: true, filterable: true },
+  { key: 'resolutionTime', label: '决议时间', visible: true, sortable: true, filterable: true },
+  { key: 'startTime', label: '生效时间', visible: true, sortable: true, filterable: true },
+  { key: 'status', label: '审批状态', visible: true, sortable: true, filterable: true },
+  { key: 'actions', label: '操作', visible: true, sortable: false, filterable: false }
+];
+
+// 丰富申请数据：补充组织详情字段
+(function(){
+  var allOrgs = orgDataList.concat(stoppedOrgList);
+  var orgMap = {};
+  for(var i=0;i<allOrgs.length;i++) orgMap[allOrgs[i].name] = allOrgs[i];
+  for(var i=0;i<applyData.length;i++){
+    var r = applyData[i];
+    if(!r.orgCode){
+      var org = orgMap[r.orgName] || null;
+      if(org){
+        r.orgCode=org.orgCode||''; r.fullName=org.fullName||''; r.level=String(org.sortOrder!=null?org.sortOrder+1:'');
+        r.parentDept=org.parentDept||''; r.workType=org.workType||''; r.orgType='部门';
+        r.supervisor=org.supervisor||''; r.setupDate=org.setupDate||''; r.location=org.location||'';
+        r.strictEstablishment='否'; r.minEstablishment='0'; r.maxEstablishment=''; r.maxChildren='';
+        r.deptLeader=org.deptLeader||''; r.phone=org.phone||''; r.intro=org.intro||'';
+      } else {
+        r.orgCode=''; r.fullName=''; r.level=''; r.parentDept=''; r.workType=''; r.orgType='';
+        r.supervisor=''; r.setupDate=''; r.location=''; r.strictEstablishment=''; r.minEstablishment='';
+        r.maxEstablishment=''; r.maxChildren=''; r.deptLeader=''; r.phone=''; r.intro='';
+      }
+    }
+  }
+})();
+
+// ===== Tab切换 =====
+function switchTab(tab){
+  currentTab=tab;
+  var tabs=document.querySelectorAll('.tab');
+  for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('active',tabs[i].getAttribute('data-tab')===tab);
+  if(tab==='4'){document.getElementById('tabTableArea').classList.add('hidden');document.getElementById('tabHistoryArea').classList.remove('hidden');renderHistoryTable();}
+  else{document.getElementById('tabTableArea').classList.remove('hidden');document.getElementById('tabHistoryArea').classList.add('hidden');renderTable();}
+}
+
+// ===== 获取单元格值 =====
+function getCellValue(row, colKey) {
+  if (colKey === 'seq') return '';
+  if (colKey === 'checkbox') return '';
+  if (colKey === 'actions') return '';
+  if (colKey === 'postCount') {
+    if (row.positions && row.positions.length > 0) return String(row.positions.length);
+    return String(row.postCount || 0);
+  }
+  if (colKey === 'establishment') {
+    if (row.positions && row.positions.length > 0) {
+      var t = 0; for (var j = 0; j < row.positions.length; j++) t += parseInt(row.positions[j].count) || 0;
+      return String(t);
+    }
+    return String(row.establishment || 0);
+  }
+  if (colKey === 'onDuty') {
+    if (row.positions && row.positions.length > 0) {
+      var t = 0; for (var j = 0; j < row.positions.length; j++) t += parseInt(row.positions[j].count) || 0;
+      return String(t);
+    }
+    return String(row.onDuty || 0);
+  }
+  return row[colKey] != null ? String(row[colKey]) : '';
+}
+
+// ===== 主表格渲染 =====
+function renderTable(){
+  var thead=document.getElementById('tableHead'),tbody=document.getElementById('tableBody'),pager=document.getElementById('pagerArea');
+  var nameFilter=document.getElementById('selName').value.trim().toLowerCase();
+  var typeFilter=document.getElementById('selType').value;
+  var filtered=[];
+  for(var i=0;i<applyData.length;i++){
+    var r=applyData[i];
+    if(currentTab==='1'&&r.status!=='待审批'&&r.status!=='审批中')continue;
+    if(currentTab==='2'&&r.status!=='已通过')continue;
+    if(currentTab==='3'&&r.status!=='已驳回')continue;
+    if(nameFilter&&r.orgName.toLowerCase().indexOf(nameFilter)===-1)continue;
+    if(typeFilter&&r.applyType!==typeFilter)continue;
+    filtered.push(r);
+  }
+  // 渲染表头
+  var headHtml='<tr>';
+  for(var c=0;c<tableColumns.length;c++){
+    var col=tableColumns[c];
+    if(col.key==='checkbox') continue;
+    headHtml+='<th>'+col.label+'</th>';
+  }
+  headHtml+='</tr>';
+  thead.innerHTML=headHtml;
+  // 渲染行
+  var html='';
+  for(var i=0;i<filtered.length;i++){
+    var r=filtered[i];
+    var typeTag=r.applyType==='新增'?'tag-success':r.applyType==='编辑'?'tag-info':r.applyType==='停用'?'tag-danger':r.applyType==='启用'?'tag-success':r.applyType==='合并'?'tag-warning':'tag-default';
+    var statusTag=r.status==='待审批'?'tag-warning':r.status==='审批中'?'tag-info':r.status==='已通过'?'tag-success':r.status==='已驳回'?'tag-danger':'tag-default';
+    html+='<tr>';
+    for(var c=0;c<tableColumns.length;c++){
+      var col=tableColumns[c], key=col.key;
+      if(key==='checkbox') continue;
+      if(key==='seq') html+='<td style="text-align:center;">'+(i+1)+'</td>';
+      else if(key==='applyType') html+='<td><span class="tag '+typeTag+'">'+r.applyType+'</span></td>';
+      else if(key==='schemeName') html+='<td><span class="link" onclick="viewDetail('+r.id+')">'+r.schemeName+'</span></td>';
+      else if(key==='status') html+='<td><span class="tag '+statusTag+'">'+r.status+'</span></td>';
+      else if(key==='actions'){
+        html+='<td style="text-align:center;white-space:nowrap;"><button class="btn-link" onclick="viewDetail('+r.id+')">&#128065; 查看</button>';
+        html+=(r.status==='待审批'||r.status==='已驳回'?'<button class="btn-link" onclick="reEditApply('+r.id+')">&#9998; 编辑</button>':'');
+        html+='</td>';
+      }
+      else html+='<td>'+getCellValue(r,key)+'</td>';
+    }
+    html+='</tr>';
+  }
+  tbody.innerHTML=html;
+  pager.innerHTML='<span>共 <b>'+filtered.length+'</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+function doReset(){document.getElementById('selName').value='';document.getElementById('selType').value='';renderTable();}
+function findApplyData(id){for(var i=0;i<applyData.length;i++)if(applyData[i].id===id)return applyData[i];return null;}
+function findOrgData(id){var all=orgDataList.concat(stoppedOrgList);for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null;}
+
+// ===== 发起申请流程 =====
+function openApplyDialog(){
+  applyType='';
+  document.getElementById('applyTypeOverlay').classList.add('show');
+}
+function closeApplyType(){document.getElementById('applyTypeOverlay').classList.remove('show');}
+function selectApplyType(type){applyType=type;closeApplyType();openForm(type);}
+function reEditApply(id){var r=findApplyData(id);if(!r)return;applyType=r.applyType;openForm(r.applyType,r);}
+
+// ===== 申请表单弹窗 =====
+function openForm(type,editRow){
+  document.getElementById('formDialogTitle').textContent=type+'组织申请';
+  document.getElementById('f_applyType').value=type;
+  document.getElementById('f_applyDate').value=new Date().toISOString().slice(0,10);
+  document.getElementById('f_schemeName').value='';
+  document.getElementById('f_reason').value='';
+  document.getElementById('f_resolutionTime').value='';
+  document.getElementById('f_startTime').value='';
+  document.getElementById('f_target').value='';
+  document.getElementById('fileList').innerHTML='';
+  currentEditOrg=null; mergeSelectedIds=[]; newPosCfg=[];
+  // 选择原组织区域（编辑/停用/启用/拆分显示，合并单独处理）
+  var selArea=document.getElementById('selectOrgArea');
+  var selOrg=document.getElementById('f_selectOrg');
+  if(type==='编辑'||type==='停用'||type==='启用'||type==='撤销'||type==='拆分'){
+    selArea.classList.remove('hidden');
+    selOrg.innerHTML='<option value="">请选择要操作的组织</option>';
+    var srcData=(type==='启用')?stoppedOrgList:orgDataList;
+    for(var i=0;i<srcData.length;i++){
+      selOrg.innerHTML+='<option value="'+srcData[i].id+'">'+srcData[i].name+' ('+srcData[i].parentDept+')</option>';
+    }
+  } else { selArea.classList.add('hidden'); }
+  // 编辑对比区域（仅编辑时显示）
+  var editComp=document.getElementById('editCompareArea');
+  if(type==='编辑'){editComp.classList.remove('hidden');document.getElementById('oldInfoContent').innerHTML='<div style="padding:20px;text-align:center;color:#999;">请先选择原组织</div>';document.getElementById('newInfoContent').innerHTML='<div style="padding:20px;text-align:center;color:#999;">请先选择原组织</div>';document.getElementById('editPosCompareArea').classList.remove('hidden');document.getElementById('oldPosContent').innerHTML='<div style="padding:16px;text-align:center;color:#999;">请先选择原组织</div>';document.getElementById('newPosContent').innerHTML='<div style="padding:16px;text-align:center;color:#999;">请先选择原组织</div>';}
+  else{editComp.classList.add('hidden');document.getElementById('editPosCompareArea').classList.add('hidden');}
+  // 组织详情区域（仅新增时显示）
+  var orgDetail=document.getElementById('orgDetailArea');
+  if(type==='新增'){orgDetail.classList.remove('hidden');renderPosCfg();}
+  else{orgDetail.classList.add('hidden');}
+  // 合并区域
+  var mergeEl=document.getElementById('mergeArea');
+  if(type==='合并'){mergeEl.classList.remove('hidden');initMergeUI();}
+  else{mergeEl.classList.add('hidden');}
+  // 拆分区域
+  var splitEl=document.getElementById('splitArea');
+  if(type==='拆分'){splitEl.classList.remove('hidden');splitBlocks=[];splitPosPools=[];renderSplitBlocks();document.getElementById('splitOrgPosInfo').classList.add('hidden');}
+  else{splitEl.classList.add('hidden');}
+  // 清空组织详情字段
+  resetOrgFields();
+  // 清空合并特有字段
+  var mergeFieldIds=['f_mergeNewName','f_mergeNewFullName','f_mergeNewParent','f_mergeNewSupervisor','f_mergeNewSetupDate','f_mergeNewLocation','f_mergeNewLeader','f_mergeNewPhone','f_mergeNewIntro','f_mergeNewOrgCode'];
+  for(var mi=0;mi<mergeFieldIds.length;mi++){var mel=document.getElementById(mergeFieldIds[mi]);if(mel)mel.value='';}
+  // 如果编辑已有申请
+  if(editRow){
+    document.getElementById('f_schemeName').value=editRow.schemeName||'';
+    document.getElementById('f_reason').value=editRow.reason||'';
+    document.getElementById('f_resolutionTime').value=editRow.resolutionTime||'';
+    document.getElementById('f_startTime').value=editRow.startTime||'';
+  }
+  document.getElementById('formOverlay').classList.add('show');
+}
+// ===== 分承包方字段条件展示 =====
+function toggleApplyContractor(){
+  var orgType=document.getElementById('f_orgType');
+  var row=document.getElementById('f_contractorRow');
+  if(orgType&&row){row.style.display=(orgType.value==='队伍')?'':'none';}
+}
+function resetOrgFields(){
+  var ids=['f_name','f_fullName','f_parentDept','f_supervisor','f_location','f_deptLeader','f_phone','f_intro','f_orgCode'];
+  for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el)el.value='';}
+  var el2=document.getElementById('f_setupDate');if(el2)el2.value='';
+  var el3=document.getElementById('f_orgType');if(el3)el3.value='部门';
+  var el4=document.getElementById('f_strictEstablishment');if(el4)el4.value='否';
+  var el5=document.getElementById('f_minEstablishment');if(el5)el5.value='0';
+  var el6=document.getElementById('f_maxEstablishment');if(el6)el6.value='';
+  var el7=document.getElementById('f_maxChildren');if(el7)el7.value='';
+  var el8=document.getElementById('f_level');if(el8)el8.value='';
+  var el9=document.getElementById('f_contractorRow');if(el9)el9.style.display='none';
+}
+function closeForm(){document.getElementById('formOverlay').classList.remove('show');}
+
+// ===== 选择原组织后加载数据 =====
+function loadOrgData(){
+  var oid=parseInt(document.getElementById('f_selectOrg').value);
+  if(!oid)return;
+  var row=findOrgData(oid);if(!row)return;
+  // 编辑时：渲染对比视图
+  if(applyType==='编辑'){
+    currentEditOrg=row;
+    renderEditCompare(row);
+    renderEditPosCompare(row);
+    return;
+  }
+  // 停用/启用：无需额外填充
+  // 拆分时：显示原组织岗位信息 + 初始化拆分块
+  if(applyType==='拆分'){
+    var posEl=document.getElementById('splitOrgPosInfo');
+    var posList=positionData[oid]||[];
+    if(posList.length>0){
+      posEl.classList.remove('hidden');
+      var tagsHtml='';
+      for(var i=0;i<posList.length;i++){tagsHtml+='<span class="pos-tag">'+posList[i].name+'<span class="pos-count">'+posList[i].count+'</span></span>';}
+      document.getElementById('splitOrgPosList').innerHTML=tagsHtml;
+      // 初始化可分配池
+      splitPosPools=posList.map(function(p){return {name:p.name,total:p.count};});
+    } else { posEl.classList.add('hidden'); splitPosPools=[]; }
+    updateSplitPosRemain();
+    // 初始化拆分块
+    splitBlocks=[createEmptySplitBlock(), createEmptySplitBlock()];
+    renderSplitBlocks();
+  }
+}
+
+// ===== 编辑对比视图 =====
+function renderEditCompare(row){
+  var oldHtml='', newHtml='';
+  for(var i=0;i<orgFieldKeys.length;i++){
+    var key=orgFieldKeys[i], label=orgFieldLabels[key], val=row[key]!=null?String(row[key]):'';
+    oldHtml+='<div class="compare-row"><div class="clabel">'+label+'</div><div class="cval">'+(val||'—')+'</div></div>';
+    newHtml+='<div class="compare-row" id="cmp_'+key+'"><div class="clabel">'+label+'</div><div class="cval">'+(val||'—')+'</div></div>';
+  }
+  document.getElementById('oldInfoContent').innerHTML=oldHtml;
+  // 新信息栏：可编辑字段
+  var newFieldsHtml='';
+  for(var i=0;i<orgFieldKeys.length;i++){
+    var key=orgFieldKeys[i], label=orgFieldLabels[key], val=row[key]!=null?String(row[key]):'';
+    var inputHtml='';
+    if(key==='workType'){inputHtml='<select onchange="updateCompareField(\''+key+'\',this.value)" style="width:100%;height:28px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;"><option'+(val==='一类工程'?' selected':'')+'>一类工程</option><option'+(val==='二类外包'?' selected':'')+'>二类外包</option></select>';}
+    else if(key==='orgType'){inputHtml='<select onchange="updateCompareField(\''+key+'\',this.value)" style="width:100%;height:28px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;"><option'+(val==='部门'?' selected':'')+'>部门</option><option'+(val==='队伍'?' selected':'')+'>队伍</option><option'+(val==='班组'?' selected':'')+'>班组</option></select>';}
+    else if(key==='strictEstablishment'){inputHtml='<select onchange="updateCompareField(\''+key+'\',this.value)" style="width:100%;height:28px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;"><option value="否"'+(val==='否'?' selected':'')+'>否</option><option value="是"'+(val==='是'?' selected':'')+'>是</option></select>';}
+    else if(key==='intro'){inputHtml='<textarea onchange="updateCompareField(\''+key+'\',this.value)" style="width:100%;min-height:40px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;">'+val+'</textarea>';}
+    else{inputHtml='<input type="text" value="'+val.replace(/"/g,'&quot;')+'" onchange="updateCompareField(\''+key+'\',this.value)" style="width:100%;height:28px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;">';}
+    newFieldsHtml+='<div class="compare-row" id="cmp_new_'+key+'"><div class="clabel">'+label+'</div><div class="cval">'+inputHtml+'</div></div>';
+  }
+  document.getElementById('newInfoContent').innerHTML=newFieldsHtml;
+}
+function updateCompareField(key,newVal){
+  var row=document.getElementById('cmp_'+key);
+  var oldRow=document.querySelector('#oldInfoContent .compare-row:nth-child('+(orgFieldKeys.indexOf(key)+1)+')');
+  if(oldRow){
+    var oldVal=oldRow.querySelector('.cval').textContent;
+    if(newVal!==oldVal&&newVal!==''){row.classList.add('changed');}
+    else{row.classList.remove('changed');}
+  }
+  row.querySelector('.cval').querySelector('input,select,textarea').value=newVal;
+}
+function getEditNewValues(){
+  var vals={};
+  for(var i=0;i<orgFieldKeys.length;i++){
+    var key=orgFieldKeys[i];
+    var el=document.getElementById('cmp_new_'+key);
+    if(el){
+      var input=el.querySelector('input,select,textarea');
+      vals[key]=input?input.value:'';
+    }
+  }
+  return vals;
+}
+
+// ===== 岗位配置（新增/编辑通用） =====
+function addPosCfg(){
+  newPosCfg.push({name:'',count:1});
+  renderPosCfg();
+}
+function removePosCfg(idx){
+  newPosCfg.splice(idx,1);
+  renderPosCfg();
+}
+function updatePosCfg(idx,field,val){
+  if(!newPosCfg[idx])return;
+  if(field==='count'){val=parseInt(val)||1;if(val<1)val=1;}
+  newPosCfg[idx][field]=val;
+  updatePosCfgCount();
+}
+function renderPosCfg(){
+  var list=document.getElementById('newPosCfgList');
+  if(newPosCfg.length===0){
+    list.innerHTML='<div class="pos-cfg-empty">暂无岗位，点击下方按钮添加</div>';
+  } else {
+    var html='';
+    for(var i=0;i<newPosCfg.length;i++){
+      html+='<div class="pos-cfg-item">';
+      html+='<div class="pci-name"><input type="text" value="'+(newPosCfg[i].name||'').replace(/"/g,'&quot;')+'" onchange="updatePosCfg('+i+',\'name\',this.value)" placeholder="请输入岗位名称"></div>';
+      html+='<div class="pci-count"><input type="number" min="1" value="'+(newPosCfg[i].count||1)+'" onchange="updatePosCfg('+i+',\'count\',this.value)"><span>人</span></div>';
+      html+='<button class="btn-link danger" onclick="removePosCfg('+i+')">&#10060;</button>';
+      html+='</div>';
+    }
+    list.innerHTML=html;
+  }
+  updatePosCfgCount();
+}
+function updatePosCfgCount(){
+  var el=document.getElementById('newPosCfgCount');
+  if(!el)return;
+  var total=0;
+  for(var i=0;i<newPosCfg.length;i++) total+=(parseInt(newPosCfg[i].count)||0);
+  el.textContent='已配置 '+newPosCfg.length+' 个岗位，共 '+total+' 人';
+}
+function getNewPosCfg(){
+  var result=[];
+  for(var i=0;i<newPosCfg.length;i++){
+    if(newPosCfg[i].name&&newPosCfg[i].name.trim()){
+      result.push({name:newPosCfg[i].name.trim(),count:parseInt(newPosCfg[i].count)||1});
+    }
+  }
+  return result;
+}
+
+// ===== 编辑岗位对比 =====
+function renderEditPosCompare(row){
+  var oid=row.id;
+  var posList=positionData[oid]||[];
+  // 原岗位（只读）
+  var oldHtml='';
+  if(posList.length===0){oldHtml='<div style="padding:12px;text-align:center;color:#999;">该组织暂无岗位</div>';}
+  else{
+    oldHtml+='<div class="cps-title">岗位列表（'+posList.length+'个类型）</div>';
+    for(var i=0;i<posList.length;i++){
+      oldHtml+='<div class="compare-row"><div class="clabel">'+posList[i].name+'</div><div class="cval">'+posList[i].count+' 人</div></div>';
+    }
+  }
+  document.getElementById('oldPosContent').innerHTML=oldHtml;
+  // 新岗位（可编辑）- 初始化 newPosCfg
+  newPosCfg=posList.map(function(p){return {name:p.name,count:p.count};});
+  renderEditPosNew();
+}
+function renderEditPosNew(){
+  var html='';
+  if(newPosCfg.length===0){
+    html='<div style="padding:12px;text-align:center;color:#999;">暂无岗位，点击下方按钮添加</div>';
+  } else {
+    html+='<div class="cps-title">岗位列表（可修改）</div>';
+    for(var i=0;i<newPosCfg.length;i++){
+      html+='<div class="compare-row'+(isPosChanged(newPosCfg[i])?' changed':'')+'">';
+      html+='<div class="clabel" style="width:60px;"><input type="text" value="'+(newPosCfg[i].name||'').replace(/"/g,'&quot;')+'" onchange="updateEditPosName('+i+',this.value)" style="width:100%;height:26px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;"></div>';
+      html+='<div class="cval"><input type="number" min="1" value="'+(newPosCfg[i].count||1)+'" onchange="updateEditPosCount('+i+',this.value)" style="width:60px;height:26px;font-size:12px;border:1px solid #91d5ff;border-radius:3px;padding:2px 6px;text-align:center;"> 人</div>';
+      html+='<button class="btn-link danger" onclick="removeEditPos('+i+')" style="margin-left:6px;">✕</button>';
+      html+='</div>';
+    }
+  }
+  html+='<div style="margin-top:8px;"><button class="btn-link" onclick="addEditPos()">+ 添加岗位</button></div>';
+  document.getElementById('newPosContent').innerHTML=html;
+}
+function isPosChanged(pos){
+  if(!currentEditOrg)return false;
+  var orig=positionData[currentEditOrg.id]||[];
+  for(var i=0;i<orig.length;i++){
+    if(orig[i].name===pos.name){return orig[i].count!==pos.count;}
+  }
+  return true; // 新增的岗位
+}
+function updateEditPosName(idx,val){newPosCfg[idx].name=val;renderEditPosNew();}
+function updateEditPosCount(idx,val){newPosCfg[idx].count=parseInt(val)||1;renderEditPosNew();}
+function removeEditPos(idx){newPosCfg.splice(idx,1);renderEditPosNew();}
+function addEditPos(){newPosCfg.push({name:'',count:1});renderEditPosNew();}
+
+// ===== 合并UI（多组织选择） =====
+function initMergeUI(){
+  mergeSelectedIds=[];
+  var html='';
+  for(var i=0;i<orgDataList.length;i++){
+    var o=orgDataList[i];
+    var pos=positionData[o.id]||[];
+    var posStr=pos.map(function(p){return p.name+'('+p.count+')';}).join(', ');
+    html+='<div class="merge-org-item" id="mergeOrg_'+o.id+'" onclick="toggleMergeOrg('+o.id+')">';
+    html+='<input type="checkbox" id="mergeCb_'+o.id+'" onclick="event.stopPropagation();toggleMergeOrg('+o.id+')">';
+    html+='<div class="moi-info"><div class="moi-name">'+o.name+'</div>';
+    html+='<div class="moi-dept">上级：'+o.parentDept+' | 负责人：'+o.deptLeader+'</div>';
+    if(posStr)html+='<div class="moi-pos">岗位：'+posStr+'</div>';
+    html+='</div></div>';
+  }
+  document.getElementById('mergeOrgList').innerHTML=html;
+  document.getElementById('mergeSummaryArea').classList.add('hidden');
+  document.getElementById('mergeVisual').innerHTML='<span style="color:#999;">请选择要合并的组织后预览</span>';
+}
+function toggleMergeOrg(id){
+  var cb=document.getElementById('mergeCb_'+id);
+  var item=document.getElementById('mergeOrg_'+id);
+  var idx=mergeSelectedIds.indexOf(id);
+  if(idx===-1){cb.checked=true;item.classList.add('selected');mergeSelectedIds.push(id);}
+  else{cb.checked=false;item.classList.remove('selected');mergeSelectedIds.splice(idx,1);}
+  updateMergeSummary();
+  updateMergeVisual();
+}
+function updateMergeSummary(){
+  var summaryArea=document.getElementById('mergeSummaryArea');
+  if(mergeSelectedIds.length<2){summaryArea.classList.add('hidden');return;}
+  summaryArea.classList.remove('hidden');
+  // 汇总所有岗位
+  var allPos={};
+  for(var i=0;i<mergeSelectedIds.length;i++){
+    var pos=positionData[mergeSelectedIds[i]]||[];
+    for(var j=0;j<pos.length;j++){
+      var k=pos[j].name;
+      allPos[k]=(allPos[k]||0)+pos[j].count;
+    }
+  }
+  var tagsHtml='', totalCount=0;
+  for(var k in allPos){
+    tagsHtml+='<span class="pos-tag">'+k+'<span class="pos-count">'+allPos[k]+'</span></span>';
+    totalCount+=allPos[k];
+  }
+  document.getElementById('mergePosSummary').innerHTML=tagsHtml;
+  document.getElementById('mergePosTotal').textContent='合并后共计 '+Object.keys(allPos).length+' 个岗位类型，'+totalCount+' 个岗位编制';
+}
+function updateMergeVisual(){
+  var names=[];
+  for(var i=0;i<mergeSelectedIds.length;i++){
+    var o=findOrgData(mergeSelectedIds[i]);
+    if(o)names.push(o.name);
+  }
+  var newName=document.getElementById('f_mergeNewName').value.trim();
+  var html='';
+  if(names.length>=2){
+    for(var i=0;i<names.length;i++){
+      html+='<div class="merge-box" style="background:#ff7875;">'+names[i]+'</div>';
+      if(i<names.length-1)html+='<span style="color:#999;font-size:16px;">+</span>';
+    }
+    html+='<div class="merge-arrow">&#10132;</div>';
+    html+='<div class="merge-box" style="background:#1890ff;">'+(newName||'新组织')+'</div>';
+  } else { html='<span style="color:#999;">请选择要合并的组织后预览</span>'; }
+  document.getElementById('mergeVisual').innerHTML=html;
+}
+
+// ===== 拆分UI（完整组织信息 + 岗位数量分配） =====
+function createEmptySplitBlock(){
+  return {name:'',fullName:'',parentDept:'',workType:'一类工程',company:'大连中远海运重工有限公司',supervisor:'',setupDate:'',location:'',deptLeader:'',phone:'',intro:'',orgCode:'',sortOrder:'0',positions:[]};
+}
+function updateSplitField(blockIdx,field,val){ if(splitBlocks[blockIdx]) splitBlocks[blockIdx][field]=val; }
+function addSplitBlock(){
+  splitBlocks.push(createEmptySplitBlock());
+  renderSplitBlocks();
+}
+function removeSplitBlock(idx){
+  if(splitBlocks.length<=2){alert('至少需要两个拆分目标组织');return;}
+  var removed=splitBlocks.splice(idx,1)[0];
+  // 归还岗位到池
+  if(removed.positions.length>0){
+    for(var i=0;i<removed.positions.length;i++){
+      for(var p=0;p<splitPosPools.length;p++){
+        if(splitPosPools[p].name===removed.positions[i].name){splitPosPools[p].total+=removed.positions[i].count;break;}
+      }
+    }
+  }
+  updateSplitPosRemain();
+  renderSplitBlocks();
+}
+function getPoolRemaining(posName){
+  for(var p=0;p<splitPosPools.length;p++){if(splitPosPools[p].name===posName)return splitPosPools[p].total;}
+  return 0;
+}
+function updateSplitPosRemain(){
+  var el=document.getElementById('splitPosRemain');
+  if(!el)return;
+  if(splitPosPools.length===0){el.textContent='';return;}
+  var parts=[];
+  for(var p=0;p<splitPosPools.length;p++){
+    parts.push(splitPosPools[p].name+'：剩余 '+splitPosPools[p].total+' 个');
+  }
+  el.textContent='可分配：'+parts.join(' | ');
+}
+function renderSplitBlocks(){
+  var html='';
+  for(var i=0;i<splitBlocks.length;i++){
+    var b=splitBlocks[i];
+    html+='<div class="split-org-block">';
+    // 头部
+    html+='<div class="split-org-header">';
+    html+='<div class="soh-num">'+(i+1)+'</div>';
+    html+='<span style="font-weight:600;color:#333;font-size:13px;white-space:nowrap;">'+(b.name||'新组织'+(i+1))+'</span>';
+    html+='<span style="flex:1;"></span>';
+    if(splitBlocks.length>2) html+='<button class="btn-link danger" onclick="removeSplitBlock('+i+')">&#10060; 删除</button>';
+    html+='</div>';
+    // 组织字段区域
+    html+='<div class="split-org-fields">';
+    html+='<div class="sof-row">';
+    html+=splitFieldHtml(i,'name','<span class="req">*</span>名称',b.name,'text');
+    html+=splitFieldHtml(i,'fullName','<span class="req">*</span>部门全称',b.fullName,'text');
+    html+='</div><div class="sof-row">';
+    html+=splitFieldHtml(i,'parentDept','上级部门',b.parentDept,'text');
+    html+='<div class="sof-fg"><label>用工形式</label><select onchange="updateSplitField('+i+',\'workType\',this.value)"><option'+(b.workType==='一类工程'?' selected':'')+'>一类工程</option><option'+(b.workType==='二类外包'?' selected':'')+'>二类外包</option></select></div>';
+    html+='</div><div class="sof-row">';
+    html+='<div class="sof-fg"><label>法人公司</label><select onchange="updateSplitField('+i+',\'company\',this.value)"><option'+(b.company==='大连中远海运重工有限公司'?' selected':'')+'>大连中远海运重工有限公司</option><option'+(b.company==='大连中远海运重工船舶工程有限公司'?' selected':'')+'>大连中远海运重工船舶工程有限公司</option><option'+(b.company==='大连中远海运重工海洋工程有限公司'?' selected':'')+'>大连中远海运重工海洋工程有限公司</option></select></div>';
+    html+=splitFieldHtml(i,'supervisor','上级领导',b.supervisor,'text');
+    html+='</div><div class="sof-row">';
+    html+=splitFieldHtml(i,'setupDate','设立日期',b.setupDate,'date');
+    html+=splitFieldHtml(i,'location','所在地',b.location,'text');
+    html+='</div><div class="sof-row">';
+    html+=splitFieldHtml(i,'deptLeader','<span class="req">*</span>部门负责人',b.deptLeader,'text');
+    html+=splitFieldHtml(i,'phone','联系电话',b.phone,'text');
+    html+='</div><div class="sof-row">';
+    html+=splitFieldHtml(i,'orgCode','组织编码',b.orgCode,'text');
+    html+=splitFieldHtml(i,'sortOrder','排序',b.sortOrder,'text');
+    html+='</div>';
+    html+='<div class="sof-row"><div class="sof-fg" style="flex:2;"><label>简介</label><textarea onchange="updateSplitField('+i+',\'intro\',this.value)">'+(b.intro||'')+'</textarea></div></div>';
+    html+='</div>';
+    // 岗位分配区域
+    html+='<div class="split-org-body">';
+    html+='<div class="sob-label">已分配岗位（'+b.positions.length+'个类型）：</div>';
+    html+='<div class="split-pos-list">';
+    if(b.positions.length===0){html+='<span style="color:#ccc;font-size:12px;">暂无岗位，点击下方按钮分配</span>';}
+    for(var j=0;j<b.positions.length;j++){
+      html+='<span class="split-pos-item">'+b.positions[j].name+' <b style="color:#2f54eb;">'+b.positions[j].count+'</b>人 <span class="sp-remove" onclick="removeSplitPos('+i+','+j+')">×</span></span>';
+    }
+    html+='</div>';
+    html+='<div style="margin-top:6px;"><button class="btn-link" onclick="openPosAssign('+i+')">+ 分配岗位</button></div>';
+    html+='</div></div>';
+  }
+  document.getElementById('splitOrgBlocks').innerHTML=html;
+}
+function splitFieldHtml(blockIdx,field,label,val,type){
+  var escaped=(val!=null?String(val):'').replace(/"/g,'&quot;');
+  return '<div class="sof-fg"><label>'+label+'</label><input type="'+type+'" value="'+escaped+'" onchange="updateSplitField('+blockIdx+',\''+field+'\',this.value)"></div>';
+}
+function removeSplitPos(blockIdx,posIdx){
+  var pos=splitBlocks[blockIdx].positions.splice(posIdx,1)[0];
+  // 归还到池
+  if(pos){
+    for(var p=0;p<splitPosPools.length;p++){
+      if(splitPosPools[p].name===pos.name){splitPosPools[p].total+=pos.count;break;}
+    }
+  }
+  updateSplitPosRemain();
+  renderSplitBlocks();
+}
+function openPosAssign(blockIdx){
+  // 获取可用岗位（池中还剩余的）
+  var avail=[];
+  for(var p=0;p<splitPosPools.length;p++){
+    if(splitPosPools[p].total>0) avail.push({name:splitPosPools[p].name,remain:splitPosPools[p].total});
+  }
+  if(avail.length===0){alert('所有岗位已分配完毕，无剩余可分配');return;}
+  // 构建选择对话框
+  var msg='请选择要分配的岗位及数量：\n\n';
+  for(var k=0;k<avail.length;k++){
+    msg+=(k+1)+'. '+avail[k].name+' （剩余 '+avail[k].remain+' 个）\n';
+  }
+  var choice=prompt(msg+'\n格式：序号:数量 （多个用逗号分隔）\n例如：1:2,3:5 表示岗位1分配2人，岗位3分配5人');
+  if(!choice)return;
+  var parts=choice.split(',');
+  for(var k=0;k<parts.length;k++){
+    var seg=parts[k].trim().split(':');
+    var idx=parseInt(seg[0])-1;
+    var cnt=seg.length>1?parseInt(seg[1]):1;
+    if(isNaN(idx)||idx<0||idx>=avail.length){continue;}
+    if(isNaN(cnt)||cnt<1){cnt=1;}
+    var pool=splitPosPools.find(function(pp){return pp.name===avail[idx].name;});
+    if(!pool||pool.total<1)continue;
+    if(cnt>pool.total)cnt=pool.total;
+    // 检查该块是否已有该岗位
+    var existing=splitBlocks[blockIdx].positions.find(function(pp){return pp.name===avail[idx].name;});
+    if(existing){existing.count+=cnt;}
+    else{splitBlocks[blockIdx].positions.push({name:avail[idx].name,count:cnt});}
+    pool.total-=cnt;
+  }
+  updateSplitPosRemain();
+  renderSplitBlocks();
+}
+
+// ===== 文件上传 =====
+function addFile(input){
+  var list=document.getElementById('fileList');
+  for(var i=0;i<input.files.length;i++){
+    var div=document.createElement('div');div.className='file-item';
+    div.innerHTML='<span>&#128196;</span><span class="fname">'+input.files[i].name+'</span><span class="fremove" onclick="this.parentNode.remove()">✕</span>';
+    list.appendChild(div);
+  }
+  input.value='';
+}
+
+// ===== 保存/提交 =====
+function saveDraft(){
+  if(!document.getElementById('f_schemeName').value.trim()){alert('方案名称不能为空');return;}
+  closeForm();alert('保存草稿成功（示例）');
+}
+function submitApply(){
+  var schemeName=document.getElementById('f_schemeName').value.trim();
+  var reason=document.getElementById('f_reason').value.trim();
+  var resTime=document.getElementById('f_resolutionTime').value;
+  var startTime=document.getElementById('f_startTime').value;
+  if(!schemeName){alert('方案名称不能为空');return;}
+  if(!reason){alert('申请原因不能为空');return;}
+  if(!resTime){alert('决议时间不能为空');return;}
+  if(!startTime){alert('生效时间不能为空');return;}
+  if((applyType==='编辑'||applyType==='停用'||applyType==='启用'||applyType==='拆分')&&!document.getElementById('f_selectOrg').value){alert('请选择要操作的组织');return;}
+  var orgName='';
+  if(applyType==='新增'){
+    if(!document.getElementById('f_name').value.trim()){alert('组织名称不能为空');return;}
+    if(!document.getElementById('f_deptLeader').value.trim()){alert('部门负责人不能为空');return;}
+    var posList=getNewPosCfg();
+    if(posList.length===0){if(!confirm('未配置任何岗位，是否继续提交？')){return;}}
+    orgName=document.getElementById('f_name').value.trim();
+  }
+  if(applyType==='编辑'){
+    if(!currentEditOrg){alert('请选择要编辑的组织');return;}
+    var newVals=getEditNewValues();
+    if(!newVals.name){alert('组织名称不能为空');return;}
+    if(!newVals.deptLeader){alert('部门负责人不能为空');return;}
+    var posList=getNewPosCfg();
+    orgName=currentEditOrg.name+'→'+newVals.name;
+  }
+  if(applyType==='停用'||applyType==='启用'){
+    var selOrg=document.getElementById('f_selectOrg');
+    orgName=selOrg.options[selOrg.selectedIndex].text.split(' (')[0]||'';
+  }
+  if(applyType==='合并'){
+    if(mergeSelectedIds.length<2){alert('请至少选择2个组织进行合并');return;}
+    var newName=document.getElementById('f_mergeNewName').value.trim();
+    if(!newName){alert('请填写新组织名称');return;}
+    if(!document.getElementById('f_mergeNewFullName').value.trim()){alert('请填写部门全称');return;}
+    if(!document.getElementById('f_mergeNewLeader').value.trim()){alert('请填写部门负责人');return;}
+    orgName=newName;
+  }
+  if(applyType==='拆分'){
+    var validNames=[];
+    for(var i=0;i<splitBlocks.length;i++){
+      var b=splitBlocks[i];
+      if(!b.name.trim()){alert('请填写第'+(i+1)+'个新组织的名称');return;}
+      if(!b.deptLeader.trim()){alert('请填写第'+(i+1)+'个新组织的部门负责人');return;}
+      if(b.positions.length===0){alert('组织"'+b.name+'"未分配任何岗位');return;}
+      validNames.push(b.name);
+    }
+    // 检查岗位是否全部已分配
+    for(var p=0;p<splitPosPools.length;p++){
+      if(splitPosPools[p].total>0){
+        if(!confirm('岗位"'+splitPosPools[p].name+'"还有'+splitPosPools[p].total+'个未分配，是否继续提交？')){return;}
+        break;
+      }
+    }
+    var selOrg=document.getElementById('f_selectOrg');
+    var srcName=selOrg.options[selOrg.selectedIndex].text.split(' (')[0]||'';
+    orgName=srcName+'→'+validNames.join('+');
+  }
+  var newId=applyData.length>0?Math.max.apply(null,applyData.map(function(a){return a.id;}))+1:1;
+  var newApply={id:newId,applyType:applyType,schemeName:schemeName,orgName:orgName,applicant:'管理员',applyDate:new Date().toISOString().slice(0,10),reason:reason,status:'待审批',step:1,resolutionTime:resTime,startTime:startTime,
+    positions:posList||[],
+    approvals:[{name:'管理员',role:'申请人',time:new Date().toLocaleString(),action:'提交申请',comment:reason}]};
+  applyData.unshift(newApply);
+  historyData.unshift({id:historyData.length+1,opType:applyType,orgName:orgName,operator:'管理员',opTime:new Date().toLocaleString(),detail:'发起'+applyType+'组织"'+orgName+'"申请'});
+  closeForm();alert('申请提交成功（示例），已进入审批流程');renderTable();
+}
+
+// ===== 查看详情 =====
+function viewDetail(id){
+  var r=findApplyData(id);if(!r)return;
+  var body=document.getElementById('detailBody');
+  document.getElementById('detailDialogTitle').textContent=r.schemeName+' - 申请详情';
+  var typeTag=r.applyType==='新增'?'tag-success':r.applyType==='编辑'?'tag-info':r.applyType==='停用'?'tag-danger':r.applyType==='启用'?'tag-success':r.applyType==='合并'?'tag-warning':'tag-default';
+  var statusTag=r.status==='待审批'?'tag-warning':r.status==='审批中'?'tag-info':r.status==='已通过'?'tag-success':r.status==='已驳回'?'tag-danger':'tag-default';
+  var html='<div class="page-title">申请信息</div>';
+  html+='<div style="display:flex;gap:20px;"><div class="fg" style="flex:1;"><label>申请类型</label><div class="fc"><span class="tag '+typeTag+'">'+r.applyType+'</span></div></div><div class="fg" style="flex:1;"><label>审批状态</label><div class="fc"><span class="tag '+statusTag+'">'+r.status+'</span></div></div></div>';
+  html+='<div style="display:flex;gap:20px;"><div class="fg" style="flex:1;"><label>方案名称</label><div class="fc">'+r.schemeName+'</div></div><div class="fg" style="flex:1;"><label>涉及组织</label><div class="fc">'+r.orgName+'</div></div></div>';
+  html+='<div style="display:flex;gap:20px;"><div class="fg" style="flex:1;"><label>申请人</label><div class="fc">'+r.applicant+'</div></div><div class="fg" style="flex:1;"><label>申请日期</label><div class="fc">'+r.applyDate+'</div></div></div>';
+  html+='<div style="display:flex;gap:20px;"><div class="fg" style="flex:1;"><label>决议时间</label><div class="fc">'+(r.resolutionTime||'--')+'</div></div><div class="fg" style="flex:1;"><label>生效时间</label><div class="fc">'+(r.startTime||'--')+'</div></div></div>';
+  html+='<div class="fg"><label>申请原因</label><div class="fc">'+r.reason+'</div></div>';
+  // 显示岗位配置（如果有）
+  if(r.positions&&r.positions.length>0){
+    html+='<hr class="section-divider"><div class="page-title">岗位配置</div>';
+    html+='<div class="pos-tags" style="margin-bottom:12px;">';
+    var totalPos=0;
+    for(var pi=0;pi<r.positions.length;pi++){
+      html+='<span class="pos-tag">'+r.positions[pi].name+'<span class="pos-count">'+r.positions[pi].count+'</span></span>';
+      totalPos+=r.positions[pi].count;
+    }
+    html+='</div>';
+    html+='<div style="font-size:12px;color:#666;">共 '+r.positions.length+' 个岗位类型，'+totalPos+' 个岗位编制</div>';
+  }
+  html+='<hr class="section-divider"><div class="page-title">审批流程</div><div class="steps">';
+  var stepLabels=['填写申请','提交审批','部门审批','HR审批','完成生效'];
+  for(var s=0;s<stepLabels.length;s++){
+    var cls=s+1<r.step?'done':s+1===r.step?'active':'';
+    html+='<div class="step '+cls+'"><div class="step-num">'+(s+1)+'</div><div class="step-label">'+stepLabels[s]+'</div></div>';
+    if(s<stepLabels.length-1)html+='<div class="step-line'+(s+1<r.step?' done':'')+'"></div>';
+  }
+  html+='</div>';
+  if(r.approvals&&r.approvals.length>0){
+    html+='<div style="font-size:15px;font-weight:600;color:#333;margin:16px 0 10px;border-left:3px solid #1890ff;padding-left:8px;">审批记录</div>';
+    for(var a=0;a<r.approvals.length;a++){
+      var ap=r.approvals[a];
+      var actionTag=ap.action.indexOf('通过')!==-1?'tag-success':ap.action.indexOf('驳回')!==-1?'tag-danger':'tag-info';
+      html+='<div class="approval-item"><div class="approval-avatar">'+ap.name.charAt(0)+'</div><div class="approval-info"><div class="approval-name">'+ap.name+' <span style="color:#999;font-weight:normal;font-size:12px;">('+ap.role+')</span> <span class="tag '+actionTag+'" style="margin-left:6px;">'+ap.action+'</span></div><div class="approval-time">'+ap.time+'</div><div class="approval-comment">'+ap.comment+'</div></div></div>';
+    }
+  }
+  body.innerHTML=html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+function closeDetail(){document.getElementById('detailOverlay').classList.remove('show');}
+
+// ===== 历史记录 =====
+function renderHistoryTable(){
+  var nameFilter=document.getElementById('selHistName').value.trim().toLowerCase();
+  var typeFilter=document.getElementById('selHistType').value;
+  var filtered=[];
+  for(var i=0;i<historyData.length;i++){
+    var r=historyData[i];
+    if(nameFilter&&r.orgName.toLowerCase().indexOf(nameFilter)===-1)continue;
+    if(typeFilter&&r.opType!==typeFilter)continue;
+    filtered.push(r);
+  }
+  var thead=document.getElementById('histTableHead'),tbody=document.getElementById('histTableBody');
+  thead.innerHTML='<tr><th style="width:50px;">序号</th><th style="width:80px;">操作类型</th><th style="width:180px;">涉及组织</th><th>操作人</th><th style="width:160px;">操作时间</th><th>详情</th></tr>';
+  var html='';
+  for(var i=0;i<filtered.length;i++){
+    var r=filtered[i];
+    var tagClass=r.opType==='新增'?'tag-success':r.opType==='编辑'?'tag-info':r.opType==='停用'?'tag-danger':r.opType==='启用'?'tag-success':r.opType==='合并'?'tag-warning':'tag-default';
+    html+='<tr><td style="text-align:center;">'+(i+1)+'</td><td><span class="tag '+tagClass+'">'+r.opType+'</span></td><td>'+r.orgName+'</td><td>'+r.operator+'</td><td>'+r.opTime+'</td><td>'+r.detail+'</td></tr>';
+  }
+  tbody.innerHTML=html;
+  document.getElementById('histPager').innerHTML='<span>共 <b>'+filtered.length+'</b> 条</span>';
+}
+function doResetHistory(){document.getElementById('selHistName').value='';document.getElementById('selHistType').value='';renderHistoryTable();}
+
+// ===== 初始渲染 =====
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.zIndex = '10';
+  var lastTh = table.querySelector('thead tr th:last-child');
+  if (lastTh) {
+    var wrapRect = tblWrap.getBoundingClientRect();
+    var thRect = lastTh.getBoundingClientRect();
+    btn.style.left = (thRect.right - wrapRect.left + 4) + 'px';
+  } else {
+    btn.style.right = '4px';
+  }
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var thTextEl = ths[i].querySelector('.th-text');
+    var txt = thTextEl ? thTextEl.textContent.trim() : ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

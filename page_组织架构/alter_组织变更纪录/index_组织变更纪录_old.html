@@ -1,0 +1,304 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>组织变更记录</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    /* ===== 主区域 ===== */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* ===== 筛选栏 ===== */
+    .toolbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; }
+    .toolbar-right { display: flex; gap: 8px; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"], input[type="date"] {
+      border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; height: 30px;
+      font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus, input[type="date"]:focus { border-color: #1890ff; }
+    select { width: 200px; }
+    /* ===== 按钮 ===== */
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px;
+      cursor: pointer; border: 1px solid #d9d9d9; background: #fff;
+      transition: all .2s; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    /* ===== 表格 ===== */
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #fafafa; padding: 10px 12px; text-align: left;
+      border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap;
+    }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; background: none; border: none; font-size: 13px; padding: 0; }
+    .tbl .link:hover { text-decoration: underline; color: #40a9ff; }
+    /* ===== 标签 ===== */
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-info { color: #909399; background: #f4f4f5; border-color: #d3d4d6; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-warning { color: #e6a23c; background: #fdf6ec; border-color: #f5dab1; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-primary { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    /* ===== 分页 ===== */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    /* ===== 明细页 ===== */
+    .detail-header { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+    .detail-title { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .detail-subtitle { font-size: 15px; font-weight: 500; color: #333; margin: 20px 0 10px; }
+    .info-row { display: flex; gap: 40px; margin: 10px 0; font-size: 14px; }
+    .info-row span { color: #666; }
+    .info-row b { color: #333; font-weight: 400; }
+    .hidden { display: none !important; }
+    .icon-check { color: #67c23a; font-size: 20px; font-weight: bold; }
+    .icon-close { color: #f56c6c; font-size: 20px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+
+
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <!-- 顶栏 -->
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>组织架构</b><i>/</i><b>组织变更纪录</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+
+  <!-- 页面 -->
+  <div class="page">
+    <!-- ========== 列表视图 ========== -->
+    <div class="card" id="listView">
+      <!-- 筛选 -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>时间</label><br>
+            <input type="date" id="dateStart" value="2026-07-01" style="width:140px;"> ~
+            <input type="date" id="dateEnd" value="2026-08-01" style="width:140px;">
+          </div>
+          <div><label>状态</label><br>
+            <select id="selStatus">
+              <option value="">全部</option>
+              <option value="1">待执行</option>
+              <option value="2">已执行同步</option>
+              <option value="3">放弃同步</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+        </div>
+      </div>
+
+      <!-- 表格 -->
+      <table class="tbl" id="listTable">
+        <thead>
+          <tr>
+            <th>变更名称</th>
+            <th style="width:180px;">变更时间</th>
+            <th style="width:120px;">数据来源</th>
+            <th style="width:120px;">同步状态</th>
+            <th style="width:180px;">同步完成时间</th>
+            <th style="width:100px;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="listBody"></tbody>
+      </table>
+
+      <!-- 分页 -->
+      <div class="pager">
+        <span>共 <b id="totalCount">0</b> 条</span>
+        <span style="margin:0 8px;">|</span>
+        <select style="width:80px;height:26px;" onchange="changePageSize(this.value)">
+          <option>10</option><option selected>20</option><option>50</option><option>100</option>
+        </select>
+        <span style="margin-left:8px;">条/页</span>
+        <span style="margin:0 6px;">|</span>
+        <button class="pg-btn disabled">&laquo;</button>
+        <button class="pg-btn active">1</button>
+        <button class="pg-btn">&raquo;</button>
+        <span style="margin-left:8px;">前往</span>
+        <input type="text" style="width:40px;text-align:center;padding:2px 4px;height:26px;" value="1">
+        <span>页</span>
+      </div>
+    </div>
+
+    <!-- ========== 明细视图 ========== -->
+    <div class="card hidden" id="detailView">
+      <div class="detail-header">
+        <button class="btn" onclick="handleReturn()">&#8617; 返回</button>
+      </div>
+      <div class="detail-title" id="detailTitle"></div>
+
+      <div class="detail-subtitle">基础信息</div>
+      <div class="info-row">
+        <span>变更时间：<b id="detailUpdateTime"></b></span>
+        <span>数据来源：<b>首发OA</b></span>
+        <span>同步状态：<b id="detailStatus"></b></span>
+      </div>
+
+      <div class="detail-subtitle">同步内容</div>
+      <table class="tbl" id="detailTable">
+        <thead>
+          <tr>
+            <th style="width:100px;">同步类型</th>
+            <th>变更组织</th>
+            <th style="width:80px;">办理完成</th>
+            <th style="width:100px;">处理人</th>
+            <th style="width:180px;">处理时间</th>
+            <th style="width:100px;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 样例数据 =====
+var listData = [
+  { id:1, name:'2026年第三季度组织架构调整方案', updateTime:'2026-07-15 10:30:00', statusOld:2, createTime:'2026-07-15 14:20:00', oaDeptId:'OA_001', ayncType:2, executor:1001, executionTime:'2026-07-15 14:20:00', deptName:'轮机车间', parentName:'大连中远海运重工有限公司' },
+  { id:2, name:'涂装车间人员配置调整', updateTime:'2026-07-12 09:15:00', statusOld:2, createTime:'2026-07-12 11:30:00', oaDeptId:'OA_002', ayncType:2, executor:1002, executionTime:'2026-07-12 11:30:00', deptName:'涂装车间', parentName:'大连中远海运重工有限公司' },
+  { id:3, name:'电装车间班组合并', updateTime:'2026-07-10 16:45:00', statusOld:1, createTime:'2026-07-10 16:45:00', oaDeptId:'OA_003', ayncType:3, executor:1003, executionTime:'', deptName:'电装车间', parentName:'大连中远海运重工有限公司' },
+  { id:4, name:'结构工区组织架构优化', updateTime:'2026-07-08 11:00:00', statusOld:3, createTime:'2026-07-08 11:00:00', oaDeptId:'OA_004', ayncType:2, executor:1004, executionTime:'', deptName:'结构工区', parentName:'大连中远海运重工有限公司' },
+  { id:5, name:'上建工区部门整合', updateTime:'2026-07-05 08:30:00', statusOld:2, createTime:'2026-07-05 10:15:00', oaDeptId:'OA_005', ayncType:4, executor:1005, executionTime:'2026-07-05 10:15:00', deptName:'上建工区', parentName:'大连中远海运重工有限公司' },
+  { id:6, name:'管加工工区班组调整', updateTime:'2026-07-02 15:00:00', statusOld:2, createTime:'2026-07-02 16:30:00', oaDeptId:'OA_006', ayncType:5, executor:1006, executionTime:'2026-07-02 16:30:00', deptName:'管加工工区', parentName:'大连中远海运重工有限公司' },
+  { id:7, name:'新增质检科', updateTime:'2026-06-28 14:00:00', statusOld:1, createTime:'2026-06-28 14:00:00', oaDeptId:'OA_007', ayncType:1, executor:1007, executionTime:'', deptName:'质检科', parentName:'大连中远海运重工有限公司' },
+  { id:8, name:'原装配车间停用', updateTime:'2026-06-20 09:00:00', statusOld:2, createTime:'2026-06-20 10:30:00', oaDeptId:'OA_008', ayncType:5, executor:1008, executionTime:'2026-06-20 10:30:00', deptName:'原装配车间', parentName:'大连中远海运重工有限公司' }
+];
+
+var userList = [
+  { id:1001, nickname:'张建国' },
+  { id:1002, nickname:'李明' },
+  { id:1003, nickname:'赵刚' },
+  { id:1004, nickname:'韩冰' },
+  { id:1005, nickname:'蒋华' },
+  { id:1006, nickname:'田力' },
+  { id:1007, nickname:'王芳' },
+  { id:1008, nickname:'刘洋' }
+];
+
+var statusMap = { 1:'待执行', 2:'已执行同步', 3:'放弃同步' };
+var statusCls = { 1:'tag-info', 2:'tag-success', 3:'tag-warning' };
+var ayncTypeMap = { 1:'新增', 2:'变更', 3:'迁移', 4:'启用', 5:'停用' };
+var ayncTypeCls = { 1:'tag-primary', 2:'tag-warning', 3:'tag-info', 4:'tag-success', 5:'tag-danger' };
+
+// ===== 渲染列表 =====
+function renderList(data) {
+  var tbody = document.getElementById('listBody');
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>' +
+      '<td><button class="link" onclick="handleTimeAxis(' + r.id + ')">' + r.name + '</button></td>' +
+      '<td>' + r.updateTime + '</td>' +
+      '<td>首发 OA</td>' +
+      '<td><span class="tag ' + statusCls[r.statusOld] + '">' + statusMap[r.statusOld] + '</span></td>' +
+      '<td>' + r.createTime + '</td>' +
+      '<td><button class="btn-link" onclick="handleLookDeta(' + r.id + ')">查看明细</button></td>' +
+    '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = data.length;
+}
+
+// ===== 搜索/重置 =====
+function doSearch() {
+  var status = document.getElementById('selStatus').value;
+  var filtered = status === '' ? listData : listData.filter(function(r){ return r.statusOld == status; });
+  renderList(filtered);
+}
+function doReset() {
+  document.getElementById('selStatus').value = '';
+  document.getElementById('dateStart').value = '2026-07-01';
+  document.getElementById('dateEnd').value = '2026-08-01';
+  renderList(listData);
+}
+function changePageSize(v) { /* 静态演示 */ }
+
+// ===== 查看明细 =====
+function handleLookDeta(id) {
+  var row = listData.find(function(r){ return r.id === id; });
+  if (!row) return;
+
+  document.getElementById('detailTitle').textContent = row.name;
+  document.getElementById('detailUpdateTime').textContent = row.updateTime;
+  document.getElementById('detailStatus').innerHTML = '<span class="tag ' + statusCls[row.statusOld] + '">' + statusMap[row.statusOld] + '</span>';
+
+  var tbody = document.getElementById('detailBody');
+  var executor = userList.find(function(u){ return u.id === row.executor; });
+  var isDone = row.statusOld === 2;
+  var html = '<tr>' +
+    '<td><span class="tag ' + ayncTypeCls[row.ayncType] + '">' + ayncTypeMap[row.ayncType] + '</span></td>' +
+    '<td>' + row.deptName + '</td>' +
+    '<td>' + (isDone ? '<span class="icon-check">&#10003;</span>' : '<span class="icon-close">&#10007;</span>') + '</td>' +
+    '<td>' + (executor ? executor.nickname : '--') + '</td>' +
+    '<td>' + (row.executionTime || '--') + '</td>' +
+    '<td>' + (row.statusOld !== 2 ? '<button class="btn-link" onclick="handleAlter(' + row.id + ')">处理变更</button>' : '') + '</td>' +
+  '</tr>';
+  tbody.innerHTML = html;
+
+  document.getElementById('listView').classList.add('hidden');
+  document.getElementById('detailView').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+// ===== 返回 =====
+function handleReturn() {
+  document.getElementById('detailView').classList.add('hidden');
+  document.getElementById('listView').classList.remove('hidden');
+}
+
+// ===== 处理变更 =====
+function handleAlter(id) {
+  var row = listData.find(function(r){ return r.id === id; });
+  if (!row) return;
+  var typeNames = { 1:'新增', 2:'变更', 3:'迁移', 4:'启用', 5:'停用' };
+  alert('处理' + typeNames[row.ayncType] + '：' + row.deptName + '（示例）');
+}
+
+// ===== 时间轴 =====
+function handleTimeAxis(id) {
+  var row = listData.find(function(r){ return r.id === id; });
+  alert('打开时间轴：' + (row ? row.name : '') + '（示例）');
+}
+
+// ===== 初始化 =====
+renderList(listData);
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

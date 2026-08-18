@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>组织变更记录 - 审核中心</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    /* ===== 主区域 ===== */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* ===== Tab标签 ===== */
+    .tabs { display: flex; gap: 0; border-bottom: 2px solid #e8e8e8; margin-bottom: 16px; }
+    .tab { padding: 10px 24px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; position: relative; }
+    .tab:hover { color: #1890ff; }
+    .tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .tab .badge { position: absolute; top: 4px; right: 4px; background: #ff4d4f; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; line-height: 18px; min-width: 18px; text-align: center; }
+    /* ===== 筛选栏 ===== */
+    .toolbar { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"], input[type="date"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus, input[type="date"]:focus { border-color: #1890ff; }
+    select { width: 150px; }
+    /* ===== 按钮 ===== */
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-danger { background: #ff4d4f; color: #fff; border-color: #ff4d4f; }
+    .btn-danger:hover { background: #ff7875; border-color: #ff7875; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    /* ===== 表格 ===== */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #000; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; background: none; border: none; font-size: 13px; padding: 0; text-decoration: underline; }
+    .tbl .link:hover { text-decoration: underline; color: #40a9ff; }
+    /* ===== 标签 ===== */
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-info { color: #909399; background: #f4f4f5; border-color: #d3d4d6; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-warning { color: #e6a23c; background: #fdf6ec; border-color: #f5dab1; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-primary { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    /* ===== 分页 ===== */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    /* ===== 审核弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 750px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    /* ===== 申请详情区域 ===== */
+    .section-title { font-size: 14px; font-weight: 600; color: #333; margin: 16px 0 10px; padding-left: 8px; border-left: 3px solid #1890ff; }
+    .info-grid { display: flex; flex-wrap: wrap; gap: 0; }
+    .info-item { display: flex; padding: 8px 0; border-bottom: 1px solid #f0f0f0; width: 50%; }
+    .info-item .ii-label { width: 100px; min-width: 100px; text-align: right; padding-right: 10px; color: #999; font-size: 13px; }
+    .info-item .ii-val { flex: 1; color: #333; font-size: 13px; }
+    .info-item.full { width: 100%; }
+    /* ===== 审批流程 ===== */
+    .steps { display: flex; align-items: center; justify-content: center; margin: 16px 0; }
+    .step { display: flex; flex-direction: column; align-items: center; min-width: 80px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d9d9d9; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #999; background: #fff; }
+    .step.active .step-num { border-color: #1890ff; background: #1890ff; color: #fff; }
+    .step.done .step-num { border-color: #52c41a; background: #52c41a; color: #fff; }
+    .step-label { margin-top: 4px; font-size: 11px; color: #999; white-space: nowrap; }
+    .step.active .step-label { color: #1890ff; font-weight: 500; }
+    .step.done .step-label { color: #52c41a; }
+    .step-line { width: 40px; height: 2px; background: #d9d9d9; margin-bottom: 16px; }
+    .step-line.done { background: #52c41a; }
+    /* ===== 审批记录 ===== */
+    .approval-item { display: flex; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+    .approval-avatar { width: 32px; height: 32px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; margin-right: 12px; flex-shrink: 0; }
+    .approval-info { flex: 1; }
+    .approval-name { font-weight: 500; color: #333; font-size: 13px; }
+    .approval-time { font-size: 12px; color: #999; margin-top: 2px; }
+    .approval-comment { font-size: 13px; color: #666; margin-top: 4px; background: #f5f5f5; padding: 6px 10px; border-radius: 4px; }
+    /* ===== 岗位标签 ===== */
+    .pos-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pos-tag { display: inline-flex; align-items: center; background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 4px; padding: 3px 10px; font-size: 12px; color: #2f54eb; }
+    .pos-tag .pos-count { margin-left: 6px; background: #2f54eb; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 11px; line-height: 18px; }
+    /* ===== 审核意见 ===== */
+    .review-area { margin-top: 16px; padding: 14px; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 4px; }
+    .review-area label { display: block; font-size: 13px; font-weight: 500; color: #333; margin-bottom: 6px; }
+    .review-area textarea { width: 100%; min-height: 80px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px 10px; font-size: 13px; resize: vertical; font-family: inherit; }
+    .review-area textarea:focus { border-color: #1890ff; outline: none; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+
+
+
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>组织架构</b><i>/</i><b>组织变更纪录</b></div>
+    <div class="uinfo"><span>部门主管</span><div class="uavatar">主</div></div>
+  </div>
+
+  <div class="page">
+    <div class="card">
+      <!-- Tab标签 -->
+      <div class="tabs" id="mainTabs">
+        <div class="tab active" data-tab="pending" onclick="switchTab('pending')">待审批<span class="badge" id="badgePending">0</span></div>
+        <div class="tab" data-tab="reviewed" onclick="switchTab('reviewed')">已审核</div>
+        <div class="tab" data-tab="all" onclick="switchTab('all')">全部记录</div>
+      </div>
+
+      <!-- 筛选 -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>申请类型</label><br>
+            <select id="selType" style="width:120px;">
+              <option value="">全部</option>
+              <option value="新增">新增</option><option value="编辑">编辑</option>
+              <option value="停用">停用</option><option value="启用">启用</option>
+              <option value="合并">合并</option><option value="拆分">拆分</option>
+            </select>
+          </div>
+          <div><label>申请人</label><br>
+            <input type="text" id="selApplicant" placeholder="申请人姓名" style="width:120px;">
+          </div>
+          <div><label>日期范围</label><br>
+            <input type="date" id="dateStart" style="width:130px;"> ~
+            <input type="date" id="dateEnd" style="width:130px;">
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+        </div>
+      </div>
+
+      <!-- 表格 -->
+      <div class="tbl-wrap">
+      <table class="tbl" id="listTable">
+        <thead>
+          <tr>
+            <th style="width:50px;">序号</th>
+            <th>方案名称</th>
+            <th style="width:70px;">申请类型</th>
+            <th style="width:160px;">涉及组织</th>
+            <th style="width:80px;">申请人</th>
+            <th style="width:100px;">申请日期</th>
+            <th style="width:80px;">审批状态</th>
+            <th style="width:140px;text-align:center;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="listBody"></tbody>
+      </table>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pager">
+        <span>共 <b id="totalCount">0</b> 条</span>
+        <span style="margin:0 8px;">|</span>
+        <select style="width:80px;height:26px;" onchange="changePageSize(this.value)">
+          <option>10</option><option selected>20</option><option>50</option>
+        </select>
+        <span style="margin-left:8px;">条/页</span>
+        <span style="margin:0 6px;">|</span>
+        <button class="pg-btn active">1</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 审核/详情弹窗 ========== -->
+<div class="overlay" id="reviewOverlay">
+  <div class="dialog">
+    <div class="dialog-header"><h3 id="reviewTitle">审核详情</h3><button class="dialog-close" onclick="closeReview()">&times;</button></div>
+    <div class="dialog-body" id="reviewBody"></div>
+    <div class="dialog-footer" id="reviewFooter"></div>
+  </div>
+</div>
+
+<script>
+// ===== 申请数据（与 index_组织调整申请.html 数据结构对齐） =====
+var applyData = [
+  { id:1, applyType:'新增', schemeName:'新增质检科', orgName:'质检科', applicant:'管理员', applyDate:'2026-07-28', reason:'因业务发展需要，新设质检科负责产品质量检验', status:'待审批', step:2, resolutionTime:'2026-07-25', startTime:'2026-08-01',
+    positions:[{name:'质量安全岗',count:5},{name:'职能管理岗',count:2}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-28 09:00:00',action:'提交申请',comment:'因业务发展需要，新设质检科'}] },
+  { id:2, applyType:'编辑', schemeName:'轮机车间部门调整', orgName:'轮机车间→轮机车间（修改）', applicant:'管理员', applyDate:'2026-07-25', reason:'调整部门负责人和联系电话', status:'审批中', step:3, resolutionTime:'2026-07-20', startTime:'2026-08-01',
+    positions:[{name:'维修保障岗',count:8},{name:'设备运行岗',count:5},{name:'辅助配合岗',count:3}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-25 10:30:00',action:'提交申请',comment:'调整负责人'},{name:'部门主管',role:'部门审批',time:'2026-07-26 14:00:00',action:'通过',comment:'同意调整'}] },
+  { id:3, applyType:'合并', schemeName:'钳工管工班组整合', orgName:'钳工班组+管工班组→机修班组', applicant:'管理员', applyDate:'2026-07-22', reason:'优化班组结构，合并钳工和管工班组为机修班组', status:'待审批', step:2, resolutionTime:'2026-07-18', startTime:'2026-08-15',
+    positions:[{name:'维修保障岗',count:12},{name:'设备运行岗',count:6}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-22 08:30:00',action:'提交申请',comment:'合并班组优化结构'}] },
+  { id:4, applyType:'拆分', schemeName:'电装一组拆分', orgName:'电装一组→电装A组+电装B组', applicant:'管理员', applyDate:'2026-07-20', reason:'电装一组人员过多，拆分为两个班组提高效率', status:'已通过', step:5, resolutionTime:'2026-07-15', startTime:'2026-08-01',
+    positions:[{name:'设备运行岗',count:4},{name:'辅助配合岗',count:3}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-20 09:00:00',action:'提交申请',comment:'拆分提高效率'},{name:'部门主管',role:'部门审批',time:'2026-07-21 10:00:00',action:'通过',comment:'同意拆分方案'},{name:'HR主管',role:'HR审批',time:'2026-07-22 14:00:00',action:'通过',comment:'已完成审核，同意执行'}] },
+  { id:5, applyType:'停用', schemeName:'停用涂装二组', orgName:'涂装二组', applicant:'管理员', applyDate:'2026-07-18', reason:'涂装二组业务量减少，暂时停用', status:'已驳回', step:2, resolutionTime:'2026-07-15', startTime:'2026-08-01',
+    positions:[],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-18 11:00:00',action:'提交申请',comment:'业务量减少暂时停用'},{name:'部门主管',role:'部门审批',time:'2026-07-19 09:30:00',action:'驳回',comment:'目前仍需保留该班组，建议维持现状'}] },
+  { id:6, applyType:'启用', schemeName:'启用原装配车间', orgName:'原装配车间', applicant:'管理员', applyDate:'2026-07-15', reason:'新项目启动，需恢复原装配车间运营', status:'已通过', step:5, resolutionTime:'2026-07-10', startTime:'2026-07-20',
+    positions:[{name:'核心造船岗',count:10},{name:'辅助配合岗',count:5}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-15 08:00:00',action:'提交申请',comment:'新项目启动'},{name:'部门主管',role:'部门审批',time:'2026-07-15 14:00:00',action:'通过',comment:'同意启用'},{name:'HR主管',role:'HR审批',time:'2026-07-16 10:00:00',action:'通过',comment:'审核通过'}] },
+  { id:7, applyType:'编辑', schemeName:'涂装车间编制调整', orgName:'涂装车间', applicant:'管理员', applyDate:'2026-07-10', reason:'增加涂装车间编制人数', status:'已通过', step:5, resolutionTime:'2026-07-05', startTime:'2026-07-15',
+    positions:[{name:'核心造船岗',count:15},{name:'辅助配合岗',count:8}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-10 09:00:00',action:'提交申请',comment:'增加编制'},{name:'部门主管',role:'部门审批',time:'2026-07-11 10:00:00',action:'通过',comment:'同意'},{name:'HR主管',role:'HR审批',time:'2026-07-12 14:00:00',action:'通过',comment:'通过'}] },
+  { id:8, applyType:'新增', schemeName:'新增安全生产监督科', orgName:'安全生产监督科', applicant:'管理员', applyDate:'2026-07-05', reason:'加强安全生产管理', status:'已通过', step:5, resolutionTime:'2026-07-01', startTime:'2026-07-10',
+    positions:[{name:'质量安全岗',count:6},{name:'职能管理岗',count:2}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-07-05 08:00:00',action:'提交申请',comment:'加强安全管理'},{name:'部门主管',role:'部门审批',time:'2026-07-06 09:00:00',action:'通过',comment:'同意'},{name:'HR主管',role:'HR审批',time:'2026-07-07 10:00:00',action:'通过',comment:'通过'}] },
+  { id:9, applyType:'拆分', schemeName:'结构一组拆分方案', orgName:'结构一组→结构A组+结构B组', applicant:'管理员', applyDate:'2026-08-01', reason:'结构一组人员规模过大，拆分为两组提升管理效率', status:'待审批', step:2, resolutionTime:'2026-07-28', startTime:'2026-08-15',
+    positions:[{name:'核心造船岗',count:8},{name:'辅助配合岗',count:4}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-08-01 10:00:00',action:'提交申请',comment:'规模过大需拆分'}] },
+  { id:10, applyType:'合并', schemeName:'上建班组整合方案', orgName:'上建一组+上建二组→上建综合组', applicant:'管理员', applyDate:'2026-08-03', reason:'上建一、二组业务重叠度高，合并减少管理成本', status:'待审批', step:2, resolutionTime:'2026-08-01', startTime:'2026-09-01',
+    positions:[{name:'核心造船岗',count:10},{name:'辅助配合岗',count:6}],
+    approvals:[{name:'管理员',role:'申请人',time:'2026-08-03 09:30:00',action:'提交申请',comment:'业务重叠合并'}] }
+];
+
+var currentTab = 'pending';
+var stepLabels = ['填写申请','提交审批','部门审批','HR审批','完成生效'];
+
+// ===== Tab切换 =====
+function switchTab(tab) {
+  currentTab = tab;
+  var tabs = document.querySelectorAll('#mainTabs .tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
+  doSearch();
+}
+
+// ===== 获取过滤后的数据 =====
+function getFilteredData() {
+  var type = document.getElementById('selType').value;
+  var applicant = document.getElementById('selApplicant').value.trim().toLowerCase();
+  var dateS = document.getElementById('dateStart').value;
+  var dateE = document.getElementById('dateEnd').value;
+  var filtered = [];
+  for (var i = 0; i < applyData.length; i++) {
+    var r = applyData[i];
+    // Tab过滤
+    if (currentTab === 'pending' && r.status !== '待审批' && r.status !== '审批中') continue;
+    if (currentTab === 'reviewed' && r.status !== '已通过' && r.status !== '已驳回') continue;
+    // 筛选条件
+    if (type && r.applyType !== type) continue;
+    if (applicant && r.applicant.toLowerCase().indexOf(applicant) === -1) continue;
+    if (dateS && r.applyDate < dateS) continue;
+    if (dateE && r.applyDate > dateE) continue;
+    filtered.push(r);
+  }
+  return filtered;
+}
+
+// ===== 渲染列表 =====
+function renderList(data) {
+  var tbody = document.getElementById('listBody');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999;padding:40px;">暂无申请记录</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+  var typeCls = {'新增':'tag-success','编辑':'tag-primary','停用':'tag-danger','启用':'tag-success','合并':'tag-warning','拆分':'tag-info'};
+  var statusCls = {'待审批':'tag-warning','审批中':'tag-primary','已通过':'tag-success','已驳回':'tag-danger'};
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    var canReview = (r.status === '待审批' || r.status === '审批中');
+    html += '<tr>';
+    html += '<td style="text-align:center;">'+(i+1)+'</td>';
+    html += '<td><button class="link" onclick="openReview('+r.id+')">'+r.schemeName+'</button></td>';
+    html += '<td><span class="tag '+(typeCls[r.applyType]||'tag-info')+'">'+r.applyType+'</span></td>';
+    html += '<td>'+r.orgName+'</td>';
+    html += '<td>'+r.applicant+'</td>';
+    html += '<td>'+r.applyDate+'</td>';
+    html += '<td><span class="tag '+(statusCls[r.status]||'tag-info')+'">'+r.status+'</span></td>';
+    html += '<td style="text-align:center;white-space:nowrap;">';
+    html += '<button class="btn-link" onclick="openReview('+r.id+')">查看详情</button>';
+    if (canReview) html += ' <button class="btn-link" style="color:#52c41a;" onclick="openReview('+r.id+',true)">审核</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = data.length;
+}
+
+// ===== 搜索/重置 =====
+function doSearch() {
+  var filtered = getFilteredData();
+  renderList(filtered);
+  updateBadge();
+}
+function doReset() {
+  document.getElementById('selType').value = '';
+  document.getElementById('selApplicant').value = '';
+  document.getElementById('dateStart').value = '';
+  document.getElementById('dateEnd').value = '';
+  doSearch();
+}
+function changePageSize(v) { /* 静态演示 */ }
+
+// ===== 更新待审批数量角标 =====
+function updateBadge() {
+  var count = 0;
+  for (var i = 0; i < applyData.length; i++) {
+    if (applyData[i].status === '待审批' || applyData[i].status === '审批中') count++;
+  }
+  document.getElementById('badgePending').textContent = count;
+}
+
+// ===== 打开审核/详情弹窗 =====
+function openReview(id, isReview) {
+  var r = applyData.find(function(a){ return a.id === id; });
+  if (!r) return;
+  var typeCls = {'新增':'tag-success','编辑':'tag-primary','停用':'tag-danger','启用':'tag-success','合并':'tag-warning','拆分':'tag-info'};
+  var statusCls = {'待审批':'tag-warning','审批中':'tag-primary','已通过':'tag-success','已驳回':'tag-danger'};
+  var canReview = (r.status === '待审批' || r.status === '审批中');
+
+  document.getElementById('reviewTitle').textContent = (isReview && canReview ? '审核 - ' : '') + r.schemeName;
+  var html = '';
+
+  // 基本信息
+  html += '<div class="section-title">申请信息</div>';
+  html += '<div class="info-grid">';
+  html += infoItem('申请类型', '<span class="tag '+(typeCls[r.applyType]||'')+'">'+r.applyType+'</span>');
+  html += infoItem('审批状态', '<span class="tag '+(statusCls[r.status]||'')+'">'+r.status+'</span>');
+  html += infoItem('方案名称', r.schemeName);
+  html += infoItem('涉及组织', r.orgName);
+  html += infoItem('申请人', r.applicant);
+  html += infoItem('申请日期', r.applyDate);
+  html += infoItem('决议时间', r.resolutionTime || '--');
+  html += infoItem('生效时间', r.startTime || '--');
+  html += infoItem('申请原因', r.reason, true);
+  html += '</div>';
+
+  // 岗位配置
+  if (r.positions && r.positions.length > 0) {
+    html += '<div class="section-title">岗位配置</div>';
+    html += '<div class="pos-tags">';
+    var totalPos = 0;
+    for (var pi = 0; pi < r.positions.length; pi++) {
+      html += '<span class="pos-tag">'+r.positions[pi].name+'<span class="pos-count">'+r.positions[pi].count+'</span></span>';
+      totalPos += r.positions[pi].count;
+    }
+    html += '</div>';
+    html += '<div style="font-size:12px;color:#666;margin-top:6px;">共 '+r.positions.length+' 个岗位类型，'+totalPos+' 个岗位编制</div>';
+  }
+
+  // 审批流程
+  html += '<div class="section-title">审批流程</div>';
+  html += '<div class="steps">';
+  for (var s = 0; s < stepLabels.length; s++) {
+    var cls = s+1 < r.step ? 'done' : s+1 === r.step ? 'active' : '';
+    html += '<div class="step '+cls+'"><div class="step-num">'+(s+1)+'</div><div class="step-label">'+stepLabels[s]+'</div></div>';
+    if (s < stepLabels.length-1) html += '<div class="step-line'+(s+1 < r.step ? ' done' : '')+'"></div>';
+  }
+  html += '</div>';
+
+  // 审批记录
+  if (r.approvals && r.approvals.length > 0) {
+    html += '<div class="section-title">审批记录</div>';
+    for (var a = 0; a < r.approvals.length; a++) {
+      var ap = r.approvals[a];
+      var actCls = ap.action.indexOf('通过')!==-1 ? 'tag-success' : ap.action.indexOf('驳回')!==-1 ? 'tag-danger' : 'tag-primary';
+      html += '<div class="approval-item">';
+      html += '<div class="approval-avatar">'+ap.name.charAt(0)+'</div>';
+      html += '<div class="approval-info">';
+      html += '<div class="approval-name">'+ap.name+' <span style="color:#999;font-size:12px;">('+ap.role+')</span> <span class="tag '+actCls+'" style="margin-left:6px;">'+ap.action+'</span></div>';
+      html += '<div class="approval-time">'+ap.time+'</div>';
+      if (ap.comment) html += '<div class="approval-comment">'+ap.comment+'</div>';
+      html += '</div></div>';
+    }
+  }
+
+  // 审核意见区域（仅审核模式+可审核时显示）
+  if (isReview && canReview) {
+    html += '<div class="review-area">';
+    html += '<label>📝 审核意见</label>';
+    html += '<textarea id="reviewComment" placeholder="请输入审核意见..."></textarea>';
+    html += '</div>';
+  }
+
+  document.getElementById('reviewBody').innerHTML = html;
+
+  // 底部按钮
+  var footerHtml = '';
+  if (isReview && canReview) {
+    footerHtml += '<button class="btn btn-success" onclick="doApprove('+r.id+',\'通过\')">&#10003; 通过</button>';
+    footerHtml += '<button class="btn btn-danger" onclick="doApprove('+r.id+',\'驳回\')">&#10007; 驳回</button>';
+  }
+  footerHtml += '<button class="btn" onclick="closeReview()">关 闭</button>';
+  document.getElementById('reviewFooter').innerHTML = footerHtml;
+
+  document.getElementById('reviewOverlay').classList.add('show');
+}
+
+function infoItem(label, val, full) {
+  return '<div class="info-item'+(full?' full':'')+'"><div class="ii-label">'+label+'</div><div class="ii-val">'+(val||'--')+'</div></div>';
+}
+
+function closeReview() {
+  document.getElementById('reviewOverlay').classList.remove('show');
+}
+
+// ===== 审核操作 =====
+function doApprove(id, action) {
+  var r = applyData.find(function(a){ return a.id === id; });
+  if (!r) return;
+  var comment = '';
+  var commentEl = document.getElementById('reviewComment');
+  if (commentEl) comment = commentEl.value.trim();
+  if (!comment) { alert('请填写审核意见'); return; }
+  var now = new Date();
+  var ts = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  // 更新审批状态
+  if (action === '通过') {
+    if (r.step < 5) r.step++;
+    if (r.step >= 5) { r.status = '已通过'; }
+    else { r.status = '审批中'; }
+  } else {
+    r.status = '已驳回';
+  }
+  // 添加审批记录
+  r.approvals.push({ name:'部门主管', role:'部门审批', time:ts, action:action, comment:comment });
+  closeReview();
+  doSearch();
+  alert('审核完成：'+action+' - '+r.schemeName);
+}
+
+function pad(n) { return n < 10 ? '0'+n : ''+n; }
+
+// ===== 初始化 =====
+doSearch();
+updateBadge();
+
+// ===== 全局页面跳转逻辑 =====
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  doSearch();
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  doSearch();
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.right = '4px';
+  btn.style.zIndex = '10';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var thTextEl = ths[i].querySelector('.th-text');
+    var txt = thTextEl ? thTextEl.textContent.trim() : ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  doSearch();
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  doSearch();
+}
+
+var _origRenderList = renderList;
+renderList = function(data) { _origRenderList(data); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

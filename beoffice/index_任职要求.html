@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>任职要求</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    input[type="text"] { width: 240px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; } .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; } .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; } .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #0088ff; cursor: pointer; } .tbl .link:hover { text-decoration: underline; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; } .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; } .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 80px; min-width: 80px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 80px; font-family: inherit; }
+    .fg textarea:focus { border-color: #1890ff; }
+    .fg input[disabled], .fg textarea[disabled] { background: #f5f5f5; color: #999; }
+    .word-count { text-align: right; font-size: 12px; color: #999; margin-top: 2px; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>职位详情</b><i>/</i><b>任职要求</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>要求类别</label><br><input type="text" id="selName" placeholder="请输入要求类别" maxlength="100"></div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openForm('create')">&#10133; 新增</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+      </div>
+      <div class="pager" id="pagerArea"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header">
+      <h3 id="formDialogTitle">新增</h3>
+      <button class="dialog-close" onclick="closeForm()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="fg">
+        <label><span class="req">*</span>要求类别</label>
+        <div class="fc"><input type="text" id="formName" maxlength="100" placeholder="请输入要求类别，如：基本素质、专业技能"></div>
+      </div>
+      <div class="fg">
+        <label><span class="req">*</span>要求描述</label>
+        <div class="fc">
+          <textarea id="formDes" maxlength="500" placeholder="请输入该要求的详细描述" oninput="updateWordCount()"></textarea>
+          <div class="word-count"><span id="wordCount">0</span>/500</div>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer" id="formFooter">
+      <button class="btn btn-primary" onclick="submitForm()">确 定</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var data = [
+  { id:1, name:'基本素质', des:'具备良好的职业道德和素养，遵纪守法，诚实守信。具有较强的大局意识和责任意识，能够适应企业发展需要。', creatorName:'张三' },
+  { id:2, name:'教育背景', des:'全日制本科及以上学历，船舶与海洋工程、机械工程、自动化等相关专业优先。高级管理岗位要求硕士及以上学历。', creatorName:'张三' },
+  { id:3, name:'工作经验', des:'具有3年以上相关行业工作经验，熟悉所在岗位的业务流程和操作规范。管理岗位要求具备2年以上团队管理经验。', creatorName:'李四' },
+  { id:4, name:'专业技能', des:'熟练掌握岗位所需的专业技能和工具，具备独立分析和解决问题的能力。技术岗位要求掌握相关技术标准和设计规范。', creatorName:'李四' },
+  { id:5, name:'管理能力', des:'具备良好的组织协调能力和团队管理能力，能够有效调动各方资源，推动工作目标的达成。善于发现和培养人才。', creatorName:'王五' },
+  { id:6, name:'沟通协作', des:'具备优秀的沟通表达能力和团队协作精神，能够有效进行跨部门沟通与协调。善于倾听，能够妥善处理各方关系。', creatorName:'王五' },
+  { id:7, name:'创新能力', des:'具有较强的创新意识和学习能力，能够主动跟踪行业发展趋势，提出改进建议。善于在工作中发现问题并提出解决方案。', creatorName:'赵六' },
+  { id:8, name:'抗压能力', des:'能够承受较大的工作压力，在紧急情况下保持冷静并做出正确决策。具备良好的情绪管理能力和心理调适能力。', creatorName:'赵六' },
+  { id:9, name:'信息化能力', des:'熟练使用Office办公软件和ERP系统，具备基本的数据分析和报告编写能力。技术岗位要求掌握专业设计软件。', creatorName:'孙七' },
+  { id:10, name:'合规意识', des:'严格遵守公司各项规章制度和操作规程，具有较强的安全意识和质量意识。了解相关法律法规和行业标准。', creatorName:'孙七' }
+];
+
+var formType = '';
+var editId = null;
+
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  var pager = document.getElementById('pagerArea');
+  var nameFilter = document.getElementById('selName').value.trim().toLowerCase();
+  var filtered = [];
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    if (nameFilter && r.name.toLowerCase().indexOf(nameFilter) === -1) continue;
+    filtered.push(r);
+  }
+  thead.innerHTML = '<tr><th style="width:200px;">要求类别</th><th>要求描述</th><th style="width:120px;">创建人</th><th style="width:120px;">操作</th></tr>';
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    html += '<tr>' +
+      '<td><span class="link" onclick="openForm(\'look\',' + r.id + ')">' + r.name + '</span></td>' +
+      '<td>' + r.des + '</td>' +
+      '<td>' + r.creatorName + '</td>' +
+      '<td style="white-space:nowrap;">' +
+        '<button class="btn-link" onclick="openForm(\'update\',' + r.id + ')">编辑</button>' +
+        '<button class="btn-link danger" onclick="handleDelete(' + r.id + ')">删除</button>' +
+      '</td></tr>';
+  }
+  tbody.innerHTML = html;
+  pager.innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+
+function doSearch() { renderTable(); }
+function doReset() { document.getElementById('selName').value = ''; renderTable(); }
+
+function handleDelete(id) {
+  if (confirm('确认删除该条任职要求数据？')) {
+    for (var i = 0; i < data.length; i++) { if (data[i].id === id) { data.splice(i, 1); break; } }
+    renderTable();
+  }
+}
+
+function openForm(type, id) {
+  formType = type; editId = id || null;
+  var overlay = document.getElementById('formOverlay');
+  var title = document.getElementById('formDialogTitle');
+  var footer = document.getElementById('formFooter');
+  var nameInput = document.getElementById('formName');
+  var desInput = document.getElementById('formDes');
+  if (type === 'create') {
+    title.textContent = '新增任职要求'; footer.classList.remove('hidden');
+    nameInput.value = ''; desInput.value = ''; nameInput.disabled = false; desInput.disabled = false; updateWordCount();
+  } else if (type === 'update') {
+    title.textContent = '编辑任职要求'; footer.classList.remove('hidden');
+    var row = findData(id); if (row) { nameInput.value = row.name; desInput.value = row.des; }
+    nameInput.disabled = false; desInput.disabled = false; updateWordCount();
+  } else if (type === 'look') {
+    title.textContent = '查看任职要求'; footer.classList.add('hidden');
+    var row = findData(id); if (row) { nameInput.value = row.name; desInput.value = row.des; }
+    nameInput.disabled = true; desInput.disabled = true; updateWordCount();
+  }
+  overlay.classList.add('show');
+}
+
+function closeForm() { document.getElementById('formOverlay').classList.remove('show'); }
+
+function submitForm() {
+  var name = document.getElementById('formName').value.trim();
+  var des = document.getElementById('formDes').value.trim();
+  if (!name) { alert('要求类别不能为空'); return; }
+  if (!des) { alert('要求描述不能为空'); return; }
+  if (formType === 'create') {
+    var maxId = 0; for (var i = 0; i < data.length; i++) { if (data[i].id > maxId) maxId = data[i].id; }
+    data.push({ id: maxId + 1, name: name, des: des, creatorName: '管理员' });
+  } else if (formType === 'update') {
+    var row = findData(editId); if (row) { row.name = name; row.des = des; }
+  }
+  closeForm(); renderTable();
+}
+
+function findData(id) { for (var i = 0; i < data.length; i++) { if (data[i].id === id) return data[i]; } return null; }
+function updateWordCount() { document.getElementById('wordCount').textContent = document.getElementById('formDes').value.length; }
+
+renderTable();
+
+
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.right = '4px';
+  btn.style.zIndex = '10';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,656 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编制审批</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+      padding: 10px 16px 4px; font-size: 12px; color: #999; font-weight: 600; letter-spacing: 1px;
+    }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] {
+      border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 240px; }
+    input[type="text"] { width: 240px; }
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer;
+      border: 1px solid #d9d9d9; background: #fff; transition: all .2s;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #0088ff; cursor: pointer; }
+    .tbl .link:hover { text-decoration: underline; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    /* 审批状态标签 */
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; line-height: 20px; }
+    .status-tag.s0 { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .status-tag.s1 { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .status-tag.s2 { background: #fff1f0; color: #ff4d4f; border: 1px solid #ffa39e; }
+    .status-tag.s3 { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+    .status-tag.s4 { background: #f5f5f5; color: #999; border: 1px solid #d9d9d9; }
+    /* 弹窗 */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 800px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 145px; min-width: 145px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 60px; font-family: inherit; }
+    .fg textarea:focus { border-color: #1890ff; }
+    /* 警告横幅 */
+    .warn-banner {
+      background: #FEFCE8; border: 1px solid #FDE68A; border-radius: 8px;
+      padding: 8px 15px; display: flex; align-items: center; gap: 12px;
+      margin-bottom: 16px; font-size: 14px; color: #333;
+    }
+    .warn-banner .warn-icon { color: #FACC15; font-size: 20px; }
+    /* 子表 */
+    .sub-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .sub-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .sub-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    .sub-tbl input, .sub-tbl select { border: 1px solid #d9d9d9; border-radius: 3px; padding: 4px 8px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+    .sub-tbl .del-btn { color: #ff4d4f; cursor: pointer; border: none; background: none; font-size: 16px; }
+    .sub-tbl input[disabled] { background: #f5f5f5; color: #999; }
+    /* 附件弹窗 */
+    .dialog-sm { width: 420px; }
+    .file-list { padding: 10px 0; }
+    .file-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f0f0f0; }
+    .file-item:last-child { border-bottom: none; }
+    .file-icon { color: #1890ff; font-size: 16px; }
+    .file-name { color: #333; font-size: 13px; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>编制管理</b><i>/</i><b>编制审批</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>组织</label><br><input type="text" id="selDeptName" placeholder="请输入组织"></div>
+          <div><label>流程状态</label><br>
+            <select id="selFlowStatus" onchange="doSearch()">
+              <option value="">请选择流程状态</option>
+              <option value="0">未开始</option><option value="1">审批中</option>
+              <option value="2">已拒绝</option><option value="3">已取消</option>
+              <option value="4">已通过</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openForm('create')">&#10133; 新增</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+      </div>
+      <div class="pager" id="pagerArea"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 新增/查看弹窗 ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header">
+      <h3 id="formDialogTitle">新增编制审批</h3>
+      <button class="dialog-close" onclick="closeForm()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="warn-banner" id="warnBanner">
+        <span class="warn-icon">&#9888;</span>
+        <span>为防止编制审批影响下属岗位及人员信息，请在"岗位编制"处手动进行本次内容调整，并检查对应岗位及人员信息。</span>
+      </div>
+      <div class="fg"><label><span class="req">*</span>调整时间</label><div class="fc"><input type="text" id="formAdjustTime" placeholder="请选择调整时间"></div></div>
+      <div class="fg"><label><span class="req">*</span>编制调整原因</label><div class="fc"><textarea id="formResult" maxlength="300" placeholder="请输入编制调整原因"></textarea></div></div>
+      <div class="fg"><label>附件</label><div class="fc"><div style="border:1px dashed #d9d9d9;border-radius:4px;padding:20px;text-align:center;color:#999;cursor:pointer;" id="fileUploadArea">&#128206; 点击或拖拽文件上传<br><small>支持 png/jpg/doc/xls/ppt/txt/pdf</small></div></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;">
+        <span></span>
+        <button class="btn-link" id="btnAddRow" onclick="addDeptRow()">+ 添加</button>
+      </div>
+      <table class="sub-tbl" id="deptTable">
+        <thead><tr><th>组织</th><th style="width:100px;">原编制数</th><th style="width:120px;">调整后编制数</th><th style="width:130px;">本次编制调整数量</th><th style="width:50px;">操作</th></tr></thead>
+        <tbody id="deptBody"></tbody>
+      </table>
+    </div>
+    <div class="dialog-footer" id="formFooter">
+      <button class="btn btn-primary" onclick="submitForm()">提 交</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 附件查看弹窗 ========== -->
+<div class="overlay" id="fileOverlay">
+  <div class="dialog dialog-sm">
+    <div class="dialog-header">
+      <h3>附件</h3>
+      <button class="dialog-close" onclick="closeFile()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="file-list" id="fileList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 撤销确认弹窗 ========== -->
+<div class="overlay" id="cancelOverlay">
+  <div class="dialog dialog-sm">
+    <div class="dialog-header">
+      <h3>撤销流程</h3>
+      <button class="dialog-close" onclick="closeCancel()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="fg"><label><span class="req">*</span>取消原因</label><div class="fc"><textarea id="cancelReason" placeholder="请输入取消原因" style="min-height:80px;"></textarea></div></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="confirmCancel()">确 定</button>
+      <button class="btn" onclick="closeCancel()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 审批状态字典 =====
+var flowStatusMap = {0:{label:'未开始',cls:'s0'},1:{label:'审批中',cls:'s1'},2:{label:'已拒绝',cls:'s2'},3:{label:'已取消',cls:'s3'},4:{label:'已通过',cls:'s4'}};
+
+// ===== 组织列表 =====
+var deptOptions = [
+  {deptId:1, organizationName:'总裁办', staffingCount:5},
+  {deptId:2, organizationName:'人力资源部', staffingCount:8},
+  {deptId:3, organizationName:'财务部', staffingCount:6},
+  {deptId:4, organizationName:'生产管理部', staffingCount:10},
+  {deptId:5, organizationName:'技术部', staffingCount:15},
+  {deptId:6, organizationName:'质量管理部', staffingCount:7},
+  {deptId:7, organizationName:'安环保卫部', staffingCount:12},
+  {deptId:8, organizationName:'轮机车间', staffingCount:30},
+  {deptId:9, organizationName:'船体车间', staffingCount:25},
+  {deptId:10, organizationName:'涂装车间', staffingCount:20}
+];
+
+// ===== 样例数据 =====
+var carefulData = [
+  { id:1, deptName:'技术部', adjustTime:'2026-07-15', result:'因业务扩展需要，增加船舶设计岗位编制5个', file:'编制调整申请.pdf', flowStatus:1, creatorName:'张三',
+    refs:[{deptId:5,deptName:'技术部',originallyStaffing:15,newStaffing:20,staffingType:5}] },
+  { id:2, deptName:'轮机车间', adjustTime:'2026-07-10', result:'因生产任务增加，需增加修理工岗位编制', file:'轮机车间编制调整.doc', flowStatus:4, creatorName:'李四',
+    refs:[{deptId:8,deptName:'轮机车间',originallyStaffing:30,newStaffing:35,staffingType:5}] },
+  { id:3, deptName:'人力资源部', adjustTime:'2026-07-08', result:'优化部门结构，调整招聘和培训岗位编制', file:'', flowStatus:4, creatorName:'王五',
+    refs:[{deptId:2,deptName:'人力资源部',originallyStaffing:8,newStaffing:10,staffingType:2}] },
+  { id:4, deptName:'船体车间', adjustTime:'2026-07-05', result:'因新项目启动，增加装配工岗位编制', file:'船体车间编制申请.pdf', flowStatus:2, creatorName:'赵六',
+    refs:[{deptId:9,deptName:'船体车间',originallyStaffing:25,newStaffing:30,staffingType:5}] },
+  { id:5, deptName:'涂装车间', adjustTime:'2026-06-28', result:'根据年度规划调整，适当缩减编制', file:'', flowStatus:0, creatorName:'孙七',
+    refs:[{deptId:10,deptName:'涂装车间',originallyStaffing:20,newStaffing:18,staffingType:-2}] },
+  { id:6, deptName:'质量管理部', adjustTime:'2026-06-20', result:'增加质量检验岗位编制以满足新项目需求', file:'质量部编制调整.pdf', flowStatus:3, creatorName:'周八',
+    refs:[{deptId:6,deptName:'质量管理部',originallyStaffing:7,newStaffing:9,staffingType:2}] },
+  { id:7, deptName:'生产管理部', adjustTime:'2026-06-15', result:'多部门联合调整，优化管理岗位编制配置', file:'联合调整方案.docx', flowStatus:1, creatorName:'张三',
+    refs:[{deptId:4,deptName:'生产管理部',originallyStaffing:10,newStaffing:12,staffingType:2},{deptId:7,deptName:'安环保卫部',originallyStaffing:12,newStaffing:14,staffingType:2}] }
+];
+
+var deptRowList = [{deptId:'',originallyStaffing:'',newStaffing:'',staffingType:''}];
+var cancelTargetId = null;
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  var pager = document.getElementById('pagerArea');
+  var nameFilter = document.getElementById('selDeptName').value.trim().toLowerCase();
+  var statusFilter = document.getElementById('selFlowStatus').value;
+  var filtered = [];
+  for (var i = 0; i < carefulData.length; i++) {
+    var r = carefulData[i];
+    if (nameFilter && r.deptName.toLowerCase().indexOf(nameFilter) === -1) continue;
+    if (statusFilter !== '' && String(r.flowStatus) !== statusFilter) continue;
+    filtered.push(r);
+  }
+  thead.innerHTML = '<tr><th>组织名称</th><th style="width:160px;">提交日期</th><th>原因</th><th style="width:100px;">附件</th><th style="width:120px;">审批状态</th><th style="width:140px;">创建人</th><th style="width:140px;">操作</th></tr>';
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    var st = flowStatusMap[r.flowStatus] || {label:'未知',cls:'s0'};
+    var ops = '';
+    if (r.flowStatus !== 1) ops += '<button class="btn-link danger" onclick="handleDel('+r.id+')">删除</button>';
+    if (r.flowStatus === 1) ops += '<button class="btn-link" onclick="openCancel('+r.id+')">撤销</button>';
+    if (r.flowStatus === 4) ops += '<button class="btn-link" onclick="handleAnew('+r.id+')">重新发起</button>';
+    html += '<tr>' +
+      '<td><span class="link" onclick="handleDetail('+r.id+')">' + r.deptName + '</span></td>' +
+      '<td>' + r.adjustTime + '</td>' +
+      '<td>' + r.result + '</td>' +
+      '<td>' + (r.file ? '<button class="btn-link" onclick="handleFile(\'' + r.file + '\')">查看附件</button>' : '-') + '</td>' +
+      '<td><span class="status-tag ' + st.cls + '" onclick="handleDetail('+r.id+')" style="cursor:pointer;">' + st.label + '</span></td>' +
+      '<td>' + r.creatorName + '</td>' +
+      '<td style="white-space:nowrap;">' + ops + '</td></tr>';
+  }
+  tbody.innerHTML = html;
+  pager.innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+
+// ===== 组织子表渲染 =====
+function renderDeptTable() {
+  var body = document.getElementById('deptBody');
+  var html = '';
+  for (var i = 0; i < deptRowList.length; i++) {
+    var opts = '<option value="">请选择组织</option>';
+    for (var j = 0; j < deptOptions.length; j++) {
+      opts += '<option value="' + deptOptions[j].deptId + '"' + (deptOptions[j].deptId === deptRowList[i].deptId ? ' selected' : '') + '>' + deptOptions[j].organizationName + '</option>';
+    }
+    html += '<tr>' +
+      '<td><select onchange="onDeptChange('+i+',this.value)">' + opts + '</select></td>' +
+      '<td><input type="text" value="' + (deptRowList[i].originallyStaffing||'') + '" disabled></td>' +
+      '<td><input type="text" value="' + (deptRowList[i].newStaffing||'') + '" onchange="onNewStaffingChange('+i+',this.value)" placeholder="请输入"></td>' +
+      '<td><input type="text" value="' + (deptRowList[i].staffingType||'') + '" disabled></td>' +
+      '<td style="text-align:center;"><button class="del-btn" onclick="delDeptRow('+i+')">&#10060;</button></td></tr>';
+  }
+  body.innerHTML = html;
+}
+function addDeptRow() { deptRowList.push({deptId:'',originallyStaffing:'',newStaffing:'',staffingType:''}); renderDeptTable(); }
+function delDeptRow(idx) { deptRowList.splice(idx,1); if(deptRowList.length===0) deptRowList.push({deptId:'',originallyStaffing:'',newStaffing:'',staffingType:''}); renderDeptTable(); }
+function onDeptChange(idx, val) {
+  deptRowList[idx].deptId = parseInt(val) || '';
+  if (deptRowList[idx].deptId) {
+    for (var j = 0; j < deptOptions.length; j++) {
+      if (deptOptions[j].deptId === deptRowList[idx].deptId) {
+        deptRowList[idx].originallyStaffing = deptOptions[j].staffingCount;
+        break;
+      }
+    }
+  } else { deptRowList[idx].originallyStaffing = ''; }
+  if (deptRowList[idx].newStaffing && deptRowList[idx].originallyStaffing) {
+    deptRowList[idx].staffingType = deptRowList[idx].newStaffing - deptRowList[idx].originallyStaffing;
+  } else { deptRowList[idx].staffingType = ''; }
+  renderDeptTable();
+}
+function onNewStaffingChange(idx, val) {
+  deptRowList[idx].newStaffing = parseInt(val) || '';
+  if (deptRowList[idx].originallyStaffing && deptRowList[idx].newStaffing !== '') {
+    deptRowList[idx].staffingType = deptRowList[idx].newStaffing - deptRowList[idx].originallyStaffing;
+  } else { deptRowList[idx].staffingType = ''; }
+  renderDeptTable();
+}
+
+// ===== 搜索/重置 =====
+function doSearch() { renderTable(); }
+function doReset() { document.getElementById('selDeptName').value=''; document.getElementById('selFlowStatus').value=''; renderTable(); }
+
+// ===== 查看 =====
+function handleDetail(id) {
+  var row = findData(id);
+  if (!row || !row.deptName) return;
+  openForm('look', id);
+}
+
+// ===== 附件 =====
+function handleFile(file) {
+  if (!file) { alert('暂无附件'); return; }
+  var list = document.getElementById('fileList');
+  var files = file.split(',');
+  var html = '';
+  for (var i = 0; i < files.length; i++) {
+    html += '<div class="file-item"><span class="file-icon">&#128196;</span><span class="file-name">' + files[i] + '</span></div>';
+  }
+  list.innerHTML = html;
+  document.getElementById('fileOverlay').classList.add('show');
+}
+function closeFile() { document.getElementById('fileOverlay').classList.remove('show'); }
+
+// ===== 删除 =====
+function handleDel(id) { if (confirm('确认删除该条编制审批数据？')) alert('删除成功（示例）'); }
+
+// ===== 撤销 =====
+function openCancel(id) { cancelTargetId = id; document.getElementById('cancelReason').value=''; document.getElementById('cancelOverlay').classList.add('show'); }
+function closeCancel() { document.getElementById('cancelOverlay').classList.remove('show'); cancelTargetId = null; }
+function confirmCancel() {
+  var reason = document.getElementById('cancelReason').value.trim();
+  if (!reason) { alert('取消原因不能为空'); return; }
+  closeCancel();
+  alert('撤销成功（示例）');
+}
+
+// ===== 重新发起 =====
+function handleAnew(id) { openForm('anew', id); }
+
+// ===== 查找数据 =====
+function findData(id) { for (var i=0;i<carefulData.length;i++) if(carefulData[i].id===id) return carefulData[i]; return null; }
+
+// ===== 表单弹窗 =====
+var formType = '';
+function openForm(type, id) {
+  formType = type;
+  var overlay = document.getElementById('formOverlay');
+  var title = document.getElementById('formDialogTitle');
+  var footer = document.getElementById('formFooter');
+  var banner = document.getElementById('warnBanner');
+  var addBtn = document.getElementById('btnAddRow');
+
+  if (type === 'create') {
+    title.textContent = '新增编制审批'; footer.classList.remove('hidden');
+    banner.style.display = 'flex'; addBtn.style.display = '';
+    document.getElementById('formAdjustTime').value = new Date().toISOString().slice(0,10);
+    document.getElementById('formResult').value = '';
+    deptRowList = [{deptId:'',originallyStaffing:'',newStaffing:'',staffingType:''}];
+    renderDeptTable();
+    setFormDisabled(false);
+  } else if (type === 'look') {
+    title.textContent = '查看编制审批'; footer.classList.add('hidden');
+    banner.style.display = 'none'; addBtn.style.display = 'none';
+    var row = findData(id);
+    if (row) {
+      document.getElementById('formAdjustTime').value = row.adjustTime;
+      document.getElementById('formResult').value = row.result;
+      deptRowList = [];
+      for (var i = 0; i < row.refs.length; i++) {
+        deptRowList.push({deptId:row.refs[i].deptId,originallyStaffing:row.refs[i].originallyStaffing,newStaffing:row.refs[i].newStaffing,staffingType:row.refs[i].staffingType});
+      }
+      renderDeptTable();
+    }
+    setFormDisabled(true);
+  } else if (type === 'anew') {
+    title.textContent = '重新发起编制审批'; footer.classList.remove('hidden');
+    banner.style.display = 'flex'; addBtn.style.display = '';
+    var row = findData(id);
+    if (row) {
+      document.getElementById('formAdjustTime').value = new Date().toISOString().slice(0,10);
+      document.getElementById('formResult').value = row.result;
+      deptRowList = [];
+      for (var i = 0; i < row.refs.length; i++) {
+        deptRowList.push({deptId:row.refs[i].deptId,originallyStaffing:row.refs[i].originallyStaffing,newStaffing:'',staffingType:''});
+      }
+      renderDeptTable();
+    }
+    setFormDisabled(false);
+  }
+  overlay.classList.add('show');
+}
+
+function setFormDisabled(d) {
+  document.getElementById('formAdjustTime').disabled = d;
+  document.getElementById('formResult').disabled = d;
+  var inputs = document.querySelectorAll('#deptBody input, #deptBody select');
+  for (var j=0;j<inputs.length;j++) inputs[j].disabled = d;
+  var delBtns = document.querySelectorAll('#deptBody .del-btn');
+  for (var k=0;k<delBtns.length;k++) delBtns[k].style.display = d ? 'none' : '';
+  var uploadArea = document.getElementById('fileUploadArea');
+  if (uploadArea) uploadArea.style.pointerEvents = d ? 'none' : 'auto';
+}
+
+function closeForm() { document.getElementById('formOverlay').classList.remove('show'); }
+function submitForm() {
+  if (!document.getElementById('formAdjustTime').value) { alert('调整时间不能为空'); return; }
+  if (!document.getElementById('formResult').value.trim()) { alert('编制调整原因不能为空'); return; }
+  closeForm();
+  alert('提交成功（示例）');
+}
+
+// ===== 初始化 =====
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.parentNode.insertBefore(btn, tblWrap.nextSibling);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

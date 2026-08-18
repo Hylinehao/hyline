@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>法人调整申请</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .tabs { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 16px; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+    .tab:hover { color: #1890ff; } .tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"], input[type="date"], textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus, input[type="date"]:focus, textarea:focus { border-color: #1890ff; }
+    input[type="text"] { width: 200px; } select { width: 150px; }
+    textarea { height: auto; min-height: 60px; resize: vertical; width: 100%; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; } .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; } .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; } .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; } .tbl .link:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .tag-warning { color: #faad14; background: #fffbe6; border-color: #ffe58f; }
+    .tag-default { color: #999; background: #fafafa; border-color: #d9d9d9; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; } .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 800px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; } .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 110px; min-width: 110px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .page-title { color: #000; font-size: 16px; margin: 14px 0 10px; font-weight: 600; border-left: 3px solid #1890ff; padding-left: 8px; }
+    .section-divider { border: none; border-top: 2px dashed #e8e8e8; margin: 16px 0; }
+    /* 表单分区（与法人公司管理一致） */
+    .form-section { margin-bottom: 18px; }
+    .form-section-title {
+      font-size: 14px; font-weight: 600; color: #1890ff; padding: 8px 10px;
+      border-left: 3px solid #1890ff; margin-bottom: 14px; background: #f0f7ff;
+      border-radius: 0 4px 4px 0; letter-spacing: 1px;
+    }
+    .form-section-divider { border: none; border-top: 1px dashed #e0e0e0; margin: 18px 0; }
+    .fg .half-row { display: flex; gap: 16px; flex: 1; width: 100%; }
+    .fg .half-row .half-field { flex: 1; display: flex; align-items: flex-start; }
+    .fg .half-row .half-field label { width: 90px; min-width: 90px; }
+    /* 类型选择卡片 */
+    .type-selector { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+    .type-card { flex: 1; min-width: 140px; padding: 18px 12px; border: 2px solid #e8e8e8; border-radius: 8px; text-align: center; cursor: pointer; transition: all .2s; }
+    .type-card:hover { border-color: #1890ff; background: #e6f7ff; }
+    .type-card .tc-icon { font-size: 28px; margin-bottom: 6px; }
+    .type-card .tc-label { font-size: 14px; font-weight: 500; color: #333; }
+    .type-card .tc-desc { font-size: 12px; color: #999; margin-top: 4px; }
+    /* 审批步骤 */
+    .steps { display: flex; align-items: center; justify-content: center; margin: 16px 0 20px; }
+    .step { display: flex; align-items: center; gap: 8px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: #e8e8e8; color: #999; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+    .step.active .step-num { background: #1890ff; color: #fff; }
+    .step.done .step-num { background: #52c41a; color: #fff; }
+    .step-label { font-size: 13px; color: #999; }
+    .step.active .step-label { color: #1890ff; font-weight: 500; }
+    .step.done .step-label { color: #52c41a; }
+    .step-line { width: 50px; height: 2px; background: #e8e8e8; margin: 0 6px; }
+    .step-line.done { background: #52c41a; }
+    /* 文件上传 */
+    .file-list { margin-top: 6px; }
+    .file-item { display: flex; align-items: center; padding: 4px 8px; background: #f5f7fa; border-radius: 4px; margin-bottom: 4px; font-size: 13px; }
+    .file-item .fname { flex: 1; margin-left: 6px; }
+    .file-item .fremove { color: #ff4d4f; cursor: pointer; margin-left: 8px; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>组织架构</b><i>/</i><b>法人调整申请</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" data-tab="0" onclick="switchTab('0')">全部申请</div>
+        <div class="tab" data-tab="1" onclick="switchTab('1')">待审批</div>
+        <div class="tab" data-tab="2" onclick="switchTab('2')">已通过</div>
+        <div class="tab" data-tab="3" onclick="switchTab('3')">已驳回</div>
+        <div class="tab" data-tab="4" onclick="switchTab('4')">历史记录</div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>申请类型</label><br><select id="selType" onchange="renderTable()"><option value="">全部类型</option><option value="新增">新增法人</option><option value="编辑">编辑法人</option><option value="停用">停用法人</option><option value="启用">启用法人</option><option value="撤销">撤销法人</option></select></div>
+          <div><label>法人名称</label><br><input type="text" id="selName" placeholder="请输入法人名称"></div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="renderTable()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openApplyDialog()">&#128640; 发起申请</button>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+      <div class="pager" id="pagerArea"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 发起申请弹窗（第一步：选择类型） ========== -->
+<div class="overlay" id="applyTypeOverlay">
+  <div class="dialog" style="width:550px;">
+    <div class="dialog-header"><h3>发起法人调整申请</h3><button class="dialog-close" onclick="closeApplyType()">&times;</button></div>
+    <div class="dialog-body">
+      <div style="text-align:center;color:#666;margin-bottom:8px;">请选择申请类型</div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('新增')"><div class="tc-icon">&#10133;</div><div class="tc-label">新增法人</div><div class="tc-desc">申请新增法人公司</div></div>
+        <div class="type-card" onclick="selectApplyType('编辑')"><div class="tc-icon">&#9998;</div><div class="tc-label">编辑法人</div><div class="tc-desc">修改法人公司信息</div></div>
+      </div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('停用')"><div class="tc-icon">&#9209;</div><div class="tc-label">停用法人</div><div class="tc-desc">停用现有法人公司</div></div>
+        <div class="type-card" onclick="selectApplyType('启用')"><div class="tc-icon">&#9654;</div><div class="tc-label">启用法人</div><div class="tc-desc">重新启用已停用法人</div></div>
+      </div>
+      <div class="type-selector">
+        <div class="type-card" onclick="selectApplyType('撤销')"><div class="tc-icon">&#10060;</div><div class="tc-label">撤销法人</div><div class="tc-desc">撤销现有法人公司</div></div>
+      </div>
+    </div>
+    <div class="dialog-footer"><button class="btn" onclick="closeApplyType()">取 消</button></div>
+  </div>
+</div>
+
+<!-- ========== 申请表单弹窗（第二步） ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:780px;">
+    <div class="dialog-header"><h3 id="formDialogTitle">法人调整申请</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="page-title">申请信息</div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>申请类型</label><div class="fc"><input type="text" id="f_applyType" disabled style="font-weight:600;color:#1890ff;"></div></div>
+        <div class="fg" style="flex:1;"><label>申请日期</label><div class="fc"><input type="text" id="f_applyDate" disabled></div></div>
+      </div>
+      <div class="fg"><label><span class="req">*</span>方案名称</label><div class="fc"><input type="text" id="f_schemeName" placeholder="请输入方案名称" maxlength="50"></div></div>
+      <div class="fg"><label><span class="req">*</span>申请原因</label><div class="fc"><textarea id="f_reason" maxlength="500" placeholder="请输入调整原因及背景"></textarea></div></div>
+      
+      <!-- 选择原法人（编辑/停用/启用时显示） -->
+      <div id="selectOrgArea" class="hidden">
+        <div class="fg"><label><span class="req">*</span>选择法人</label><div class="fc"><select id="f_selectOrg" onchange="loadOrgData()"><option value="">请选择要操作的法人公司</option></select></div></div>
+      </div>
+
+      <!-- 法人详情（新增时直接显示，编辑时在对比区域右侧） -->
+      <div id="orgDetailArea" class="hidden">
+        <div class="form-section"><div class="form-section-title">基本信息</div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>名称</label><div class="fc"><input type="text" id="f_name" value="" placeholder="请输入名称" maxlength="50"></div></div>
+            <div class="half-field"><label><span class="req">*</span>简称</label><div class="fc"><input type="text" id="f_shortName" value="" placeholder="请输入简称" maxlength="50"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>公司类型</label><div class="fc"><select id="f_companyType"><option value="外部法人">外部法人</option><option value="内部法人">内部法人</option></select></div></div>
+            <div class="half-field"><label><span class="req">*</span>生效时间</label><div class="fc"><input type="date" id="f_effectTime"></div></div>
+          </div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label>总经理</label><div class="fc"><input type="text" id="f_leaderUserId" placeholder="请选择总经理"></div></div>
+            <div class="half-field"><label><span class="req">*</span>法定代表人</label><div class="fc"><input type="text" id="f_legalRepresentative" placeholder="请输入"></div></div>
+          </div></div>
+          <div class="fg"><label>适用范围</label><div class="fc"><input type="text" id="f_applicationRange" placeholder="请选择适用范围"></div></div>
+        </div>
+        <hr class="form-section-divider">
+        <div class="form-section"><div class="form-section-title">工商登记信息</div>
+          <div class="fg"><label><span class="req">*</span>统一社会信用代码</label><div class="fc"><input type="text" id="f_creditCode" placeholder="请输入统一社会信用代码" maxlength="18"></div></div>
+          <div class="fg"><div class="half-row">
+            <div class="half-field"><label><span class="req">*</span>注册地址</label><div class="fc"><input type="text" id="f_registeredAddress" placeholder="请输入" maxlength="100"></div></div>
+            <div class="half-field"><label><span class="req">*</span>经营地址</label><div class="fc"><input type="text" id="f_businessAddress" placeholder="请输入" maxlength="100"></div></div>
+          </div></div>
+        </div>
+        <hr class="form-section-divider">
+        <div class="form-section"><div class="form-section-title">备注信息</div>
+          <div class="fg"><label>备注</label><div class="fc"><textarea id="f_remark" rows="3" placeholder="请输入备注"></textarea></div>
+        </div>
+      </div>
+
+      <!-- 方案信息 -->
+      <hr class="section-divider">
+      <div class="page-title">方案信息</div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>决议时间</label><div class="fc"><input type="date" id="f_resolutionTime"></div></div>
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>生效时间</label><div class="fc"><input type="date" id="f_startTime"></div></div>
+      </div>
+      <div class="fg"><label>调整目标</label><div class="fc"><textarea id="f_target" placeholder="请输入调整目标"></textarea></div></div>
+      <div class="fg"><label>决策文件</label><div class="fc"><input type="file" id="f_file" multiple accept=".png,.jpg,.jpeg,.doc,.xls,.ppt,.txt,.pdf" onchange="addFile(this)"><div style="font-size:12px;color:#999;margin-top:4px;">支持 png/jpg/doc/xls/ppt/txt/pdf</div><div class="file-list" id="fileList"></div></div></div>
+      
+      <!-- 审批流程 -->
+      <hr class="section-divider">
+      <div class="page-title">审批流程</div>
+      <div class="steps" id="formSteps">
+        <div class="step active"><div class="step-num">1</div><div class="step-label">填写申请</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">2</div><div class="step-label">提交审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">3</div><div class="step-label">部门审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">4</div><div class="step-label">HR审批</div></div>
+        <div class="step-line"></div>
+        <div class="step"><div class="step-num">5</div><div class="step-label">完成生效</div></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="saveDraft()">&#128190; 保存草稿</button>
+      <button class="btn btn-success" onclick="submitApply()">&#128640; 提交申请</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 查看详情弹窗 ========== -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog" style="width:750px;">
+    <div class="dialog-header"><h3 id="detailDialogTitle">查看申请详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeDetail()">关 闭</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 示例数据 =====
+var applications = [
+  { id: 'FA001', type: '新增', schemeName: '新增大连船舶工程有限公司', applicant: '张三', applyDate: '2026-08-01', status: '待审批', legalName: '大连船舶工程有限公司', legalCode: 'LEGAL001' },
+  { id: 'FA002', type: '编辑', schemeName: '修改法人注册地址', applicant: '李四', applyDate: '2026-07-28', status: '已通过', legalName: '中远海运重工股份有限公司', legalCode: 'LEGAL002' },
+  { id: 'FA003', type: '停用', schemeName: '停用大连装备制造有限公司', applicant: '王五', applyDate: '2026-07-25', status: '已驳回', legalName: '大连中远海运重工装备制造有限公司', legalCode: 'LEGAL003' },
+  { id: 'FA004', type: '启用', schemeName: '启用大连技术服务有限公司', applicant: '赵六', applyDate: '2026-07-20', status: '已通过', legalName: '大连中远海运重工技术服务有限公司', legalCode: 'LEGAL004' },
+  { id: 'FA005', type: '新增', schemeName: '新增海洋工程分公司', applicant: '孙七', applyDate: '2026-07-15', status: '待审批', legalName: '大连海洋工程有限公司', legalCode: 'LEGAL005' }
+];
+
+// ===== 历史记录数据 =====
+var historyData = [
+  { id: 'HFA001', type: '新增', schemeName: '新增大连船舶工程有限公司', applicant: '张三', applyDate: '2026-03-10', approveDate: '2026-03-15', approver: '刘总', status: '已通过', legalName: '大连船舶工程有限公司', opinion: '资料齐全，同意新增' },
+  { id: 'HFA002', type: '编辑', schemeName: '变更法人注册地址', applicant: '李四', applyDate: '2026-02-20', approveDate: '2026-02-28', approver: '陈总', status: '已通过', legalName: '中远海运重工股份有限公司', opinion: '信息核实无误，批准变更' },
+  { id: 'HFA003', type: '停用', schemeName: '停用大连装备制造有限公司', applicant: '王五', applyDate: '2026-01-15', approveDate: '2026-01-22', approver: '刘总', status: '已驳回', legalName: '大连中远海运重工装备制造有限公司', opinion: '该公司仍有在建项目，暂不停用' },
+  { id: 'HFA004', type: '启用', schemeName: '启用大连技术服务有限公司', applicant: '赵六', applyDate: '2025-12-10', approveDate: '2025-12-18', approver: '陈总', status: '已通过', legalName: '大连中远海运重工技术服务有限公司', opinion: '业务需要，同意启用' },
+  { id: 'HFA005', type: '编辑', schemeName: '变更法人代表', applicant: '孙七', applyDate: '2025-11-05', approveDate: '2025-11-12', approver: '刘总', status: '已通过', legalName: '大连中远海运重工船舶工程有限公司', opinion: '符合变更条件，批准' },
+  { id: 'HFA006', type: '新增', schemeName: '新增涂装工程分公司', applicant: '张三', applyDate: '2025-10-08', approveDate: '2025-10-15', approver: '陈总', status: '已驳回', legalName: '大连涂装工程有限公司', opinion: '市场调研不充分，退回补充' },
+  { id: 'HFA007', type: '停用', schemeName: '停用旧管加工公司', applicant: '李四', applyDate: '2025-09-01', approveDate: '2025-09-10', approver: '刘总', status: '已通过', legalName: '大连管加工工程有限公司', opinion: '业务已整合完毕，同意停用' },
+  { id: 'HFA008', type: '编辑', schemeName: '变更注册资本', applicant: '王五', applyDate: '2025-08-15', approveDate: '2025-08-22', approver: '陈总', status: '已通过', legalName: '中远海运重工股份有限公司', opinion: '增资方案合理，批准变更' }
+];
+
+var currentTab = '0';
+var currentApplyType = '';
+var uploadedFiles = [];
+
+// ===== 法人公司数据（用于编辑/停用/启用选择） =====
+var legalCompanies = [
+  { name: '中远海运重工股份有限公司', code: 'LEGAL001', representative: '张总', capital: '50000万', setupDate: '2005-01-01', address: '大连市西岗区', creditCode: '91210200770912345X', taxCode: '210200770912345', phone: '0411-88888001', email: 'info@cosco.com' },
+  { name: '大连中远海运重工船舶工程有限公司', code: 'LEGAL002', representative: '李总', capital: '30000万', setupDate: '2010-05-01', address: '大连市甘井子区', creditCode: '91210200567890123X', taxCode: '210200567890123', phone: '0411-88888002', email: 'ship@cosco.com' },
+  { name: '大连中远海运重工海洋工程有限公司', code: 'LEGAL003', representative: '王总', capital: '25000万', setupDate: '2012-08-01', address: '大连市旅顺口区', creditCode: '91210200123456789X', taxCode: '210200123456789', phone: '0411-88888003', email: 'offshore@cosco.com' },
+  { name: '大连中远海运重工装备制造有限公司', code: 'LEGAL004', representative: '赵总', capital: '15000万', setupDate: '2015-03-01', address: '大连市金州区', creditCode: '91210200987654321X', taxCode: '210200987654321', phone: '0411-88888004', email: 'equip@cosco.com' },
+  { name: '大连中远海运重工技术服务有限公司', code: 'LEGAL005', representative: '孙总', capital: '5000万', setupDate: '2018-06-01', address: '大连市沙河口区', creditCode: '91210200246813579X', taxCode: '210200246813579', phone: '0411-88888005', email: 'tech@cosco.com' }
+];
+
+// ===== Tab切换 =====
+function switchTab(tab) {
+  currentTab = tab;
+  var tabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  document.querySelector('.tab[data-tab="' + tab + '"]').classList.add('active');
+  renderTable();
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var typeFilter = document.getElementById('selType').value;
+  var nameFilter = document.getElementById('selName').value.toLowerCase();
+  
+  var filtered = applications.filter(function(app) {
+    var matchType = !typeFilter || app.type === typeFilter;
+    var matchName = !nameFilter || app.legalName.toLowerCase().indexOf(nameFilter) >= 0 || app.schemeName.toLowerCase().indexOf(nameFilter) >= 0;
+    var matchTab = true;
+    if (currentTab === '1') matchTab = app.status === '待审批';
+    else if (currentTab === '2') matchTab = app.status === '已通过';
+    else if (currentTab === '3') matchTab = app.status === '已驳回';
+    else if (currentTab === '4') matchTab = false;
+    return matchType && matchName && matchTab;
+  });
+  
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  
+  var cbTh = '';
+  thead.innerHTML = '<tr>' + cbTh + '<th style="width:50px;">序号</th><th>申请编号</th><th>申请类型</th><th>方案名称</th><th>法人名称</th><th>申请人</th><th>申请日期</th><th>状态</th><th style="width:120px;">操作</th></tr>';
+  
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var app = filtered[i];
+    var statusClass = app.status === '已通过' ? 'tag-success' : (app.status === '已驳回' ? 'tag-danger' : 'tag-warning');
+    var cbTd = '';
+    html += '<tr>' + cbTd;
+    html += '<td>' + (i + 1) + '</td>';
+    html += '<td>' + app.id + '</td>';
+    html += '<td><span class="tag tag-info">' + app.type + '</span></td>';
+    html += '<td>' + app.schemeName + '</td>';
+    html += '<td>' + app.legalName + '</td>';
+    html += '<td>' + app.applicant + '</td>';
+    html += '<td>' + app.applyDate + '</td>';
+    html += '<td><span class="tag ' + statusClass + '">' + app.status + '</span></td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="viewDetail(\'' + app.id + '\')">查看</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  if (filtered.length === 0 && currentTab !== '4') {
+    var colspan = 9;
+    html = '<tr><td colspan="' + colspan + '" style="text-align:center;color:#999;padding:30px;">暂无数据</td></tr>';
+  }
+  tbody.innerHTML = html;
+  
+  // 分页
+  document.getElementById('pagerArea').innerHTML = '<span>共 ' + (currentTab === '4' ? historyData.length : filtered.length) + ' 条</span>';
+  
+  // 历史记录tab
+  if (currentTab === '4') renderHistory();
+}
+
+// ===== 渲染历史记录 =====
+function renderHistory() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  thead.innerHTML = '<tr><th style="width:50px;">序号</th><th>申请编号</th><th>申请类型</th><th>方案名称</th><th>法人名称</th><th>申请人</th><th>申请日期</th><th>审批人</th><th>审批日期</th><th>审批意见</th><th>状态</th></tr>';
+  var html = '';
+  for (var i = 0; i < historyData.length; i++) {
+    var h = historyData[i];
+    var statusClass = h.status === '已通过' ? 'tag-success' : (h.status === '已驳回' ? 'tag-danger' : 'tag-warning');
+    html += '<tr>';
+    html += '<td>' + (i + 1) + '</td>';
+    html += '<td>' + h.id + '</td>';
+    html += '<td><span class="tag tag-info">' + h.type + '</span></td>';
+    html += '<td>' + h.schemeName + '</td>';
+    html += '<td>' + h.legalName + '</td>';
+    html += '<td>' + h.applicant + '</td>';
+    html += '<td>' + h.applyDate + '</td>';
+    html += '<td>' + h.approver + '</td>';
+    html += '<td>' + h.approveDate + '</td>';
+    html += '<td>' + h.opinion + '</td>';
+    html += '<td><span class="tag ' + statusClass + '">' + h.status + '</span></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('pagerArea').innerHTML = '<span>共 ' + historyData.length + ' 条</span>';
+}
+
+// ===== 重置筛选 =====
+function doReset() {
+  document.getElementById('selType').value = '';
+  document.getElementById('selName').value = '';
+  renderTable();
+}
+
+// ===== 发起申请 =====
+function openApplyDialog() {
+  document.getElementById('applyTypeOverlay').classList.add('show');
+}
+
+function closeApplyType() {
+  document.getElementById('applyTypeOverlay').classList.remove('show');
+}
+
+function selectApplyType(type) {
+  currentApplyType = type;
+  closeApplyType();
+  openForm();
+}
+
+function openForm() {
+  document.getElementById('formOverlay').classList.add('show');
+  document.getElementById('formDialogTitle').textContent = '法人调整申请 - ' + currentApplyType + '法人';
+  document.getElementById('f_applyType').value = currentApplyType + '法人';
+  document.getElementById('f_applyDate').value = new Date().toISOString().split('T')[0];
+  
+  // 根据类型显示/隐藏区域
+  var selectArea = document.getElementById('selectOrgArea');
+  var detailArea = document.getElementById('orgDetailArea');
+  
+  if (currentApplyType === '新增') {
+    selectArea.classList.add('hidden');
+    detailArea.classList.remove('hidden');
+  } else {
+    selectArea.classList.remove('hidden');
+    detailArea.classList.add('hidden');
+    // 填充法人选择下拉
+    var sel = document.getElementById('f_selectOrg');
+    sel.innerHTML = '<option value="">请选择要操作的法人公司</option>';
+    for (var i = 0; i < legalCompanies.length; i++) {
+      sel.innerHTML += '<option value="' + i + '">' + legalCompanies[i].name + '</option>';
+    }
+  }
+  
+  // 重置表单
+  document.getElementById('f_schemeName').value = '';
+  document.getElementById('f_reason').value = '';
+  document.getElementById('f_resolutionTime').value = '';
+  document.getElementById('f_startTime').value = '';
+  document.getElementById('f_target').value = '';
+  document.getElementById('fileList').innerHTML = '';
+  uploadedFiles = [];
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('show');
+}
+
+function loadOrgData() {
+  var idx = document.getElementById('f_selectOrg').value;
+  if (idx === '') {
+    document.getElementById('orgDetailArea').classList.add('hidden');
+    return;
+  }
+  var org = legalCompanies[parseInt(idx)];
+  document.getElementById('orgDetailArea').classList.remove('hidden');
+  
+  // 填充法人信息（编辑时可修改，停用/启用时只读）
+  var readonly = currentApplyType === '停用' || currentApplyType === '启用' || currentApplyType === '撤销';
+  document.getElementById('f_name').value = org.name;
+  document.getElementById('f_code').value = org.code;
+  document.getElementById('f_representative').value = org.representative;
+  document.getElementById('f_capital').value = org.capital;
+  document.getElementById('f_setupDate').value = org.setupDate;
+  document.getElementById('f_address').value = org.address;
+  document.getElementById('f_creditCode').value = org.creditCode;
+  document.getElementById('f_taxCode').value = org.taxCode;
+  document.getElementById('f_phone').value = org.phone;
+  document.getElementById('f_email').value = org.email;
+  
+  // 停用/启用时禁用输入
+  var inputs = document.querySelectorAll('#orgDetailArea input, #orgDetailArea textarea');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].readOnly = readonly;
+    inputs[i].style.background = readonly ? '#f5f5f5' : '#fff';
+  }
+}
+
+// ===== 文件上传 =====
+function addFile(input) {
+  for (var i = 0; i < input.files.length; i++) {
+    var file = input.files[i];
+    uploadedFiles.push(file.name);
+  }
+  renderFiles();
+  input.value = '';
+}
+
+function renderFiles() {
+  var html = '';
+  for (var i = 0; i < uploadedFiles.length; i++) {
+    html += '<div class="file-item"><span>&#128196;</span><span class="fname">' + uploadedFiles[i] + '</span><span class="fremove" onclick="removeFile(' + i + ')">&#10005;</span></div>';
+  }
+  document.getElementById('fileList').innerHTML = html;
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  renderFiles();
+}
+
+// ===== 保存草稿 =====
+function saveDraft() {
+  alert('草稿保存成功！');
+}
+
+// ===== 提交申请 =====
+function submitApply() {
+  var schemeName = document.getElementById('f_schemeName').value.trim();
+  var reason = document.getElementById('f_reason').value.trim();
+  
+  if (!schemeName) { alert('请输入方案名称'); return; }
+  if (!reason) { alert('请输入申请原因'); return; }
+  
+  if (currentApplyType === '新增') {
+    var name = document.getElementById('f_name').value.trim();
+    var code = document.getElementById('f_code').value.trim();
+    if (!name) { alert('请输入法人名称'); return; }
+    if (!code) { alert('请输入法人编码'); return; }
+  } else {
+    var selIdx = document.getElementById('f_selectOrg').value;
+    if (selIdx === '') { alert('请选择要操作的法人公司'); return; }
+  }
+  
+  var newId = 'FA' + String(applications.length + 1).padStart(3, '0');
+  var legalName = currentApplyType === '新增' ? document.getElementById('f_name').value : legalCompanies[document.getElementById('f_selectOrg').value].name;
+  var legalCode = currentApplyType === '新增' ? document.getElementById('f_code').value : legalCompanies[document.getElementById('f_selectOrg').value].code;
+  
+  applications.unshift({
+    id: newId,
+    type: currentApplyType,
+    schemeName: schemeName,
+    applicant: '管理员',
+    applyDate: new Date().toISOString().split('T')[0],
+    status: '待审批',
+    legalName: legalName,
+    legalCode: legalCode
+  });
+  
+  closeForm();
+  renderTable();
+  alert('申请提交成功！');
+}
+
+// ===== 查看详情 =====
+function viewDetail(id) {
+  var app = null;
+  for (var i = 0; i < applications.length; i++) {
+    if (applications[i].id === id) { app = applications[i]; break; }
+  }
+  if (!app) return;
+  
+  var html = '<div class="page-title">申请信息</div>';
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">';
+  html += '<div><b>申请编号：</b>' + app.id + '</div>';
+  html += '<div><b>申请类型：</b><span class="tag tag-info">' + app.type + '</span></div>';
+  html += '<div><b>方案名称：</b>' + app.schemeName + '</div>';
+  html += '<div><b>法人名称：</b>' + app.legalName + '</div>';
+  html += '<div><b>申请人：</b>' + app.applicant + '</div>';
+  html += '<div><b>申请日期：</b>' + app.applyDate + '</div>';
+  html += '<div><b>状态：</b><span class="tag ' + (app.status === '已通过' ? 'tag-success' : (app.status === '已驳回' ? 'tag-danger' : 'tag-warning')) + '">' + app.status + '</span></div>';
+  html += '</div>';
+  
+  html += '<div class="page-title">审批流程</div>';
+  html += '<div style="padding:20px;text-align:center;color:#666;">审批流程信息（示例）</div>';
+  
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+// ===== 删除申请 =====
+function deleteApply(id) {
+  for (var i = 0; i < applications.length; i++) {
+    if (applications[i].id === id) {
+      applications.splice(i, 1);
+      break;
+    }
+  }
+  renderTable();
+}
+
+// ===== 初始化 =====
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.right = '4px';
+  btn.style.zIndex = '10';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+renderTable();
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

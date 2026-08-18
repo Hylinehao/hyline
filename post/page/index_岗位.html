@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>岗位</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .tabs { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 16px; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+    .tab:hover { color: #1890ff; } .tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    input[type="text"] { width: 240px; } select { width: 240px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; } .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; } .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-warning { background: #faad14; color: #fff; border-color: #faad14; } .btn-warning:hover { background: #ffc53d; border-color: #ffc53d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; } .btn-link.danger:hover { color: #ff7875; }
+    .btn-link.success { color: #52c41a; } .btn-link.success:hover { color: #73d13d; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #000; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #0088ff; cursor: pointer; text-decoration: underline; } .tbl .link:hover { text-decoration: underline; }
+    .tbl .checkbox-cell { text-align: center; } .tbl .checkbox-cell input { cursor: pointer; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; } .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; } .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 90px; min-width: 90px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label.wide { width: 110px; min-width: 110px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 60px; font-family: inherit; }
+    .fg textarea:focus { border-color: #1890ff; }
+    .selected-data { margin-left: 10px; margin-bottom: 15px; font-size: 15px; width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .page-title { color: #000; font-size: 18px; margin: 15px 0; font-weight: 600; }
+    .page-title-text { color: #000; font-size: 16px; margin: 12px 0; }
+    .page-title-row-btn { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sub-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    .sub-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .sub-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    .sub-tbl input, .sub-tbl textarea, .sub-tbl select { border: 1px solid #d9d9d9; border-radius: 3px; padding: 4px 8px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+    .sub-tbl textarea { min-height: 36px; resize: vertical; }
+    .sub-tbl .del-btn { color: #ff4d4f; cursor: pointer; border: none; background: none; font-size: 16px; }
+    /* ===== 【新增】子岗位展开行 ===== */
+    .expand-btn { cursor:pointer; font-size:14px; color:#1890ff; user-select:none; display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:4px; transition:all .2s; }
+    .expand-btn:hover { background:#e6f7ff; }
+    .sub-row td { background: #f0f7ff !important; padding: 0 !important; border-bottom: 2px solid #1890ff !important; }
+    .sub-expand-area { padding: 14px 20px 14px 52px; display:flex; flex-wrap:wrap; gap:10px; }
+    .sub-card { display:inline-flex; align-items:center; padding:8px 20px; background:linear-gradient(135deg,#1890ff,#096dd9); color:#fff; border-radius:6px; font-size:14px; font-weight:600; letter-spacing:1px; box-shadow:0 2px 6px rgba(24,144,255,0.35); }
+    .sub-card .sub-idx { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,0.3); font-size:11px; margin-right:8px; font-weight:700; }
+    /* ===== 历史记录 ===== */
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; } .drow:last-child { border-bottom: none; }
+    .dlbl { width: 130px; min-width: 130px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .tag-warning { color: #faad14; background: #fffbe6; border-color: #ffe58f; }
+    .history-timeline { padding: 10px 0; }
+    .history-item { display: flex; margin-bottom: 16px; position: relative; }
+    .history-dot { width: 10px; height: 10px; border-radius: 50%; background: #1890ff; margin-top: 6px; margin-right: 12px; flex-shrink: 0; position: relative; z-index: 1; }
+    .history-line { position: absolute; left: 4px; top: 16px; bottom: -16px; width: 2px; background: #e8e8e8; }
+    .history-item:last-child .history-line { display: none; }
+    .history-content { flex: 1; background: #fafafa; border-radius: 4px; padding: 10px 14px; border: 1px solid #e8e8e8; }
+    .history-title { font-size: 13px; font-weight: 500; color: #333; margin-bottom: 4px; }
+    .history-meta { font-size: 12px; color: #999; margin-bottom: 6px; }
+    .history-detail { font-size: 13px; color: #666; }
+    /* ===== 【新增】多值标签选择器 ===== */
+    .multi-select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 8px; min-height: 32px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; cursor: text; background: #fff; }
+    .multi-select:focus-within { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.2); }
+    .multi-select .ms-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 3px; font-size: 12px; color: #2f54eb; }
+    .multi-select .ms-tag .ms-close { cursor: pointer; font-size: 14px; color: #999; margin-left: 2px; } .multi-select .ms-tag .ms-close:hover { color: #ff4d4f; }
+    .multi-select .ms-input { border: none; outline: none; flex: 1; min-width: 60px; font-size: 13px; padding: 2px 4px; }
+    /* ===== 【新增】图谱样式 ===== */
+    .atlas-wrap { padding: 10px 0; }
+    .atlas-summary { display: flex; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .atlas-stat { flex: 1; min-width: 120px; background: #f6f8fa; border-radius: 6px; padding: 12px 16px; text-align: center; border: 1px solid #e8e8e8; }
+    .atlas-stat .as-num { font-size: 22px; font-weight: 700; color: #1890ff; }
+    .atlas-stat .as-label { font-size: 12px; color: #999; margin-top: 2px; }
+    .atlas-tree { padding: 10px 0; }
+    .atlas-dept { margin-bottom: 18px; }
+    .atlas-dept-head { display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px; border-radius: 8px; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(135deg,#1890ff,#096dd9); box-shadow: 0 2px 8px rgba(24,144,255,0.3); cursor: pointer; user-select: none; }
+    .atlas-dept-head .adh-arrow { font-size: 11px; transition: transform .2s; }
+    .atlas-dept-head .adh-arrow.collapsed { transform: rotate(-90deg); }
+    .atlas-dept-body { margin-left: 28px; border-left: 2px solid #d9e8ff; padding-left: 18px; padding-top: 10px; overflow: hidden; transition: max-height .3s ease; }
+    .atlas-level-group { margin-bottom: 14px; }
+    .atlas-level-head { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #722ed1; background: #f9f0ff; border: 1px solid #d3adf7; }
+    .atlas-post-list { margin-left: 24px; border-left: 2px dashed #d3adf7; padding-left: 16px; padding-top: 8px; }
+    .atlas-post { margin-bottom: 12px; }
+    .atlas-post-head { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(135deg,#13c2c2,#08979c); cursor: pointer; user-select: none; }
+    .atlas-post-head .aph-info { font-size: 11px; font-weight: 400; opacity: .8; margin-left: 4px; }
+    .atlas-sub-list { margin-left: 24px; border-left: 2px dashed #b5f5ec; padding-left: 14px; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .atlas-sub-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 14px; font-size: 12px; color: #006d75; background: #e6fffb; border: 1px solid #87e8de; }
+    .atlas-sub-tag .ast-idx { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #13c2c2; color: #fff; font-size: 10px; font-weight: 700; }
+    .atlas-empty { text-align: center; color: #bbb; padding: 20px 0; font-size: 13px; }
+    .atlas-legend { display: flex; gap: 18px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #e8e8e8; flex-wrap: wrap; }
+    .atlas-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+    .atlas-legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+    /* ===== 【新增】批量导入/数据清洗 ===== */
+    .upload-area { border: 2px dashed #d9d9d9; border-radius: 8px; padding: 30px; text-align: center; color: #999; cursor: pointer; transition: border-color .2s; margin: 10px 0; }
+    .upload-area:hover { border-color: #1890ff; color: #1890ff; }
+    .dirty-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+    .dirty-table th { background: #fff1f0; padding: 6px 8px; border: 1px solid #ffa39e; }
+    .dirty-table td { padding: 6px 8px; border: 1px solid #e8e8e8; }
+    .dirty-table tr:hover td { background: #fff7e6; }
+    .dirty-table .fix-cell { color: #52c41a; font-weight: 600; }
+    .section-divider { border: none; border-top: 2px dashed #e8e8e8; margin: 20px 0; }
+    .tbl td.cell-text { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sub-expand-area { overflow: hidden; }
+    /* ===== 左右分栏（组织树 + 表格） ===== */
+    .split-layout { flex: 1; display: flex; gap: 12px; overflow: hidden; }
+    .tree-panel {
+      width: 280px; min-width: 240px; background: #fff; border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .tree-panel-header {
+      padding: 12px 16px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .tree-panel-header b { font-size: 14px; color: #333; }
+    .tree-search {
+      width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s;
+    }
+    .tree-search:focus { border-color: #1890ff; }
+    .tree-body { flex: 1; overflow-y: auto; padding: 8px 0; }
+    .tree-node { cursor: pointer; user-select: none; }
+    .tree-node-row {
+      display: flex; align-items: center; padding: 6px 12px; font-size: 13px;
+      color: #333; transition: background .15s; border-radius: 3px; margin: 0 4px;
+    }
+    .tree-node-row:hover { background: #f5f7fa; }
+    .tree-node-row.selected { background: #e6f0ff; color: #1890ff; font-weight: 500; }
+    .tree-toggle {
+      width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; color: #999; flex-shrink: 0; margin-right: 4px; transition: transform .2s;
+    }
+    .tree-toggle.expanded { transform: rotate(90deg); }
+    .tree-toggle.leaf { visibility: hidden; }
+    .tree-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tree-children { display: none; }
+    .tree-children.open { display: block; }
+    .table-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>岗位体系</b><i>/</i><b>岗位</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+    <div class="split-layout">
+      <!-- 左侧：组织树 -->
+      <div class="tree-panel">
+        <div class="tree-panel-header"><b>组织</b></div>
+        <div style="padding:8px 12px;border-bottom:1px solid #e8e8e8;">
+          <input type="text" class="tree-search" id="treeSearch" placeholder="请输入组织名称" oninput="filterOrgTree(this.value)">
+        </div>
+        <div class="tree-body" id="orgTreeBody"></div>
+      </div>
+      <!-- 右侧：表格区域 -->
+      <div class="table-panel">
+      <div class="tabs">
+        <div class="tab active" data-tab="0" onclick="switchTab('0')">岗位</div>
+        <div class="tab" data-tab="1" onclick="switchTab('1')">历史记录</div>
+      </div>
+      <div id="tabTableArea">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div><label>状态</label><br><select id="selStatus" onchange="onStatusChange()"><option value="启用" selected>启用</option><option value="停用">停用</option></select></div>
+            <div><label>职务</label><br><select id="selDuty" onchange="renderTable()">
+            <option value="">全部</option>
+            <option>工段长</option><option>副工段长</option><option>班组长</option><option>核心员工</option><option>骨干员工</option><option>基础员工</option><option>学徒工</option>
+            </select></div>
+            <div><label>所属组织</label><br><select id="selOrg" onchange="renderTable()">
+            <option value="">全部</option>
+            <option>舾装28班</option><option>舾装18班</option><option>舾装8班</option><option>装配2班</option>
+            </select></div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn" onclick="doSearch()">&#128269; 查询</button>
+            <button class="btn" onclick="doReset()">&#128260; 重置</button>
+            <button class="btn btn-primary" onclick="openForm('create')">&#10133; 新增</button>
+            <button class="btn" id="btnCancelApply" style="color:#ff4d4f;border-color:#ff4d4f;" onclick="cancelApply()">&#10060; 撤销</button>
+            <button class="btn btn-success" onclick="openExportDialog()">&#11015; 导出</button>
+            <button class="btn btn-primary" id="btnService" onclick="openService()" disabled>&#9209; 停用</button>
+            <!-- 【新增】生成图谱/批量导入/历史数据清洗 按钮 -->
+            <!-- <button class="btn btn-warning" onclick="openAtlas()">&#127758; 生成图谱</button> -->
+            <button class="btn" onclick="openBatchImport()">&#128229; 导入</button>
+            <!-- <button class="btn" onclick="openDataClean()">&#128295; 历史数据清洗</button> -->
+          </div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+        <div class="pager" id="pagerArea"></div>
+      </div>
+      <!-- 历史记录 -->
+      <div id="tabHistoryArea" class="hidden">
+        <div id="historyListView">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <div><label>职务</label><br><select id="selHistDuty" onchange="renderHistoryTable()">
+              <option value="">全部</option>
+              <option>工段长</option><option>副工段长</option><option>班组长</option><option>核心员工</option><option>骨干员工</option><option>基础员工</option><option>学徒工</option>
+              </select></div>
+            </div>
+            <div class="toolbar-right"><button class="btn" onclick="renderHistoryTable()">&#128269; 查询</button><button class="btn" onclick="doResetHistory()">&#128260; 重置</button></div>
+          </div>
+          <div class="tbl-wrap"><table class="tbl" id="historyTable"><thead id="historyTableHead"></thead><tbody id="historyTableBody"></tbody></table></div>
+          <div class="pager" id="historyPager"></div>
+        </div>
+        <div id="historyDetailView" class="hidden">
+          <div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;">
+            <button class="btn" onclick="backToHistoryList()">&#8592; 返回岗位列表</button>
+            <span style="font-size:15px;font-weight:500;color:#333;" id="historyPostTitle"></span>
+          </div>
+          <div class="history-timeline" id="historyDetailList"></div>
+          <div class="pager" id="historyDetailPager"></div>
+        </div>
+      </div>
+      </div><!-- /table-panel -->
+    </div><!-- /split-layout -->
+    </div><!-- /card -->
+  </div><!-- /page -->
+</div><!-- /main -->
+
+<!-- ========== 新增/编辑/查看弹窗（职层、职级、任职资格、任职要求） ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:800px;">
+    <div class="dialog-header"><h3 id="formDialogTitle">新增岗位</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div>
+    <div class="dialog-body" id="formBody">
+      <div class="page-title">基本信息</div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>职务</label><div class="fc"><select id="formDuty"><option value="">请选择职务</option><option>工段长</option><option>副工段长</option><option>班组长</option><option>核心员工</option><option>骨干员工</option><option>基础员工</option><option>学徒工</option></select></div></div>
+        <div class="fg" style="flex:1;"><label>所属组织</label><div class="fc"><select id="formOrg"><option value="">请选择组织</option><option>舾装28班</option><option>舾装18班</option><option>舾装8班</option><option>装配2班</option></select></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>工种</label><div class="fc"><select id="formWorkType"><option value="">请选择工种</option></select></div></div>
+        <div class="fg" style="flex:1;"></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>岗位名称</label><div class="fc"><input type="text" id="formName" placeholder="请输入岗位名称" maxlength="100"></div></div>
+        <div class="fg" style="flex:1;"><label>岗位编号</label><div class="fc"><input type="text" id="formPostCode" placeholder="请输入岗位编号" maxlength="50"></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>编制人数</label><div class="fc"><input type="number" id="formHeadcount" placeholder="请输入编制人数" min="1"></div></div>
+        <div class="fg" style="flex:1;"><label>工作地点</label><div class="fc"><input type="text" id="formWorkAddress" placeholder="请输入工作地点"></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>是否允许超编</label><div class="fc"><select id="formAllowOverstaff"><option value="0">否</option><option value="1">是</option></select></div></div>
+        <div class="fg" style="flex:1;"><label>关键岗位</label><div class="fc"><select id="formIsKey"><option value="0">否</option><option value="1">是</option></select></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>状态</label><div class="fc"><select id="formStatus"><option value="0">启用</option><option value="1">停用</option></select></div></div>
+      </div>
+
+      <hr class="section-divider">
+      <div class="page-title">岗位说明书</div>
+      <div class="fg"><label class="wide">岗位职责</label><div class="fc"><textarea id="formPostDuty" maxlength="500" placeholder="请输入岗位职责"></textarea></div></div>
+      <div class="fg"><label class="wide">任职资格</label><div class="fc"><textarea id="formQualification" maxlength="500" placeholder="请输入任职资格"></textarea></div></div>
+      <div class="fg"><label class="wide">任职要求</label><div class="fc"><textarea id="formRequirement" maxlength="500" placeholder="请输入任职要求"></textarea></div></div>
+    </div>
+    <div class="dialog-footer" id="formFooter">
+      <button class="btn btn-primary" onclick="submitForm()">确 定</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 停用/启用弹窗 ========== -->
+<div class="overlay" id="serviceOverlay">
+  <div class="dialog" style="width:420px;">
+    <div class="dialog-header"><h3 id="serviceDialogTitle">停用</h3><button class="dialog-close" onclick="closeService()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="selected-data">已选数据：<span id="serviceSelectedText"></span></div>
+      <div class="fg"><label><span class="req">*</span><span id="serviceDateLabel">停用日期</span></label><div class="fc"><input type="text" id="serviceEffectTime" placeholder="-/-/-"></div></div>
+    </div>
+    <div class="dialog-footer"><button class="btn btn-primary" onclick="submitService()">保 存</button><button class="btn" onclick="closeService()">取 消</button></div>
+  </div>
+</div>
+
+<!-- ========== 岗位说明书弹窗 ========== -->
+<div class="overlay" id="specOverlay">
+  <div class="dialog" style="width:650px;">
+    <div class="dialog-header"><h3 id="specDialogTitle">&#128196; 岗位说明书</h3><button class="dialog-close" onclick="closeSpec()">&times;</button></div>
+    <div class="dialog-body" id="specBody" style="padding:20px 24px;"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeSpec()">关 闭</button></div>
+  </div>
+</div>
+
+<!-- ========== 【新增】岗位职务图谱弹窗 ========== -->
+<div class="overlay" id="atlasOverlay">
+  <div class="dialog" style="width:1000px;">
+    <div class="dialog-header"><h3>&#127758; 岗位职务图谱</h3><button class="dialog-close" onclick="closeAtlas()">&times;</button></div>
+    <div class="dialog-body">
+      <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <label>筛选职务：</label>
+        <select id="atlasDutyFilter" style="width:200px;" onchange="renderAtlas()"><option value="">全部</option></select>
+        <span style="color:#999;font-size:12px;margin-left:8px;">点击组织可折叠展开</span>
+      </div>
+      <div class="atlas-tree" id="atlasContainer"></div>
+    </div>
+    <div class="dialog-footer"><button class="btn" onclick="closeAtlas()">关 闭</button></div>
+  </div>
+</div>
+
+<!-- ========== 【新增】批量导入弹窗 ========== -->
+<div class="overlay" id="batchOverlay">
+  <div class="dialog" style="width:650px;">
+    <div class="dialog-header"><h3>&#128229; 导入岗位</h3><button class="dialog-close" onclick="closeBatchImport()">&times;</button></div>
+    <div class="dialog-body">
+      <div style="margin-bottom:16px;">
+        <b>第一步：</b><button class="btn btn-primary" onclick="downloadTemplate()" style="margin-left:10px;">&#11015; 下载导入模板</button>
+        <span style="color:#999;margin-left:10px;font-size:12px;">请先下载模板，按模板格式填写数据后上传</span>
+      </div>
+      <hr class="section-divider">
+      <div><b>第二步：</b><span style="color:#666;margin-left:6px;">上传填写好的文件</span></div>
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+        <div style="font-size:36px;margin-bottom:8px;">&#128196;</div>
+        <div>点击或拖拽文件到此区域上传</div>
+        <div style="font-size:12px;color:#bbb;margin-top:4px;">支持 .xlsx / .xls / .csv 格式</div>
+      </div>
+      <input type="file" id="fileInput" style="display:none;" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(this)">
+      <div id="uploadResult" style="margin-top:10px;"></div>
+    </div>
+    <div class="dialog-footer"><button class="btn btn-primary" onclick="submitBatchImport()">确认导入</button><button class="btn" onclick="closeBatchImport()">取 消</button></div>
+  </div>
+</div>
+
+<!-- ========== 【新增】历史数据清洗弹窗 ========== -->
+<div class="overlay" id="cleanOverlay">
+  <div class="dialog" style="width:850px;">
+    <div class="dialog-header"><h3>&#128295; 历史数据清洗</h3><button class="dialog-close" onclick="closeDataClean()">&times;</button></div>
+    <div class="dialog-body">
+      <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-warning" onclick="scanDirtyData()">&#128270; 扫描脏数据</button>
+        <span id="scanResult" style="color:#999;"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="dirty-table" id="dirtyTable">
+          <thead><tr><th style="width:40px;">序号</th><th>岗位名称</th><th>问题类型</th><th>问题描述</th><th>建议修正</th><th style="width:80px;text-align:center;">操作</th></tr></thead>
+          <tbody id="dirtyBody"></tbody>
+        </table>
+      </div>
+      <div id="cleanSummary" style="margin-top:10px;color:#666;"></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="batchFixData()">&#9989; 批量修正</button>
+      <button class="btn" onclick="closeDataClean()">关 闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 组织树数据 =====
+var orgTreeData = [
+  { id:100, name:'大连中远海运重工有限公司', children:[
+    { id:101, name:'船体车间', children:[
+      { id:102, name:'隆鑫（船体车间）', children:[
+        { id:103, name:'舾装28班', children:[] }
+      ]},
+      { id:104, name:'顺吉（船体车间）', children:[
+        { id:105, name:'舾装8班', children:[] },
+        { id:106, name:'舾装18班', children:[] }
+      ]},
+      { id:107, name:'船体车间同泽', children:[
+        { id:108, name:'装配2班', children:[] }
+      ]}
+    ]}
+  ]}
+];
+
+// ===== 组织树状态 =====
+var orgTreeState = {};
+var selectedOrgNodeId = null;
+
+// 默认展开根节点和车间节点
+orgTreeState[100] = true;
+orgTreeState[101] = true;
+
+// ===== 组织树渲染 =====
+function renderOrgTree(filter) {
+  var container = document.getElementById('orgTreeBody');
+  if (!container) return;
+  var html = '';
+  for (var i = 0; i < orgTreeData.length; i++) {
+    html += buildOrgTreeNode(orgTreeData[i], 0, filter);
+  }
+  container.innerHTML = html;
+}
+
+function buildOrgTreeNode(node, depth, filter) {
+  var hasChildren = node.children && node.children.length > 0;
+  var isExpanded = orgTreeState[node.id] === true;
+  var isSelected = selectedOrgNodeId === node.id;
+  var keyword = (filter || '').toLowerCase();
+  if (keyword) {
+    var matchSelf = node.name.toLowerCase().indexOf(keyword) !== -1;
+    var matchChild = hasOrgChildMatch(node, keyword);
+    if (!matchSelf && !matchChild) return '';
+    if (matchChild) orgTreeState[node.id] = true;
+    isExpanded = orgTreeState[node.id] === true;
+  }
+  var toggleClass = 'tree-toggle';
+  if (!hasChildren) toggleClass += ' leaf';
+  else if (isExpanded) toggleClass += ' expanded';
+  var rowClass = 'tree-node-row';
+  if (isSelected) rowClass += ' selected';
+  var html = '<div class="tree-node" data-id="' + node.id + '">';
+  html += '<div class="' + rowClass + '" style="padding-left:' + (12 + depth * 20) + 'px;" onclick="selectOrgNode(' + node.id + ')">';
+  html += '<span class="' + toggleClass + '" onclick="event.stopPropagation();toggleOrgNode(' + node.id + ')">&#9654;</span>';
+  html += '<span class="tree-label" title="' + node.name + '">' + node.name + '</span>';
+  html += '</div>';
+  if (hasChildren) {
+    html += '<div class="tree-children' + (isExpanded ? ' open' : '') + '">';
+    for (var j = 0; j < node.children.length; j++) {
+      html += buildOrgTreeNode(node.children[j], depth + 1, filter);
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function hasOrgChildMatch(node, keyword) {
+  if (!node.children) return false;
+  for (var i = 0; i < node.children.length; i++) {
+    if (node.children[i].name.toLowerCase().indexOf(keyword) !== -1) return true;
+    if (hasOrgChildMatch(node.children[i], keyword)) return true;
+  }
+  return false;
+}
+
+function toggleOrgNode(id) {
+  orgTreeState[id] = !orgTreeState[id];
+  renderOrgTree(document.getElementById('treeSearch').value);
+}
+
+function selectOrgNode(id) {
+  selectedOrgNodeId = (selectedOrgNodeId === id) ? null : id;
+  renderOrgTree(document.getElementById('treeSearch').value);
+  renderTable();
+}
+
+function filterOrgTree(keyword) {
+  renderOrgTree(keyword);
+}
+
+function findOrgNode(data, id) {
+  for (var i = 0; i < data.length; i++) {
+    if (data[i].id === id) return data[i];
+    if (data[i].children) {
+      var found = findOrgNode(data[i].children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function getDescendantOrgNames(node) {
+  var names = [node.name];
+  if (node.children) {
+    for (var i = 0; i < node.children.length; i++) {
+      names = names.concat(getDescendantOrgNames(node.children[i]));
+    }
+  }
+  return names;
+}
+
+// ===== 职层数据（基于 index_职层.html） =====
+var levelList = [
+  { id:1, name:'高层管理职层', typeName:'管理职层类别' },
+  { id:2, name:'中层管理职层', typeName:'管理职层类别' },
+  { id:3, name:'基层管理职层', typeName:'管理职层类别' },
+  { id:4, name:'高级技术职层', typeName:'技术职层类别' },
+  { id:5, name:'中级技术职层', typeName:'技术职层类别' },
+  { id:6, name:'初级技术职层', typeName:'技术职层类别' },
+  { id:7, name:'高级技能职层', typeName:'技能职层类别' },
+  { id:8, name:'中级技能职层', typeName:'技能职层类别' },
+  { id:9, name:'初级技能职层', typeName:'技能职层类别' },
+  { id:10, name:'高级职能职层', typeName:'职能职层类别' },
+  { id:11, name:'中级职能职层', typeName:'职能职层类别' },
+  { id:12, name:'初级职能职层', typeName:'职能职层类别' },
+  { id:13, name:'高级操作职层', typeName:'操作职层类别' },
+  { id:14, name:'中级操作职层', typeName:'操作职层类别' },
+  { id:15, name:'初级操作职层', typeName:'操作职层类别' }
+];
+var levelMap = {};
+for (var i = 0; i < levelList.length; i++) levelMap[levelList[i].id] = levelList[i].name;
+
+// ===== 职级数据（基于 index_职级.html） =====
+var rankList = [
+  { id:1, name:'高层管理职级-30档', levelId:1, levelName:'高层管理职层' },
+  { id:2, name:'高层管理职级-29档', levelId:1, levelName:'高层管理职层' },
+  { id:3, name:'高层管理职级-28档', levelId:1, levelName:'高层管理职层' },
+  { id:4, name:'中层管理职级-24档', levelId:2, levelName:'中层管理职层' },
+  { id:5, name:'中层管理职级-22档', levelId:2, levelName:'中层管理职层' },
+  { id:6, name:'中层管理职级-20档', levelId:2, levelName:'中层管理职层' },
+  { id:7, name:'基层管理职级-17档', levelId:3, levelName:'基层管理职层' },
+  { id:8, name:'基层管理职级-15档', levelId:3, levelName:'基层管理职层' },
+  { id:9, name:'基层管理职级-12档', levelId:3, levelName:'基层管理职层' },
+  { id:10, name:'高级技术职级-30档', levelId:4, levelName:'高级技术职层' },
+  { id:11, name:'高级技术职级-27档', levelId:4, levelName:'高级技术职层' },
+  { id:12, name:'中级技术职级-21档', levelId:5, levelName:'中级技术职层' },
+  { id:13, name:'中级技术职级-18档', levelId:5, levelName:'中级技术职层' },
+  { id:14, name:'初级技术职级-13档', levelId:6, levelName:'初级技术职层' },
+  { id:15, name:'初级技术职级-10档', levelId:6, levelName:'初级技术职层' },
+  { id:16, name:'高级技能职级-28档', levelId:7, levelName:'高级技能职层' },
+  { id:17, name:'中级技能职级-18档', levelId:8, levelName:'中级技能职层' },
+  { id:18, name:'初级技能职级-10档', levelId:9, levelName:'初级技能职层' },
+  { id:19, name:'高级职能职级-25档', levelId:10, levelName:'高级职能职层' },
+  { id:20, name:'中级职能职级-15档', levelId:11, levelName:'中级职能职层' }
+];
+var rankMap = {};
+for (var i = 0; i < rankList.length; i++) rankMap[rankList[i].id] = rankList[i].name;
+
+function getRanksByLevel(levelId) {
+  var result = [];
+  for (var i = 0; i < rankList.length; i++) {
+    if (rankList[i].levelId === levelId) result.push(rankList[i]);
+  }
+  return result;
+}
+
+var deptMap = {1:'总裁办',2:'人力资源部',3:'财务部',4:'生产管理部',5:'技术部',6:'质量管理部',7:'安环保卫部',8:'轮机车间',9:'船体车间',10:'涂装车间'};
+
+// ===== 工种选项（来自index_工种.html） =====
+var workTypeOptions = ['打磨工（结构）','船舶装配工','实习生','副工段长','船舶管工','班长','船舶木工','维修电工','船舶电工','船舶电焊工','岩棉工','船舶钳工','学徒工','数控切割工','设计员','船舶钣金工','打磨工（油漆）','辅助工','油漆工','焊材管理员','工段长','船体冷加工','司机（桥吊）','架子工','学徒工（装配）','学徒工（电焊）','工资员','监护工','维修钳工','看道工','瓦工','起重工','学徒工（架子）','理料工','学徒工（管工）','清洁工','司机（拖车）','安全员','配套员','维修工','喷漆枪手','统计员','维修电焊工','保安','高架车司机','切割工','清扫工','危废管理员','质检员'];
+
+// ===== 表格列定义 =====
+var tableColumns = [
+  { key: 'checkbox', label: '复选框' },
+  { key: 'name', label: '岗位名称' },
+  { key: 'duty', label: '职务' },
+  { key: 'organization', label: '所属组织' },
+  { key: 'workType', label: '工种' },
+  { key: 'postCode', label: '岗位编号' },
+  { key: 'headcount', label: '编制人数' },
+  { key: 'workAddress', label: '工作地点' },
+  { key: 'allowOverstaff', label: '允许超编' },
+  { key: 'isKey', label: '关键岗位' },
+  { key: 'status', label: '状态' },
+  { key: 'actions', label: '操作' }
+];
+
+function getCellValue(row, key) {
+  if (key === 'status') return row.status === '0' ? '启用' : '停用';
+  if (key === 'allowOverstaff') return row.allowOverstaff === '1' ? '是' : '否';
+  if (key === 'isKey') return row.isKey === '1' ? '是' : '否';
+  return row[key] != null ? String(row[key]) : '';
+}
+
+// ===== 岗位样例数据 =====
+var postData = [
+  { id:1, duty:'工段长', organization:'舾装28班', name:'工段长', postCode:'GW-001', headcount:1, workAddress:'大连', allowOverstaff:'0', isKey:'1', status:'0', workType:'工段长', postDuty:'负责舾装28班整体工段管理与生产调度', qualification:'大专及以上学历，5年以上船舶舾装经验', requirement:'具备较强的组织协调能力和团队管理经验' },
+  { id:2, duty:'副工段长', organization:'舾装28班', name:'副工段长', postCode:'GW-002', headcount:1, workAddress:'大连', allowOverstaff:'0', isKey:'1', status:'0', workType:'副工段长', postDuty:'协助工段长进行日常生产管理与人员调配', qualification:'大专及以上学历，3年以上船舶舾装经验', requirement:'熟悉舾装作业流程，具备现场管理能力' },
+  { id:3, duty:'班组长', organization:'舾装18班', name:'班组长', postCode:'GW-003', headcount:1, workAddress:'大连', allowOverstaff:'0', isKey:'1', status:'0', workType:'班长', postDuty:'负责舾装18班日常作业管理与任务分配', qualification:'中专及以上学历，3年以上船舶舾装作业经验', requirement:'熟悉舾装工艺标准，具备班组管理能力' },
+  { id:4, duty:'核心员工', organization:'舾装8班', name:'高级焊工', postCode:'GW-004', headcount:3, workAddress:'大连', allowOverstaff:'1', isKey:'1', status:'0', workType:'船舶电焊工', postDuty:'负责船舶舾装高级焊接作业与质量把控', qualification:'中专及以上学历，持焊工高级操作证，5年以上经验', requirement:'精通焊接作业技术，能独立解决复杂技术问题' },
+  { id:5, duty:'骨干员工', organization:'装配2班', name:'高级打磨工', postCode:'GW-005', headcount:2, workAddress:'大连', allowOverstaff:'1', isKey:'0', status:'0', workType:'打磨工（结构）', postDuty:'负责船舶装配高级打磨作业与质量把控', qualification:'中专及以上学历，持打磨工种高级操作证，5年以上经验', requirement:'精通打磨作业技术，能独立解决复杂技术问题' },
+  { id:6, duty:'基础员工', organization:'装配2班', name:'中级打磨工', postCode:'GW-006', headcount:4, workAddress:'大连', allowOverstaff:'1', isKey:'0', status:'0', workType:'打磨工（结构）', postDuty:'负责船舶装配中级打磨作业', qualification:'中专及以上学历，持打磨工种操作证，2年以上经验', requirement:'熟练掌握打磨作业技术，能独立完成常规作业' }
+];
+var stopPostData = [
+  { id:101, duty:'班组长', organization:'舾装8班', name:'班组长', postCode:'GW-101', headcount:1, workAddress:'大连', allowOverstaff:'0', isKey:'1', status:'1', workType:'班长', postDuty:'原舾装8班班组长岗位', qualification:'', requirement:'' }
+];
+var historyData = [
+  { id:1, opType:'新增', postName:'工段长', operator:'管理员', opTime:'2026-07-15 09:30:00', detail:'新增岗位“工段长”，职务：工段长，组织：舾装28班' },
+  { id:2, opType:'新增', postName:'副工段长', operator:'管理员', opTime:'2026-07-15 09:35:00', detail:'新增岗位“副工段长”，职务：副工段长' },
+  { id:3, opType:'编辑', postName:'高级焊工', operator:'管理员', opTime:'2026-07-16 14:20:00', detail:'修改岗位“高级焊工”，更新任职资格要求' },
+  { id:4, opType:'编辑', postName:'班组长', operator:'管理员', opTime:'2026-07-17 10:00:00', detail:'修改岗位“班组长”，更新岗位职责' },
+  { id:5, opType:'新增', postName:'高级打磨工', operator:'管理员', opTime:'2026-07-20 08:50:00', detail:'新增岗位“高级打磨工”，职务：高级技工' },
+  { id:6, opType:'新增', postName:'中级打磨工', operator:'管理员', opTime:'2026-07-25 09:00:00', detail:'新增岗位“中级打磨工”，职务：中级技工' },
+  { id:7, opType:'编辑', postName:'高级焊工', operator:'管理员', opTime:'2026-07-28 15:10:00', detail:'修改岗位“高级焊工”，编制人数从2调整为3' },
+  { id:8, opType:'新增', postName:'班组长', operator:'管理员', opTime:'2026-07-30 10:20:00', detail:'新增岗位“班组长”，职务：班组长，组织：舾装8班（已停用）' }
+];
+// ===== 脏数据样例 =====
+var dirtyDataList = [
+  { id:1, postName:'舾装18班工段长', issueType:'字段缺失', issueDesc:'任职资格为空', fixSuggestion:'补充任职资格信息', fixed:false },
+  { id:2, postName:'舾装8班班组长', issueType:'数据异常', issueDesc:'停用岗位仍有在编人员', fixSuggestion:'确认人员已调离', fixed:false },
+  { id:3, postName:'舾装18班工段长', issueType:'数据异常', issueDesc:'岗位编号为空', fixSuggestion:'补充岗位编号', fixed:false },
+  { id:4, postName:'舾装8班班组长', issueType:'字段缺失', issueDesc:'任职要求为空', fixSuggestion:'补充任职要求信息', fixed:false }
+];
+</script>
+<script>
+// ===== 状态变量 =====
+var currentStatus = '启用';
+var cancelMode = false;
+var selectedIds = []; var selectedNames = [];
+var formType = '';
+
+// ===== Tab切换 =====
+function switchTab(tab) {
+  if (cancelMode) exitCancelMode();
+  var tabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
+  var tableArea = document.getElementById('tabTableArea');
+  var histArea = document.getElementById('tabHistoryArea');
+  if (tab === '1') {
+    tableArea.classList.add('hidden'); histArea.classList.remove('hidden');
+    document.getElementById('historyDetailView').classList.add('hidden');
+    document.getElementById('historyListView').classList.remove('hidden');
+    renderHistoryTable();
+  } else {
+    tableArea.classList.remove('hidden'); histArea.classList.add('hidden');
+    updateServiceBtn();
+    selectedIds = []; selectedNames = [];
+    renderTable();
+  }
+}
+
+// ===== 状态切换 =====
+function onStatusChange() {
+  if (cancelMode) exitCancelMode();
+  currentStatus = document.getElementById('selStatus').value;
+  updateServiceBtn();
+  selectedIds = []; selectedNames = [];
+  renderTable();
+}
+
+function updateServiceBtn() {
+  var btn = document.getElementById('btnService');
+  btn.textContent = currentStatus === '启用' ? '\u23F9 停用' : '\u25B6 启用';
+  btn.disabled = true;
+}
+
+// ===== 主表格渲染（基于tableColumns循环，含子岗位展开行） =====
+function renderTable() {
+  var thead = document.getElementById('tableHead'); var tbody = document.getElementById('tableBody'); var pager = document.getElementById('pagerArea');
+  var dutyFilter = document.getElementById('selDuty').value;
+  var orgDropdown = document.getElementById('selOrg').value;
+  var treeOrgNames = null;
+  if (selectedOrgNodeId) {
+    var orgNode = findOrgNode(orgTreeData, selectedOrgNodeId);
+    if (orgNode) treeOrgNames = getDescendantOrgNames(orgNode);
+  }
+  var data = currentStatus === '启用' ? postData : stopPostData;
+  var filtered = [];
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    if (dutyFilter && r.duty !== dutyFilter) continue;
+    if (orgDropdown && r.organization !== orgDropdown) continue;
+    if (treeOrgNames && treeOrgNames.indexOf(r.organization) === -1) continue;
+    filtered.push(r);
+  }
+  // 渲染表头
+  var headHtml = '<tr>';
+  if (cancelMode) headHtml += '<th style="width:40px;text-align:center;" class="no-filter"><input type="checkbox" id="cbAll" onclick="toggleCancelAll()" title="全选"></th>';
+  headHtml += '<th style="width:40px;" class="checkbox-cell no-filter"><input type="checkbox" onchange="toggleAll(this)"></th>';
+  for (var c = 0; c < tableColumns.length; c++) {
+    var col = tableColumns[c];
+    if (col.key === 'checkbox' || col.key === 'expand') continue;
+    var styleAttr = '';
+    if (col.key === 'name') styleAttr = ' style="width:140px;"';
+    else if (col.key === 'actions') styleAttr = ' style="width:200px;text-align:center;"';
+    else if (col.key === 'subPositions') styleAttr = ' style="text-align:center;"';
+    headHtml += '<th data-th="' + col.key + '"' + styleAttr + '>' + col.label;
+    if (col.key === 'subPositions') headHtml += ' <span style="background:#1890ff;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px;margin-left:4px;">点击展开</span>';
+    headHtml += '</th>';
+  }
+  headHtml += '</tr>';
+  thead.innerHTML = headHtml;
+  // 渲染表体
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    html += '<tr>';
+    if (cancelMode) html += '<td style="text-align:center;" class="no-filter"><input type="checkbox" class="cb-cancel" data-id="' + r.id + '"></td>';
+    html += '<td class="checkbox-cell"><input type="checkbox" onchange="toggleOne(this,' + r.id + ',\'' + r.name.replace(/'/g,"\\'") + '\')"></td>';
+    for (var c = 0; c < tableColumns.length; c++) {
+      var col = tableColumns[c], key = col.key;
+      if (key === 'checkbox') continue;
+      if (key === 'name') {
+        html += '<td data-col="name"><span class="link" onclick="openForm(\'look\',' + r.id + ')">' + r.name + '</span></td>';
+      } else if (key === 'status') {
+        var statusClass = r.status === '0' ? 'tag-success' : 'tag-danger';
+        var statusText = r.status === '0' ? '启用' : '停用';
+        html += '<td data-col="status"><span class="tag ' + statusClass + '">' + statusText + '</span></td>';
+      } else if (key === 'allowOverstaff') {
+        html += '<td data-col="allowOverstaff">' + (r.allowOverstaff === '1' ? '是' : '否') + '</td>';
+      } else if (key === 'isKey') {
+        html += '<td data-col="isKey">' + (r.isKey === '1' ? '是' : '否') + '</td>';
+      } else if (key === 'actions') {
+        html += '<td data-col="actions" style="text-align:center;white-space:nowrap;">';
+        if (currentStatus === '启用') html += '<button class="btn-link" onclick="openForm(\'update\',' + r.id + ')">&#9998; 编辑</button><button class="btn-link" style="color:#722ed1;" onclick="openSpec(' + r.id + ')">&#128196; 说明书</button><button class="btn-link danger" onclick="handleStopUsing(' + r.id + ',\'1\')">&#10060; 停用</button>';
+        else html += '<button class="btn-link success" onclick="handleStopUsing(' + r.id + ',\'0\')">&#9654; 启用</button><button class="btn-link" style="color:#722ed1;" onclick="openSpec(' + r.id + ')">&#128196; 说明书</button>';
+        html += '</td>';
+      } else {
+        html += '<td data-col="' + key + '" class="cell-text">' + getCellValue(r, key) + '</td>';
+      }
+    }
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  pager.innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+function toggleSubRow(id, btn) {
+  var row = document.getElementById(id);
+  if (!row) return;
+  if (row.style.display === 'none') { row.style.display = ''; btn.innerHTML = '&#9660;'; }
+  else { row.style.display = 'none'; btn.innerHTML = '&#9654;'; }
+}
+
+// ===== 选择/批量操作 =====
+function toggleAll(cb) { var cbs = document.querySelectorAll('#tableBody input[type="checkbox"]'); for (var i=0;i<cbs.length;i++) cbs[i].checked=cb.checked; updateSelection(); }
+function toggleOne() { updateSelection(); }
+function updateSelection() {
+  var cbs = document.querySelectorAll('#tableBody input[type="checkbox"]:checked');
+  selectedIds = []; selectedNames = [];
+  for (var i=0;i<cbs.length;i++) { var link = cbs[i].closest('tr').querySelector('.link'); if (link) selectedNames.push(link.textContent.trim()); }
+  document.getElementById('btnService').disabled = selectedNames.length === 0;
+}
+function handleStopUsing(id, status) {
+  if (currentStatus==='启用') { if (confirm('确认停用该岗位？')) alert('停用成功（示例）'); }
+  else { if (confirm('确认启用该岗位？')) alert('启用成功（示例）'); }
+}
+function revokePost(id) {
+  var arr = currentStatus === '启用' ? postData : stopPostData;
+  for (var i = 0; i < arr.length; i++) {
+    if (arr[i].id === id) { arr.splice(i, 1); break; }
+  }
+  renderTable();
+}
+// ===== 撤销申请 =====
+function cancelApply(){
+  if (!cancelMode) {
+    cancelMode = true;
+    var btn = document.getElementById('btnCancelApply');
+    btn.innerHTML = '&#9989; 确认撤销';
+    btn.style.color = '#fff'; btn.style.background = '#ff4d4f'; btn.style.borderColor = '#ff4d4f';
+    renderTable();
+  } else {
+    var cbs = document.querySelectorAll('.cb-cancel:checked');
+    if (cbs.length === 0) { exitCancelMode(); renderTable(); return; }
+    if (!confirm('确定要撤销选中的 ' + cbs.length + ' 条记录吗？')) return;
+    for (var i = 0; i < cbs.length; i++) {
+      var rid = parseInt(cbs[i].getAttribute('data-id'));
+      revokePost(rid);
+    }
+    exitCancelMode();
+    alert('已成功撤销 ' + cbs.length + ' 条记录');
+    renderTable();
+  }
+}
+function exitCancelMode(){
+  cancelMode = false;
+  var btn = document.getElementById('btnCancelApply');
+  btn.innerHTML = '&#10060; 撤销';
+  btn.style.color = '#ff4d4f'; btn.style.background = ''; btn.style.borderColor = '#ff4d4f';
+}
+function toggleCancelAll(){
+  var all = document.getElementById('cbAll');
+  var cbs = document.querySelectorAll('.cb-cancel');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = all.checked;
+}
+function doSearch() { renderTable(); }
+function doReset() { document.getElementById('selDuty').value=''; document.getElementById('selOrg').value=''; document.getElementById('selStatus').value='启用'; onStatusChange(); }
+
+// ===== 导出字段选择弹窗 =====
+var exportFieldDefs = [
+  { key: 'duty', label: '职务' },
+  { key: 'organization', label: '所属组织' },
+  { key: 'workType', label: '工种' },
+  { key: 'name', label: '岗位名称' },
+  { key: 'postCode', label: '岗位编号' },
+  { key: 'headcount', label: '编制人数' },
+  { key: 'workAddress', label: '工作地点' },
+  { key: 'allowOverstaff', label: '允许超编' },
+  { key: 'isKey', label: '关键岗位' },
+  { key: 'status', label: '状态' },
+  { key: 'postDuty', label: '岗位职责' },
+  { key: 'qualification', label: '任职资格' },
+  { key: 'requirement', label: '任职要求' }
+];
+
+function getLevelNameById(levelId) {
+  for (var i = 0; i < levelList.length; i++) { if (levelList[i].id === levelId) return levelList[i].name; }
+  return '';
+}
+function getRankNameById(rankId) {
+  for (var i = 0; i < rankList.length; i++) { if (rankList[i].id === rankId) return rankList[i].name; }
+  return '';
+}
+
+function openExportDialog() {
+  document.getElementById('formDialogTitle').textContent = '选择导出字段';
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;">';
+  for (var i = 0; i < exportFieldDefs.length; i++) {
+    var f = exportFieldDefs[i];
+    html += '<label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;padding:4px 8px;border:1px solid #e8e8e8;border-radius:4px;">';
+    html += '<input type="checkbox" class="export-cb" value="' + f.key + '" checked> ' + f.label;
+    html += '</label>';
+  }
+  html += '</div>';
+  html += '<div style="margin-top:12px;display:flex;gap:8px;">';
+  html += '<button class="btn" onclick="toggleExportAll(true)" style="font-size:12px;">全选</button>';
+  html += '<button class="btn" onclick="toggleExportAll(false)" style="font-size:12px;">取消全选</button>';
+  html += '</div>';
+  document.getElementById('formBody').innerHTML = html;
+  document.getElementById('formFooter').innerHTML = '<button class="btn" onclick="closeForm()">取消</button><button class="btn btn-primary" onclick="confirmExport()">确定导出</button>';
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function toggleExportAll(checked) {
+  var cbs = document.querySelectorAll('.export-cb');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = checked;
+}
+
+function confirmExport() {
+  var cbs = document.querySelectorAll('.export-cb:checked');
+  if (cbs.length === 0) { alert('请至少选择一个导出字段'); return; }
+  var selectedKeys = [];
+  for (var i = 0; i < cbs.length; i++) selectedKeys.push(cbs[i].value);
+  closeForm();
+  doExportWithFields(selectedKeys);
+}
+
+function doExportWithFields(selectedKeys) {
+  var fields = [
+    { key: 'duty', label: '职务' },
+    { key: 'organization', label: '所属组织' },
+    { key: 'workType', label: '工种' },
+    { key: 'name', label: '岗位名称' },
+    { key: 'postCode', label: '岗位编号' },
+    { key: 'headcount', label: '编制人数' },
+    { key: 'workAddress', label: '工作地点' },
+    { key: 'allowOverstaff', label: '允许超编' },
+    { key: 'isKey', label: '关键岗位' },
+    { key: 'status', label: '状态' },
+    { key: 'postDuty', label: '岗位职责' },
+    { key: 'qualification', label: '任职资格' },
+    { key: 'requirement', label: '任职要求' }
+  ];
+  var data = currentStatus === '启用' ? postData : stopPostData;
+  var headers = [];
+  for (var i = 0; i < fields.length; i++) {
+    if (selectedKeys.indexOf(fields[i].key) !== -1) headers.push(fields[i].label);
+  }
+  var rows = [];
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    var row = [];
+    for (var j = 0; j < selectedKeys.length; j++) {
+      var k = selectedKeys[j];
+      var val = '';
+      if (k === 'status') { val = r[k] === '0' ? '启用' : '停用'; }
+      else if (k === 'allowOverstaff') { val = r[k] === '1' ? '是' : '否'; }
+      else if (k === 'isKey') { val = r[k] === '1' ? '是' : '否'; }
+      else { val = r[k] != null ? String(r[k]) : ''; }
+      row.push(val);
+    }
+    rows.push(row);
+  }
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < rows.length; i++) {
+    csv += rows[i].map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '岗位_导出.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function findData(id) { var all = currentStatus==='启用'?postData:stopPostData; for (var i=0;i<all.length;i++) if (all[i].id===id) return all[i]; return null; }
+
+// ===== 职层-职级级联 =====
+function fillLevelOptions(selectId) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return;
+  var val = sel.value;
+  sel.innerHTML = '<option value="">请选择职层</option>';
+  for (var i = 0; i < levelList.length; i++) {
+    sel.innerHTML += '<option value="' + levelList[i].id + '">' + levelList[i].name + '</option>';
+  }
+  if (val) sel.value = val;
+}
+function fillRankByLevel(levelId, selectId, selectedRankId) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return;
+  sel.innerHTML = '<option value="">请选择职级</option>';
+  if (levelId) {
+    var ranks = getRanksByLevel(levelId);
+    for (var i = 0; i < ranks.length; i++) {
+      sel.innerHTML += '<option value="' + ranks[i].id + '">' + ranks[i].name + '</option>';
+    }
+  }
+  if (selectedRankId) sel.value = selectedRankId;
+}
+function onLevelChange() {
+  var levelId = document.getElementById('formLevel').value;
+  fillRankByLevel(levelId, 'formRank', null);
+  renderRankDisplay(levelId, null);
+}
+function renderRankDisplay(levelId, selectedRankId) {
+  var area = document.getElementById('rankDisplayArea');
+  if (!area || !levelId) { if(area) area.innerHTML = ''; return; }
+  var ranks = getRanksByLevel(levelId);
+  if (ranks.length === 0) { area.innerHTML = ''; return; }
+  var html = '<div style="padding:0 0 0 14px;"><div style="font-size:13px;color:#666;margin-bottom:6px;">' + (levelMap[levelId]||'') + ' 下的职级：</div><div style="display:flex;flex-wrap:wrap;gap:6px;">';
+  for (var i = 0; i < ranks.length; i++) {
+    var isSelected = (ranks[i].id == selectedRankId);
+    html += '<span style="display:inline-block;padding:3px 10px;border-radius:3px;font-size:12px;border:1px solid ' + (isSelected ? '#1890ff;background:#e6f7ff;color:#1890ff;font-weight:500;' : '#d9d9d9;background:#fafafa;color:#666;') + '">' + ranks[i].name + (isSelected ? ' ✔' : '') + '</span>';
+  }
+  html += '</div></div>';
+  area.innerHTML = html;
+}
+
+// ===== 表单弹窗（扩展：加载/保存职务体系+任职资格+任职要求） =====
+var originalFormBodyHtml = document.getElementById('formBody').innerHTML;
+function openForm(type, id) {
+  formType = type;
+  var overlay = document.getElementById('formOverlay');
+  var title = document.getElementById('formDialogTitle');
+  var footer = document.getElementById('formFooter');
+  // 恢复表单内容
+  document.getElementById('formBody').innerHTML = originalFormBodyHtml;
+  // 填充工种选项
+  var wtSel = document.getElementById('formWorkType');
+  if (wtSel) {
+    for (var w = 0; w < workTypeOptions.length; w++) {
+      var opt = document.createElement('option');
+      opt.value = workTypeOptions[w]; opt.textContent = workTypeOptions[w];
+      wtSel.appendChild(opt);
+    }
+  }
+  footer.innerHTML = '<button class="btn btn-primary" onclick="submitForm()">确 定</button><button class="btn" onclick="closeForm()">取 消</button>';
+  if (type === 'create') {
+    title.textContent = '新增岗位'; footer.classList.remove('hidden');
+    document.getElementById('formDuty').value = '';
+    document.getElementById('formOrg').value = '';
+    document.getElementById('formWorkType').value = '';
+    if (selectedOrgNodeId) {
+      var selOrgNode = findOrgNode(orgTreeData, selectedOrgNodeId);
+      if (selOrgNode) {
+        var orgSel = document.getElementById('formOrg');
+        var optExists = false;
+        for (var oi = 0; oi < orgSel.options.length; oi++) {
+          if (orgSel.options[oi].value === selOrgNode.name) { optExists = true; break; }
+        }
+        if (!optExists) {
+          var newOpt = document.createElement('option');
+          newOpt.value = selOrgNode.name; newOpt.textContent = selOrgNode.name;
+          orgSel.appendChild(newOpt);
+        }
+        orgSel.value = selOrgNode.name;
+      }
+    }
+    document.getElementById('formName').value = '';
+    document.getElementById('formPostCode').value = '';
+    document.getElementById('formHeadcount').value = '';
+    document.getElementById('formWorkAddress').value = '';
+    document.getElementById('formAllowOverstaff').value = '0';
+    document.getElementById('formIsKey').value = '0';
+    document.getElementById('formStatus').value = '0';
+    document.getElementById('formPostDuty').value = '';
+    document.getElementById('formQualification').value = '';
+    document.getElementById('formRequirement').value = '';
+    setFormDisabled(false);
+  } else if (type === 'update' || type === 'look') {
+    title.textContent = type === 'update' ? '编辑岗位' : '查看岗位';
+    if (type === 'update') footer.classList.remove('hidden'); else footer.classList.add('hidden');
+    var row = findData(id);
+    if (row) {
+      document.getElementById('formDuty').value = row.duty || '';
+      document.getElementById('formOrg').value = row.organization || '';
+      document.getElementById('formWorkType').value = row.workType || '';
+      document.getElementById('formName').value = row.name;
+      document.getElementById('formPostCode').value = row.postCode || '';
+      document.getElementById('formHeadcount').value = row.headcount || '';
+      document.getElementById('formWorkAddress').value = row.workAddress || '';
+      document.getElementById('formAllowOverstaff').value = row.allowOverstaff || '0';
+      document.getElementById('formIsKey').value = row.isKey || '0';
+      document.getElementById('formStatus').value = row.status;
+      document.getElementById('formPostDuty').value = row.postDuty || '';
+      document.getElementById('formQualification').value = row.qualification || '';
+      document.getElementById('formRequirement').value = row.requirement || '';
+    }
+    setFormDisabled(type === 'look');
+  }
+  overlay.classList.add('show');
+}
+function setFormDisabled(d) {
+  var ids = ['formDuty','formOrg','formWorkType','formName','formPostCode','formHeadcount','formWorkAddress','formAllowOverstaff','formIsKey','formStatus','formPostDuty','formQualification','formRequirement'];
+  for (var i=0;i<ids.length;i++) { var el = document.getElementById(ids[i]); if(el) el.disabled = d; }
+}
+function closeForm() { document.getElementById('formOverlay').classList.remove('show'); }
+
+// ===== 岗位说明书弹窗 =====
+function openSpec(id) {
+  var row = findData(id);
+  if (!row) { alert('未找到岗位数据'); return; }
+  document.getElementById('specDialogTitle').innerHTML = '&#128196; 岗位说明书 - ' + row.name + ' - ' + (row.organization||'');
+  var html = '';
+  html += '<div class="page-title">岗位说明书</div>';
+  html += '<div class="fg"><label class="wide">岗位职责</label><div class="fc"><textarea readonly style="background:#f5f5f5;">' + (row.postDuty||'') + '</textarea></div></div>';
+  html += '<div class="fg"><label class="wide">任职资格</label><div class="fc"><textarea readonly style="background:#f5f5f5;">' + (row.qualification||'') + '</textarea></div></div>';
+  html += '<div class="fg"><label class="wide">任职要求</label><div class="fc"><textarea readonly style="background:#f5f5f5;">' + (row.requirement||'') + '</textarea></div></div>';
+  document.getElementById('specBody').innerHTML = html;
+  document.getElementById('specOverlay').classList.add('show');
+}
+function closeSpec() { document.getElementById('specOverlay').classList.remove('show'); }
+function submitForm() {
+  if (!document.getElementById('formName').value.trim()) { alert('岗位名称不能为空'); return; }
+  closeForm();
+  alert((formType==='create'?'新增':'编辑')+'成功（示例）');
+}
+
+// ===== 停用/启用弹窗 =====
+function openService() {
+  if (selectedNames.length===0) { alert('请先选择数据'); return; }
+  var overlay = document.getElementById('serviceOverlay');
+  var title = document.getElementById('serviceDialogTitle');
+  var label = document.getElementById('serviceDateLabel');
+  if (currentStatus==='启用') { title.textContent='停用'; label.textContent='停用日期'; }
+  else { title.textContent='启用'; label.textContent='启用日期'; }
+  document.getElementById('serviceSelectedText').textContent = selectedNames.join('、');
+  document.getElementById('serviceEffectTime').value = '';
+  overlay.classList.add('show');
+}
+function closeService() { document.getElementById('serviceOverlay').classList.remove('show'); }
+function submitService() {
+  var d = document.getElementById('serviceEffectTime').value;
+  if (!d) { alert((currentStatus==='启用'?'停用':'启用')+'日期不能为空'); return; }
+  closeService(); alert((currentStatus==='启用'?'停用':'启用')+'成功（示例）');
+}
+
+// ===== 历史记录 =====
+function getAllPostData() { return postData.concat(stopPostData); }
+function getPostHistoryCount(postName) { var c=0; for(var i=0;i<historyData.length;i++) if(historyData[i].postName===postName) c++; return c; }
+function renderHistoryTable() {
+  var dutyFilter = document.getElementById('selHistDuty').value;
+  var allData = getAllPostData(); var filtered = [];
+  for (var i = 0; i < allData.length; i++) {
+    var r = allData[i];
+    if (dutyFilter && r.duty !== dutyFilter) continue;
+    filtered.push(r);
+  }
+  var thead = document.getElementById('historyTableHead'); var tbody = document.getElementById('historyTableBody');
+  thead.innerHTML = '<tr><th style="width:40px;">序号</th><th style="width:220px;">岗位名称</th><th>职务</th><th>所属组织</th><th style="width:100px;text-align:center;">操作</th></tr>';
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i]; var hCount = getPostHistoryCount(r.name);
+    html += '<tr><td style="text-align:center;">' + (i+1) + '</td>' +
+      '<td><span class="link" onclick="openForm(\'look\',' + r.id + ')">' + r.name + '</span></td>' +
+      '<td>' + (r.duty || '-') + '</td>' +
+      '<td>' + (r.organization || '-') + '</td>' +
+      '<td style="text-align:center;"><button class="btn-link" onclick="viewPostHistory(\'' + r.name.replace(/'/g,"\\'") + '\')">变更记录 (' + hCount + ')</button></td></tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('historyPager').innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+function viewPostHistory(postName) {
+  document.getElementById('historyListView').classList.add('hidden');
+  document.getElementById('historyDetailView').classList.remove('hidden');
+  document.getElementById('historyPostTitle').textContent = postName + ' - 变更记录';
+  var filtered = []; for (var i=0;i<historyData.length;i++) if(historyData[i].postName===postName) filtered.push(historyData[i]);
+  var container = document.getElementById('historyDetailList'); var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var h = filtered[i];
+    var tagClass = h.opType==='新增'?'tag-success':h.opType==='编辑'?'tag-info':h.opType==='停用'?'tag-danger':'tag-success';
+    html += '<div class="history-item"><div class="history-dot"></div><div class="history-line"></div><div class="history-content">' +
+      '<div class="history-title"><span class="tag '+tagClass+'">'+h.opType+'</span></div>' +
+      '<div class="history-meta">'+h.operator+' &nbsp;|&nbsp; '+h.opTime+'</div>' +
+      '<div class="history-detail">'+h.detail+'</div></div></div>';
+  }
+  if (filtered.length === 0) html = '<div style="text-align:center;color:#999;padding:40px 0;">该岗位暂无变更记录</div>';
+  container.innerHTML = html;
+  document.getElementById('historyDetailPager').innerHTML = '<span>共 <b>' + filtered.length + '</b> 条记录</span>';
+}
+function backToHistoryList() { document.getElementById('historyDetailView').classList.add('hidden'); document.getElementById('historyListView').classList.remove('hidden'); }
+function doResetHistory() { document.getElementById('selHistDuty').value=''; renderHistoryTable(); }
+
+// ===== 【新增】岗位职务图谱 =====
+function openAtlas() { document.getElementById('atlasOverlay').classList.add('show'); renderAtlas(); }
+function closeAtlas() { document.getElementById('atlasOverlay').classList.remove('show'); }
+
+function renderAtlas() {
+  var dutyFilter = document.getElementById('atlasDutyFilter').value;
+  var allData = postData.concat(stopPostData);
+  var data = dutyFilter ? allData.filter(function(r){ return r.duty === dutyFilter; }) : allData.slice();
+  var container = document.getElementById('atlasContainer');
+
+  // 统计
+  var orgSet = {}, dutySet = {}, totalHeadcount = 0;
+  for (var i = 0; i < data.length; i++) {
+    if (data[i].organization) orgSet[data[i].organization] = true;
+    if (data[i].duty) dutySet[data[i].duty] = true;
+    totalHeadcount += (data[i].headcount || 0);
+  }
+  var orgCount = Object.keys(orgSet).length;
+  var dutyCount = Object.keys(dutySet).length;
+
+  var html = '<div class="atlas-wrap">';
+  // 统计卡片
+  html += '<div class="atlas-summary">';
+  html += '<div class="atlas-stat"><div class="as-num">' + data.length + '</div><div class="as-label">岗位数</div></div>';
+  html += '<div class="atlas-stat"><div class="as-num" style="color:#722ed1;">' + dutyCount + '</div><div class="as-label">涉及职务</div></div>';
+  html += '<div class="atlas-stat"><div class="as-num" style="color:#13c2c2;">' + totalHeadcount + '</div><div class="as-label">编制总人数</div></div>';
+  html += '<div class="atlas-stat"><div class="as-num" style="color:#52c41a;">' + orgCount + '</div><div class="as-label">覆盖组织</div></div>';
+  html += '</div>';
+
+  if (data.length === 0) {
+    html += '<div class="atlas-empty">无匹配的岗位数据</div>';
+    html += '</div>';
+    container.innerHTML = html;
+    return;
+  }
+
+  // 按组织分组
+  var orgGroups = {};
+  var orgOrder = [];
+  for (var i = 0; i < data.length; i++) {
+    var on = data[i].organization || '未分配组织';
+    if (!orgGroups[on]) { orgGroups[on] = []; orgOrder.push(on); }
+    orgGroups[on].push(data[i]);
+  }
+
+  // 组织颜色
+  var orgColors = ['#1890ff','#722ed1','#13c2c2','#52c41a','#fa8c16','#eb2f96','#2f54eb','#faad14','#a0d911','#f5222d'];
+
+  // 职务颜色映射
+  var dutyColors = {'工段长':'#1890ff','副工段长':'#2f54eb','班组长':'#722ed1','高级技工':'#13c2c2','中级技工':'#52c41a','初级技工':'#faad14'};
+
+  html += '<div class="atlas-tree">';
+  for (var d = 0; d < orgOrder.length; d++) {
+    var orgName = orgOrder[d];
+    var posts = orgGroups[orgName];
+    var oColor = orgColors[d % orgColors.length];
+    var orgHeadcount = 0;
+    for (var p = 0; p < posts.length; p++) orgHeadcount += (posts[p].headcount || 0);
+    html += '<div class="atlas-dept">';
+    html += '<div class="atlas-dept-head" onclick="toggleAtlasDept(this)" style="background:linear-gradient(135deg,' + oColor + ',' + adjustColor(oColor, -30) + ');">';
+    html += '<span class="adh-arrow">&#9660;</span>';
+    html += '&#127970; ' + orgName + ' <span style="font-size:12px;font-weight:400;opacity:.8;">(' + posts.length + '个岗位，编制' + orgHeadcount + '人)</span>';
+    html += '</div>';
+    html += '<div class="atlas-dept-body">';
+
+    // 按职务分组
+    var dutyGroups = {};
+    var dutyOrder = [];
+    for (var p = 0; p < posts.length; p++) {
+      var dn = posts[p].duty || '未设职务';
+      if (!dutyGroups[dn]) { dutyGroups[dn] = []; dutyOrder.push(dn); }
+      dutyGroups[dn].push(posts[p]);
+    }
+
+    for (var l = 0; l < dutyOrder.length; l++) {
+      var dutyName = dutyOrder[l];
+      var dutyPosts = dutyGroups[dutyName];
+      var dColor = dutyColors[dutyName] || '#999';
+      html += '<div class="atlas-level-group">';
+      html += '<div class="atlas-level-head" style="color:' + dColor + ';background:' + dColor + '15;border-color:' + dColor + '40;">&#127991; ' + dutyName + ' <span style="font-size:11px;font-weight:400;opacity:.7;">(' + dutyPosts.length + '个岗位)</span></div>';
+      html += '<div class="atlas-post-list" style="border-left-color:' + dColor + '40;">';
+
+      for (var p = 0; p < dutyPosts.length; p++) {
+        var post = dutyPosts[p];
+        var statusText = post.status === '0' ? '启用' : '停用';
+        var statusColor = post.status === '0' ? '#52c41a' : '#f56c6c';
+        var keyText = post.isKey === '1' ? '<span style="color:#ff4d4f;margin-left:6px;font-size:11px;">★关键</span>' : '';
+        html += '<div class="atlas-post">';
+        html += '<div class="atlas-post-head" style="background:linear-gradient(135deg,' + dColor + ',' + adjustColor(dColor, -20) + ');">';
+        html += '&#128188; ' + post.name;
+        html += '<span class="aph-info">&#128101; 编制' + (post.headcount || 0) + '人</span>';
+        html += '</div>';
+        html += '<div style="margin:4px 0 8px 24px;font-size:12px;color:#666;">';
+        html += '<span style="color:' + statusColor + ';font-weight:500;">● ' + statusText + '</span>';
+        html += keyText;
+        html += '<span style="margin-left:8px;">📍 ' + (post.workAddress || '-') + '</span>';
+        html += '<span style="margin-left:8px;">' + (post.allowOverstaff === '1' ? '✅允许超编' : '❌不允许超编') + '</span>';
+        html += '</div>';
+        html += '</div>';
+      }
+
+      html += '</div></div>';
+    }
+
+    html += '</div></div>';
+  }
+  html += '</div>';
+
+  // 图例
+  html += '<div class="atlas-legend">';
+  html += '<div class="atlas-legend-item"><div class="atlas-legend-dot" style="background:#1890ff;"></div>组织</div>';
+  html += '<div class="atlas-legend-item"><div class="atlas-legend-dot" style="background:#722ed1;"></div>职务</div>';
+  html += '<div class="atlas-legend-item"><div class="atlas-legend-dot" style="background:#13c2c2;"></div>岗位</div>';
+  html += '</div>';
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function adjustColor(hex, amt) {
+  hex = hex.replace('#','');
+  var r = Math.max(0, Math.min(255, parseInt(hex.substring(0,2),16) + amt));
+  var g = Math.max(0, Math.min(255, parseInt(hex.substring(2,4),16) + amt));
+  var b = Math.max(0, Math.min(255, parseInt(hex.substring(4,6),16) + amt));
+  return '#' + ((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+function toggleAtlasDept(el) {
+  var body = el.nextElementSibling;
+  var arrow = el.querySelector('.adh-arrow');
+  if (body.style.maxHeight === '0px') {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    arrow.classList.remove('collapsed');
+    setTimeout(function(){ body.style.maxHeight = 'none'; }, 300);
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px';
+    requestAnimationFrame(function(){ body.style.maxHeight = '0px'; });
+    arrow.classList.add('collapsed');
+  }
+}
+
+function toggleAtlasPost(el) {
+  var sub = el.nextElementSibling;
+  var arrow = el.querySelector('.adh-arrow');
+  if (sub.style.display === 'none') {
+    sub.style.display = 'flex';
+    arrow.classList.remove('collapsed');
+  } else {
+    sub.style.display = 'none';
+    arrow.classList.add('collapsed');
+  }
+}
+
+// ===== 【新增】批量导入 =====
+function openBatchImport() { document.getElementById('batchOverlay').classList.add('show'); document.getElementById('uploadResult').innerHTML = ''; }
+function closeBatchImport() { document.getElementById('batchOverlay').classList.remove('show'); }
+function downloadTemplate() { alert('模板下载中（示例）...\n模板包含列：职务、组织、岗位名称、岗位编号、编制人数、工作地点、是否允许超编、关键岗位、状态、岗位职责、任职资格、任职要求'); }
+function handleFileSelect(input) {
+  if (input.files && input.files[0]) {
+    var fname = input.files[0].name;
+    document.getElementById('uploadResult').innerHTML = '<div style="color:#52c41a;font-weight:500;">&#9989; 已选择文件: ' + fname + ' <span style="color:#999;">(解析预览: 10条数据，0条格式错误)</span></div>';
+  }
+}
+function submitBatchImport() { alert('导入成功（示例），共导入 10 条岗位数据'); closeBatchImport(); }
+
+// ===== 【新增】历史数据清洗 =====
+function openDataClean() { document.getElementById('cleanOverlay').classList.add('show'); document.getElementById('dirtyBody').innerHTML = ''; document.getElementById('scanResult').textContent = '点击"扫描脏数据"开始检测'; document.getElementById('cleanSummary').innerHTML = ''; }
+function closeDataClean() { document.getElementById('cleanOverlay').classList.remove('show'); }
+function scanDirtyData() {
+  var tbody = document.getElementById('dirtyBody'); var html = '';
+  for (var i = 0; i < dirtyDataList.length; i++) {
+    var d = dirtyDataList[i];
+    var typeClass = d.issueType==='字段缺失'?'tag-warning':d.issueType==='数据异常'?'tag-danger':'tag-info';
+    html += '<tr>' +
+      '<td style="text-align:center;">' + (i+1) + '</td>' +
+      '<td>' + d.postName + '</td>' +
+      '<td><span class="tag '+typeClass+'">' + d.issueType + '</span></td>' +
+      '<td style="color:#ff4d4f;">' + d.issueDesc + '</td>' +
+      '<td class="fixcell">' + d.fixSuggestion + '</td>' +
+      '<td style="text-align:center;"><button class="btn-link" onclick="fixSingle('+i+',this)">&#9989; 修正</button></td></tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('scanResult').innerHTML = '<span style="color:#ff4d4f;font-weight:600;">扫描完成，发现 ' + dirtyDataList.length + ' 条问题数据</span>';
+  document.getElementById('cleanSummary').innerHTML = '共扫描 <b>' + getAllPostData().length + '</b> 条岗位数据，发现 <b style="color:#ff4d4f;">' + dirtyDataList.length + '</b> 条脏数据';
+}
+function fixSingle(idx, btn) {
+  dirtyDataList[idx].fixed = true;
+  btn.outerHTML = '<span style="color:#52c41a;">&#9989; 已修正</span>';
+}
+function batchFixData() {
+  var unfixed = 0;
+  for (var i = 0; i < dirtyDataList.length; i++) { if (!dirtyDataList[i].fixed) unfixed++; }
+  if (unfixed === 0) { alert('所有问题已修正完毕'); return; }
+  for (var i = 0; i < dirtyDataList.length; i++) dirtyDataList[i].fixed = true;
+  alert('批量修正完成，共修正 ' + unfixed + ' 条数据（示例）');
+  scanDirtyData();
+}
+
+// ===== 初始渲染 =====
+fillLevelOptions('formLevel');
+(function(){ var sel = document.getElementById('atlasDutyFilter'); var duties = ['工段长','副工段长','班组长','高级技工','中级技工','初级技工']; sel.innerHTML = '<option value="">全部</option>'; for(var i=0;i<duties.length;i++) sel.innerHTML += '<option value="'+duties[i]+'">'+duties[i]+'</option>'; })();
+renderOrgTree();
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var colKey = th.getAttribute('data-th');
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,\'' + colKey + '\',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][colKey]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        if (rows[r].classList.contains('sub-row')) continue;
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          var ck = cells[c].getAttribute('data-col');
+          if (ck && _hiddenCols[tableId][ck]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colKey, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].classList.contains('sub-row')) continue;
+    var cells = rows[i].querySelectorAll('td');
+    for (var c = 0; c < cells.length; c++) {
+      if (cells[c].getAttribute('data-col') === colKey) {
+        var txt = cells[c].textContent.trim();
+        if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+        break;
+      }
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colKey;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',\'' + colKey + '\',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',\'' + colKey + '\',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colKey, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colKey, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.zIndex = '10';
+  var lastTh = table.querySelector('thead tr th:last-child');
+  if (lastTh) {
+    btn.style.left = (lastTh.offsetLeft + lastTh.offsetWidth + 4) + 'px';
+  } else {
+    btn.style.right = '4px';
+  }
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  if (typeof tableColumns === 'undefined') return;
+  var cols = [];
+  for (var i = 0; i < tableColumns.length; i++) {
+    if (tableColumns[i].key !== 'checkbox' && tableColumns[i].key !== 'expand')
+      cols.push({key: tableColumns[i].key, name: tableColumns[i].label});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].key] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].key + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = cbs[i].getAttribute('data-col');
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body></html>

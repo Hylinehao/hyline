@@ -1,0 +1,678 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>岗位编制管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+      padding: 10px 16px 4px; font-size: 12px; color: #999; font-weight: 600; letter-spacing: 1px;
+    }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] {
+      border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 240px; }
+    input[type="text"] { width: 240px; }
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer;
+      border: 1px solid #d9d9d9; background: #fff; transition: all .2s;
+      display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 750px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 60px; font-family: inherit; }
+    .fg textarea:focus { border-color: #1890ff; }
+    .section-title { font-size: 16px; color: #000; font-weight: 600; margin: 18px 0 10px; }
+    .section-title:first-child { margin-top: 0; }
+    .sub-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .sub-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .sub-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    .sub-tbl input, .sub-tbl textarea, .sub-tbl select { border: 1px solid #d9d9d9; border-radius: 3px; padding: 4px 8px; font-size: 13px; width: 100%; outline: none; font-family: inherit; }
+    .sub-tbl textarea { min-height: 36px; resize: vertical; }
+    .sub-tbl .del-btn { color: #ff4d4f; cursor: pointer; border: none; background: none; font-size: 16px; }
+    .sub-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+    .sub-row .label-part { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>编制管理</b><i>/</i><b>岗位编制管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>岗位序列</label><br>
+            <select id="selSeries" onchange="doSearch()">
+              <option value="">请选择岗位序列</option>
+              <option value="1">管理序列</option><option value="2">技术序列</option>
+              <option value="3">技能序列</option><option value="4">职能序列</option>
+              <option value="5">操作序列</option>
+            </select>
+          </div>
+          <div><label>职级</label><br>
+            <select id="selRank" onchange="doSearch()">
+              <option value="">请选择职级</option>
+              <option value="1">高层管理职级-30档</option><option value="2">高层管理职级-29档</option>
+              <option value="3">中层管理职级-24档</option><option value="4">中层管理职级-22档</option>
+              <option value="5">基层管理职级-17档</option><option value="6">高级技术职级-30档</option>
+              <option value="7">中级技术职级-21档</option><option value="8">初级技术职级-13档</option>
+              <option value="9">高级技能职级-28档</option><option value="10">中级技能职级-18档</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openForm('create')">&#10133; 新增</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" id="dataTable"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+      </div>
+      <div class="pager" id="pagerArea"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 新增/编辑/查看弹窗 ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header">
+      <h3 id="formDialogTitle">新增岗位编制</h3>
+      <button class="dialog-close" onclick="closeForm()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <h3 class="section-title">基本信息</h3>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>岗位序列</label><div class="fc">
+          <select id="formPostSeries"><option value="">请选择岗位序列</option>
+            <option value="1">管理序列</option><option value="2">技术序列</option><option value="3">技能序列</option>
+            <option value="4">职能序列</option><option value="5">操作序列</option>
+          </select>
+        </div></div>
+        <div class="fg" style="flex:1;"><label><span class="req">*</span>职层</label><div class="fc">
+          <select id="formJobLevel"><option value="">请选择职层</option>
+            <option value="1">高层管理职层</option><option value="2">中层管理职层</option><option value="3">基层管理职层</option>
+            <option value="4">高级技术职层</option><option value="5">中级技术职层</option><option value="6">初级技术职层</option>
+            <option value="7">高级技能职层</option><option value="8">中级技能职层</option><option value="9">初级技能职层</option>
+            <option value="10">高级职能职层</option><option value="11">中级职能职层</option><option value="12">初级职能职层</option>
+            <option value="13">高级操作职层</option><option value="14">中级操作职层</option><option value="15">初级操作职层</option>
+          </select>
+        </div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>关联岗位</label><div class="fc">
+          <select id="formPostId"><option value="">请选择关联岗位</option>
+            <option value="1">总经理</option><option value="2">副总经理</option><option value="3">人力资源主管</option>
+            <option value="4">招聘专员</option><option value="5">财务主管</option><option value="6">会计</option>
+            <option value="7">高级船舶设计师</option><option value="8">船舶修理工</option><option value="9">涂装工</option>
+            <option value="10">质量检验员</option><option value="11">安全员</option><option value="12">船体装配工</option>
+          </select>
+        </div></div>
+        <div class="fg" style="flex:1;"></div>
+      </div>
+
+      <h3 class="section-title">岗位定位</h3>
+      <div class="fg"><label>知识技能</label><div class="fc"><textarea id="formSkill" maxlength="500" placeholder="请输入知识技能要求"></textarea></div></div>
+      <div class="fg"><label>解决问题</label><div class="fc"><textarea id="formCapacity" maxlength="500" placeholder="请输入解决问题能力要求"></textarea></div></div>
+      <div class="fg"><label>责任性</label><div class="fc"><textarea id="formAccountability" maxlength="500" placeholder="请输入责任性要求"></textarea></div></div>
+
+      <h3 class="section-title">基本条件</h3>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>学历</label><div class="fc"><input type="text" id="formEducation" maxlength="50" placeholder="请输入学历要求"></div></div>
+        <div class="fg" style="flex:1;"><label>专业</label><div class="fc"><input type="text" id="formSpecialty" maxlength="50" placeholder="请输入专业要求"></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>资格认证必备</label><div class="fc"><input type="text" id="formReqCert" maxlength="100" placeholder="请输入必备资格认证"></div></div>
+        <div class="fg" style="flex:1;"><label>资格认证优先</label><div class="fc"><input type="text" id="formPriCert" maxlength="100" placeholder="请输入优先资格认证"></div></div>
+      </div>
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;"><label>工作经验内部</label><div class="fc"><input type="text" id="formExpInternal" maxlength="100" placeholder="请输入工作经验内部要求"></div></div>
+        <div class="fg" style="flex:1;"><label>工作经验外部</label><div class="fc"><input type="text" id="formExpExternal" maxlength="100" placeholder="请输入工作经验外部要求"></div></div>
+      </div>
+
+      <div class="sub-row">
+        <div class="label-part">关键项目经验</div>
+        <button class="btn-link" id="btnAddProject" onclick="addProject()">添加项目</button>
+      </div>
+      <table class="sub-tbl" id="projectTable">
+        <thead><tr><th style="width:50px;">序号</th><th>项目类型</th><th>项目描述</th><th style="width:50px;">操作</th></tr></thead>
+        <tbody id="projectBody"></tbody>
+      </table>
+
+      <div class="sub-row" style="margin-top:16px;">
+        <div class="label-part" style="width:120px;min-width:120px;">专业/领导力素质</div>
+        <button class="btn-link" id="btnAddQuality" onclick="addQuality()">添加能力</button>
+      </div>
+      <table class="sub-tbl" id="qualityTable">
+        <thead><tr><th style="width:50px;">序号</th><th>能力素质</th><th>描述</th><th style="width:50px;">操作</th></tr></thead>
+        <tbody id="qualityBody"></tbody>
+      </table>
+    </div>
+    <div class="dialog-footer" id="formFooter">
+      <button class="btn btn-primary" onclick="submitForm()">确 定</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 字典映射 =====
+var seriesMap = {1:'管理序列',2:'技术序列',3:'技能序列',4:'职能序列',5:'操作序列'};
+var levelMap = {1:'高层管理职层',2:'中层管理职层',3:'基层管理职层',4:'高级技术职层',5:'中级技术职层',6:'初级技术职层',7:'高级技能职层',8:'中级技能职层',9:'初级技能职层',10:'高级职能职层',11:'中级职能职层',12:'初级职能职层',13:'高级操作职层',14:'中级操作职层',15:'初级操作职层'};
+var postMap = {1:'总经理',2:'副总经理',3:'人力资源主管',4:'招聘专员',5:'财务主管',6:'会计',7:'高级船舶设计师',8:'船舶修理工',9:'涂装工',10:'质量检验员',11:'安全员',12:'船体装配工'};
+var rankMap = {1:'高层管理职级-30档',2:'高层管理职级-29档',3:'中层管理职级-24档',4:'中层管理职级-22档',5:'基层管理职级-17档',6:'高级技术职级-30档',7:'中级技术职级-21档',8:'初级技术职级-13档',9:'高级技能职级-28档',10:'中级技能职级-18档'};
+var competenceList = [
+  {id:1, name:'战略思维', des:'具备全局视野和长远规划能力'},
+  {id:2, name:'团队领导力', des:'能有效激励和带领团队达成目标'},
+  {id:3, name:'沟通协调能力', des:'善于跨部门沟通协调，推动工作进展'},
+  {id:4, name:'专业技术能力', des:'精通本岗位所需专业技术知识'},
+  {id:5, name:'问题分析与解决', des:'能快速识别问题并提出有效解决方案'},
+  {id:6, name:'创新能力', des:'具有创新意识和改进优化的能力'},
+  {id:7, name:'执行力', des:'能高效执行计划并确保结果达成'},
+  {id:8, name:'客户导向', des:'以客户需求为导向提供优质服务'}
+];
+
+// ===== 样例数据 =====
+var mageData = [
+  { id:1, seriesId:1, seriesName:'管理序列', jobLevelId:1, jobLevelName:'高层管理职层', postId:1, postName:'总经理',
+    skill:'具备企业经营管理、战略规划等综合能力', capacity:'能独立处理公司重大经营决策问题', accountability:'对公司经营业绩负全面责任',
+    education:'硕士及以上', specialty:'工商管理、船舶工程等相关专业', reqCert:'高级经济师或高级工程师职称', priCert:'MBA或EMBA学位',
+    expInternal:'10年以上船舶行业工作经验', expExternal:'5年以上大型企业高管经验',
+    projects:[{projectType:'战略规划',projectContent:'主导公司五年发展战略制定与实施'},{projectType:'组织变革',projectContent:'推动公司组织架构优化和管理升级'}],
+    qualities:[{id:1,des:'具备全局视野和长远规划能力'},{id:2,des:'能有效激励和带领团队达成目标'}]
+  },
+  { id:2, seriesId:1, seriesName:'管理序列', jobLevelId:2, jobLevelName:'中层管理职层', postId:2, postName:'副总经理',
+    skill:'具备企业管理、运营管理等综合能力', capacity:'能处理公司经营管理中的复杂问题', accountability:'对分管领域经营业绩负主要责任',
+    education:'硕士及以上', specialty:'工商管理、船舶工程等相关专业', reqCert:'高级工程师职称', priCert:'MBA学位',
+    expInternal:'8年以上船舶行业工作经验', expExternal:'3年以上企业管理经验',
+    projects:[{projectType:'运营管理',projectContent:'负责公司日常运营管理和效率提升'}],
+    qualities:[{id:3,des:'善于跨部门沟通协调，推动工作进展'},{id:7,des:'能高效执行计划并确保结果达成'}]
+  },
+  { id:3, seriesId:2, seriesName:'技术序列', jobLevelId:4, jobLevelName:'高级技术职层', postId:7, postName:'高级船舶设计师',
+    skill:'精通船舶设计理论和技术标准', capacity:'能解决船舶设计中的重大技术难题', accountability:'对设计质量和进度负技术责任',
+    education:'硕士及以上', specialty:'船舶与海洋工程', reqCert:'注册船舶工程师', priCert:'高级职称',
+    expInternal:'8年以上船舶设计经验', expExternal:'3年以上大型船舶设计院工作经验',
+    projects:[{projectType:'船舶设计',projectContent:'主持30万吨VLCC船体结构设计'},{projectType:'技术创新',projectContent:'推动数字化设计平台建设'}],
+    qualities:[{id:4,des:'精通本岗位所需专业技术知识'},{id:5,des:'能快速识别问题并提出有效解决方案'}]
+  },
+  { id:4, seriesId:3, seriesName:'技能序列', jobLevelId:7, jobLevelName:'高级技能职层', postId:8, postName:'船舶修理工',
+    skill:'精通船舶轮机设备检修技术', capacity:'能处理轮机设备复杂故障', accountability:'对修理质量和安全负责',
+    education:'大专及以上', specialty:'轮机工程、机械工程', reqCert:'高级技师证书', priCert:'特种设备操作证',
+    expInternal:'5年以上船舶修理经验', expExternal:'3年以上轮机修理经验',
+    projects:[{projectType:'船舶修理',projectContent:'完成多艘大型船舶轮机检修任务'}],
+    qualities:[{id:4,des:'精通本岗位所需专业技术知识'},{id:7,des:'能高效执行计划并确保结果达成'}]
+  },
+  { id:5, seriesId:4, seriesName:'职能序列', jobLevelId:10, jobLevelName:'高级职能职层', postId:5, postName:'财务主管',
+    skill:'精通财务管理、预算编制和税务筹划', capacity:'能处理复杂财务问题和风险分析', accountability:'对公司财务数据准确性负责',
+    education:'本科及以上', specialty:'会计学、财务管理', reqCert:'注册会计师（CPA）', priCert:'高级会计师职称',
+    expInternal:'6年以上财务管理经验', expExternal:'3年以上会计师事务所经验',
+    projects:[{projectType:'财务优化',projectContent:'主导公司财务管理体系优化项目'}],
+    qualities:[{id:5,des:'能快速识别问题并提出有效解决方案'},{id:8,des:'以客户需求为导向提供优质服务'}]
+  },
+  { id:6, seriesId:4, seriesName:'职能序列', jobLevelId:11, jobLevelName:'中级职能职层', postId:10, postName:'质量检验员',
+    skill:'掌握质量检验标准和方法', capacity:'能独立处理质量异常问题', accountability:'对检验结果准确性负责',
+    education:'大专及以上', specialty:'质量管理、船舶工程', reqCert:'质量检验员资格证', priCert:'ISO内审员证书',
+    expInternal:'3年以上质量检验经验', expExternal:'2年以上制造业质量管理经验',
+    projects:[{projectType:'质量管理',projectContent:'建立和完善来料检验标准体系'}],
+    qualities:[{id:5,des:'能快速识别问题并提出有效解决方案'},{id:7,des:'能高效执行计划并确保结果达成'}]
+  },
+  { id:7, seriesId:5, seriesName:'操作序列', jobLevelId:13, jobLevelName:'高级操作职层', postId:9, postName:'涂装工',
+    skill:'精通船舶涂装工艺和操作规程', capacity:'能处理涂装作业中的技术问题', accountability:'对涂装质量和安全负责',
+    education:'中专及以上', specialty:'涂装技术、表面处理', reqCert:'高级涂装工证书', priCert:'特种作业操作证',
+    expInternal:'5年以上船舶涂装经验', expExternal:'3年以上工业涂装经验',
+    projects:[{projectType:'涂装工艺改进',projectContent:'推动环保型涂装工艺应用'}],
+    qualities:[{id:4,des:'精通本岗位所需专业技术知识'},{id:7,des:'能高效执行计划并确保结果达成'}]
+  },
+  { id:8, seriesId:1, seriesName:'管理序列', jobLevelId:3, jobLevelName:'基层管理职层', postId:3, postName:'人力资源主管',
+    skill:'掌握人力资源管理各模块知识', capacity:'能处理员工关系和绩效管理中的问题', accountability:'对人力资源部日常工作负责',
+    education:'本科及以上', specialty:'人力资源管理、行政管理', reqCert:'人力资源管理师', priCert:'心理咨询师',
+    expInternal:'4年以上人力资源管理经验', expExternal:'2年以上招聘或培训经验',
+    projects:[{projectType:'体系建设',projectContent:'搭建公司绩效考核体系'}],
+    qualities:[{id:3,des:'善于跨部门沟通协调，推动工作进展'},{id:6,des:'具有创新意识和改进优化的能力'}]
+  }
+];
+
+// ===== 子表数据 =====
+var projectList = [{projectType:'',projectContent:''}];
+var qualityList = [{id:'',des:''}];
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  var pager = document.getElementById('pagerArea');
+  var seriesFilter = document.getElementById('selSeries').value;
+  var rankFilter = document.getElementById('selRank').value;
+  var filtered = [];
+  for (var i = 0; i < mageData.length; i++) {
+    var r = mageData[i];
+    if (seriesFilter && String(r.seriesId) !== seriesFilter) continue;
+    if (rankFilter) {
+      // 职级筛选通过职层关联
+      var rankEntry = rankMap[rankFilter];
+      if (!rankEntry) continue;
+    }
+    filtered.push(r);
+  }
+  thead.innerHTML = '<tr><th>岗位序列</th><th>职层</th><th style="width:160px;text-align:left;">操作</th></tr>';
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    html += '<tr>' +
+      '<td>' + r.seriesName + '</td>' +
+      '<td>' + r.jobLevelName + '</td>' +
+      '<td style="white-space:nowrap;">' +
+        '<button class="btn-link" onclick="openForm(\'look\',' + r.id + ')">查看</button>' +
+        '<button class="btn-link" onclick="openForm(\'update\',' + r.id + ')">编辑</button>' +
+        '<button class="btn-link danger" onclick="handleDelete(' + r.id + ')">删除</button>' +
+      '</td></tr>';
+  }
+  tbody.innerHTML = html;
+  pager.innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span><select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span><span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+
+// ===== 关键项目经验子表 =====
+function renderProjectTable() {
+  var body = document.getElementById('projectBody');
+  var html = '';
+  for (var i = 0; i < projectList.length; i++) {
+    html += '<tr><td style="text-align:center;">' + (i+1) + '</td>' +
+      '<td><input type="text" value="' + (projectList[i].projectType||'') + '" onchange="projectList['+i+'].projectType=this.value" placeholder="请输入项目类型"></td>' +
+      '<td><textarea onchange="projectList['+i+'].projectContent=this.value" placeholder="请输入项目描述">' + (projectList[i].projectContent||'') + '</textarea></td>' +
+      '<td style="text-align:center;"><button class="del-btn" onclick="delProject('+i+')">&#10060;</button></td></tr>';
+  }
+  body.innerHTML = html;
+}
+function addProject() { projectList.push({projectType:'',projectContent:''}); renderProjectTable(); }
+function delProject(idx) { projectList.splice(idx,1); if(projectList.length===0) projectList.push({projectType:'',projectContent:''}); renderProjectTable(); }
+
+// ===== 专业/领导力素质子表 =====
+function renderQualityTable() {
+  var body = document.getElementById('qualityBody');
+  var html = '';
+  for (var i = 0; i < qualityList.length; i++) {
+    var opts = '<option value="">请选择能力素质</option>';
+    for (var j = 0; j < competenceList.length; j++) {
+      opts += '<option value="' + competenceList[j].id + '"' + (competenceList[j].id === qualityList[i].id ? ' selected' : '') + '>' + competenceList[j].name + '</option>';
+    }
+    html += '<tr><td style="text-align:center;">' + (i+1) + '</td>' +
+      '<td><select onchange="onQualityChange('+i+',this.value)">' + opts + '</select></td>' +
+      '<td><textarea onchange="qualityList['+i+'].des=this.value" placeholder="请输入描述">' + (qualityList[i].des||'') + '</textarea></td>' +
+      '<td style="text-align:center;"><button class="del-btn" onclick="delQuality('+i+')">&#10060;</button></td></tr>';
+  }
+  body.innerHTML = html;
+}
+function addQuality() { qualityList.push({id:'',des:''}); renderQualityTable(); }
+function delQuality(idx) { qualityList.splice(idx,1); if(qualityList.length===0) qualityList.push({id:'',des:''}); renderQualityTable(); }
+function onQualityChange(idx, val) {
+  qualityList[idx].id = parseInt(val) || '';
+  if (qualityList[idx].id) {
+    for (var j = 0; j < competenceList.length; j++) {
+      if (competenceList[j].id === qualityList[idx].id) { qualityList[idx].des = competenceList[j].des; break; }
+    }
+  } else { qualityList[idx].des = ''; }
+  renderQualityTable();
+}
+
+// ===== 搜索/重置 =====
+function doSearch() { renderTable(); }
+function doReset() { document.getElementById('selSeries').value=''; document.getElementById('selRank').value=''; renderTable(); }
+function handleDelete(id) { if (confirm('确认删除该条编制数据？')) alert('删除成功（示例）'); }
+
+// ===== 查找数据 =====
+function findData(id) { for (var i=0;i<mageData.length;i++) if(mageData[i].id===id) return mageData[i]; return null; }
+
+// ===== 表单弹窗 =====
+var formType = '';
+function openForm(type, id) {
+  formType = type;
+  var overlay = document.getElementById('formOverlay');
+  var title = document.getElementById('formDialogTitle');
+  var footer = document.getElementById('formFooter');
+
+  if (type === 'create') {
+    title.textContent = '新增岗位编制'; footer.classList.remove('hidden');
+    document.getElementById('formPostSeries').value = '';
+    document.getElementById('formJobLevel').value = '';
+    document.getElementById('formPostId').value = '';
+    document.getElementById('formSkill').value = '';
+    document.getElementById('formCapacity').value = '';
+    document.getElementById('formAccountability').value = '';
+    document.getElementById('formEducation').value = '';
+    document.getElementById('formSpecialty').value = '';
+    document.getElementById('formReqCert').value = '';
+    document.getElementById('formPriCert').value = '';
+    document.getElementById('formExpInternal').value = '';
+    document.getElementById('formExpExternal').value = '';
+    projectList = [{projectType:'',projectContent:''}];
+    qualityList = [{id:'',des:''}];
+    renderProjectTable(); renderQualityTable();
+    setFormDisabled(false);
+  } else if (type === 'update') {
+    title.textContent = '编辑岗位编制'; footer.classList.remove('hidden');
+    fillForm(id);
+    setFormDisabled(false);
+  } else if (type === 'look') {
+    title.textContent = '查看岗位编制'; footer.classList.add('hidden');
+    fillForm(id);
+    setFormDisabled(true);
+  }
+  overlay.classList.add('show');
+}
+
+function fillForm(id) {
+  var row = findData(id);
+  if (!row) return;
+  document.getElementById('formPostSeries').value = row.seriesId;
+  document.getElementById('formJobLevel').value = row.jobLevelId;
+  document.getElementById('formPostId').value = row.postId || '';
+  document.getElementById('formSkill').value = row.skill || '';
+  document.getElementById('formCapacity').value = row.capacity || '';
+  document.getElementById('formAccountability').value = row.accountability || '';
+  document.getElementById('formEducation').value = row.education || '';
+  document.getElementById('formSpecialty').value = row.specialty || '';
+  document.getElementById('formReqCert').value = row.reqCert || '';
+  document.getElementById('formPriCert').value = row.priCert || '';
+  document.getElementById('formExpInternal').value = row.expInternal || '';
+  document.getElementById('formExpExternal').value = row.expExternal || '';
+  projectList = row.projects && row.projects.length > 0 ? JSON.parse(JSON.stringify(row.projects)) : [{projectType:'',projectContent:''}];
+  qualityList = row.qualities && row.qualities.length > 0 ? JSON.parse(JSON.stringify(row.qualities)) : [{id:'',des:''}];
+  renderProjectTable(); renderQualityTable();
+}
+
+function setFormDisabled(d) {
+  var ids = ['formPostSeries','formJobLevel','formPostId','formSkill','formCapacity','formAccountability','formEducation','formSpecialty','formReqCert','formPriCert','formExpInternal','formExpExternal'];
+  for (var i=0;i<ids.length;i++) document.getElementById(ids[i]).disabled = d;
+  var inputs = document.querySelectorAll('#projectBody input, #projectBody textarea, #qualityBody select, #qualityBody textarea');
+  for (var j=0;j<inputs.length;j++) inputs[j].disabled = d;
+  var addBtns = [document.getElementById('btnAddProject'), document.getElementById('btnAddQuality')];
+  var delBtns = document.querySelectorAll('#projectBody .del-btn, #qualityBody .del-btn');
+  if (d) { for(var k=0;k<addBtns.length;k++) if(addBtns[k]) addBtns[k].style.display='none'; for(var m=0;m<delBtns.length;m++) delBtns[m].style.display='none'; }
+  else { for(var k=0;k<addBtns.length;k++) if(addBtns[k]) addBtns[k].style.display=''; for(var m=0;m<delBtns.length;m++) delBtns[m].style.display=''; }
+}
+
+function closeForm() { document.getElementById('formOverlay').classList.remove('show'); }
+function submitForm() {
+  if (!document.getElementById('formPostSeries').value) { alert('岗位序列不能为空'); return; }
+  if (!document.getElementById('formJobLevel').value) { alert('职层不能为空'); return; }
+  closeForm();
+  alert((formType==='create'?'新增':'编辑')+'成功（示例）');
+}
+
+// ===== 初始化 =====
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.parentNode.insertBefore(btn, tblWrap.nextSibling);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

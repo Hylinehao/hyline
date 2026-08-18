@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>班组查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    /* ===== 搜索栏 ===== */
+    .search-bar {
+      background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      padding: 16px 20px; margin-bottom: 12px; flex-shrink: 0;
+    }
+    .search-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .search-field { display: flex; flex-direction: column; gap: 4px; }
+    .search-field label { font-size: 12px; color: #999; }
+    .search-field input, .search-field select {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; min-width: 160px;
+    }
+    .search-field input:focus, .search-field select:focus { border-color: #1890ff; }
+    .search-btns { display: flex; gap: 8px; align-items: flex-end; margin-left: auto; }
+    /* ===== 表格区 ===== */
+    .table-panel {
+      flex: 1; background: #fff; border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .table-toolbar {
+      padding: 12px 16px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stat-cards { display: flex; gap: 12px; }
+    .stat-card { background: #fff; border-radius: 6px; padding: 10px 18px; border-left: 4px solid #1890ff; }
+    .stat-card.green { border-left-color: #52c41a; }
+    .stat-card.orange { border-left-color: #faad14; }
+    .stat-card .sc-label { font-size: 12px; color: #999; margin-bottom: 2px; }
+    .stat-card .sc-value { font-size: 20px; font-weight: 700; color: #333; }
+    .table-toolbar-right { display: flex; gap: 8px; }
+    .table-body { flex: 1; overflow-y: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #fafafa; padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap;
+      position: sticky; top: 0; z-index: 1;
+    }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #000; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; text-decoration: underline; }
+    .tbl .link:hover { text-decoration: underline; }
+    .tbl .checkbox-cell { text-align: center; width: 40px; }
+    .tbl .checkbox-cell input { cursor: pointer; }
+    /* ===== 按钮 ===== */
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px;
+      cursor: pointer; border: 1px solid #d9d9d9; background: #fff;
+      transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; }
+    .btn-link:hover { color: #40a9ff; }
+    /* ===== 标签 ===== */
+    .tag-green { color: #67c23a; background: #f0f9eb; border: 1px solid #c2e7b0; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-red { color: #f56c6c; background: #fef0f0; border: 1px solid #fbc4c4; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border: 1px solid #91d5ff; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-warning { color: #fff; background: #f0ad4e; border: 1px solid #eea236; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-success { color: #fff; background: #5cb85c; border: 1px solid #4cae4c; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-danger { color: #fff; background: #d9534f; border: 1px solid #d43f3a; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+        .pos-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+        .pos-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+        .pos-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    /* ===== 分页 ===== */
+    .pager { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #666; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .pager-right { display: flex; gap: 6px; align-items: center; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    /* ===== 弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; }
+    .drow:last-child { border-bottom: none; }
+    .dlbl { width: 130px; min-width: 130px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+  </style>
+</head>
+<body>
+
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>承包方管理</b><i>/</i><b>班组查询</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+
+  <div class="page">
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <div class="search-row">
+        <div class="search-field">
+          <label>班组名称</label>
+          <input type="text" id="searchName" placeholder="请输入班组名称">
+        </div>
+        <div class="search-field">
+          <label>所属队伍</label>
+          <input type="text" id="searchParent" placeholder="请输入所属队伍">
+        </div>
+        <div class="search-field">
+          <label>用工形式</label>
+          <select id="searchWorkType">
+            <option value="">全部</option>
+            <option>一类工程外包</option>
+            <option>二类外包</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>工序</label>
+          <select id="searchProcess">
+            <option value="">全部</option>
+            <option>关键工序</option>
+            <option>较关键工序</option>
+            <option>一般工序</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>状态</label>
+          <select id="searchStatus">
+            <option value="">全部</option>
+            <option value="启用" selected>启用</option>
+            <option value="停用">停用</option>
+          </select>
+        </div>
+        <div class="search-btns">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="resetSearch()">&#128260; 重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <div class="stat-cards">
+          <div class="stat-card"><div class="sc-label">班组总数</div><div class="sc-value" id="statTotal">0</div></div>
+          <div class="stat-card green"><div class="sc-label">总编制数</div><div class="sc-value" id="statEst">0</div></div>
+          <div class="stat-card orange"><div class="sc-label">总在编人数</div><div class="sc-value" id="statOnDuty">0</div></div>
+          <div class="stat-card" style="border-left-color:#722ed1;"><div class="sc-label">编制达标率</div><div class="sc-value" id="statComplianceRate" style="color:#722ed1;">0%</div></div>
+        </div>
+        <div class="table-toolbar-right">
+          <button class="btn btn-success" onclick="openExportDialog()">&#11015; 导出</button>
+        </div>
+      </div>
+      <div class="table-body">
+        <table class="tbl" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pagerInfo">共 0 条</span>
+        <div class="pager-right" id="pagerBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出字段选择弹窗 -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:500px;">
+    <div class="dialog-header"><h3 id="formTitle">选择导出字段</h3><button class="dialog-close" onclick="closeExportDialog()">&times;</button></div>
+    <div class="dialog-body" id="formBody"></div>
+    <div class="dialog-footer" id="formFooter"></div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog" style="width:850px;">
+    <div class="dialog-header"><h3>班组详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeDetail()">关闭</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 班组数据（从承包方管理树中提取的班组级别节点） =====
+var allGroups = [
+  { id:5, name:'小组立10班', fullName:'同泽-结构', level:3, parentDept:'结构工区同泽', grandParent:'同泽', workType:'一类工程外包', process:'关键工序', company:'同泽', supervisor:'张强', setupDate:'2018-07-01', location:'大连市甘井子区', deptLeader:'刘洋', phone:'0411-88886111', intro:'负责船体分段结构焊接与组装作业', onDuty:0, minEst:40, maxEst:45, postCount:3, disabled:false, orgType:'班组', positions:[{postId:1,postName:'工段长',minEst:15,maxEst:18,onDuty:0,skillRatio:'3:5:2'},{postId:3,postName:'班组长',minEst:12,maxEst:14,onDuty:0,skillRatio:'2:4:4'},{postId:4,postName:'高级焊工',minEst:13,maxEst:13,onDuty:0,skillRatio:'1:3:6'}] },
+  { id:6, name:'搭载定位3班', fullName:'同泽-结构', level:3, parentDept:'结构工区同泽', grandParent:'同泽', workType:'一类工程外包', process:'关键工序', company:'同泽', supervisor:'张强', setupDate:'2018-07-01', location:'大连市甘井子区', deptLeader:'陈伟', phone:'0411-88886112', intro:'负责船体分段结构焊接与组装作业', onDuty:38, minEst:35, maxEst:40, postCount:3, disabled:false, orgType:'班组', positions:[{postId:3,postName:'班组长',minEst:12,maxEst:15,onDuty:12,skillRatio:'2:4:4'},{postId:4,postName:'高级焊工',minEst:13,maxEst:14,onDuty:14,skillRatio:'1:3:6'},{postId:6,postName:'中级打磨工',minEst:10,maxEst:11,onDuty:12,skillRatio:'4:4:2'}] },
+  { id:7, name:'打磨2班', fullName:'同泽-结', level:3, parentDept:'涂装车间（造）同泽', grandParent:'同泽', workType:'一类工程外包', process:'较关键工序', company:'同泽', supervisor:'张强', setupDate:'2018-07-01', location:'大连市甘井子区', deptLeader:'赵刚', phone:'0411-88886113', intro:'负责船体分段结构焊接与组装作业', onDuty:25, minEst:33, maxEst:38, postCount:3, disabled:false, orgType:'班组', positions:[{postId:4,postName:'高级焊工',minEst:12,maxEst:14,onDuty:8,skillRatio:'1:3:6'},{postId:2,postName:'副工段长',minEst:10,maxEst:12,onDuty:9,skillRatio:'3:4:3'},{postId:6,postName:'中级打磨工',minEst:11,maxEst:12,onDuty:8,skillRatio:'4:4:2'}] },
+  { id:8, name:'搭架2班', fullName:'同泽-涂装', level:3, parentDept:'涂装车间（修）同泽', grandParent:'同泽', workType:'一类工程外包', process:'较关键工序', company:'同泽', supervisor:'孙磊', setupDate:'2018-07-01', location:'大连市甘井子区', deptLeader:'周杰', phone:'0411-88886211', intro:'负责船体表面防腐涂装施工', onDuty:48, minEst:45, maxEst:52, postCount:3, disabled:false, orgType:'班组', positions:[{postId:2,postName:'副工段长',minEst:15,maxEst:18,onDuty:15,skillRatio:'3:4:3'},{postId:3,postName:'班组长',minEst:16,maxEst:18,onDuty:17,skillRatio:'2:4:4'},{postId:5,postName:'高级打磨工',minEst:14,maxEst:16,onDuty:16,skillRatio:'2:3:5'}] },
+  { id:9, name:'后行油漆1班', fullName:'同泽-涂装', level:3, parentDept:'佳益（涂装车间）-造', grandParent:'同泽', workType:'一类工程外包', process:'一般工序', company:'同泽', supervisor:'孙磊', setupDate:'2018-07-01', location:'大连市甘井子区', deptLeader:'吴昊', phone:'0411-88886212', intro:'负责船体表面防腐涂装施工', onDuty:45, minEst:42, maxEst:50, postCount:3, disabled:false, orgType:'班组', positions:[{postId:5,postName:'高级打磨工',minEst:15,maxEst:18,onDuty:15,skillRatio:'2:3:5'},{postId:1,postName:'工段长',minEst:14,maxEst:16,onDuty:15,skillRatio:'3:5:2'},{postId:6,postName:'中级打磨工',minEst:13,maxEst:16,onDuty:15,skillRatio:'4:4:2'}] },
+  { id:10, name:'后行打磨7班', fullName:'海鑫-电', level:3, parentDept:'佳益（涂装车间）-造', grandParent:'佳益', workType:'二类外包', process:'关键工序', company:'佳益', supervisor:'郑涛', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'冯刚', phone:'0411-88886311', intro:'负责船舶电气系统安装与调试', onDuty:40, minEst:38, maxEst:42, postCount:3, disabled:false, orgType:'班组', positions:[{postId:6,postName:'中级打磨工',minEst:14,maxEst:16,onDuty:13,skillRatio:'4:4:2'},{postId:4,postName:'高级焊工',minEst:12,maxEst:14,onDuty:14,skillRatio:'1:3:6'},{postId:3,postName:'班组长',minEst:12,maxEst:12,onDuty:13,skillRatio:'2:4:4'}] },
+  { id:11, name:'综合管理组', fullName:'海鑫-电', level:3, parentDept:'佳益（涂装车间）-造', grandParent:'佳益', workType:'二类外包', process:'较关键工序', company:'佳益', supervisor:'郑涛', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'韩冰', phone:'0411-88886312', intro:'负责船舶电气系统安装与调试', onDuty:38, minEst:38, maxEst:44, postCount:3, disabled:false, orgType:'班组', positions:[{postId:1,postName:'工段长',minEst:14,maxEst:16,onDuty:12,skillRatio:'2:5:3'},{postId:4,postName:'高级焊工',minEst:12,maxEst:14,onDuty:14,skillRatio:'1:3:6'},{postId:6,postName:'中级打磨工',minEst:12,maxEst:14,onDuty:12,skillRatio:'4:4:2'}] },
+  { id:12, name:'打磨17班', fullName:'海鑫-电', level:3, parentDept:'佳益（涂装车间）-修', grandParent:'佳益', workType:'二类外包', process:'一般工序', company:'佳益', supervisor:'郑涛', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'曹阳', phone:'0411-88886313', intro:'负责船舶电气线路铺设与接线', onDuty:38, minEst:28, maxEst:32, postCount:2, disabled:false, orgType:'班组', positions:[{postId:4,postName:'高级焊工',minEst:15,maxEst:17,onDuty:19,skillRatio:'1:3:6'},{postId:2,postName:'副工段长',minEst:13,maxEst:15,onDuty:19,skillRatio:'3:4:3'}] },
+  { id:14, name:'综合管理组', fullName:'海鑫-管', level:3, parentDept:'佳益（涂装车间）-修', grandParent:'佳益', workType:'二类外包', process:'较关键工序', company:'佳益', supervisor:'魏民', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'蒋华', phone:'0411-88886411', intro:'负责船舶管系安装与焊接作业', onDuty:35, minEst:33, maxEst:38, postCount:3, disabled:false, orgType:'班组', positions:[{postId:2,postName:'副工段长',minEst:12,maxEst:14,onDuty:12,skillRatio:'3:4:3'},{postId:3,postName:'班组长',minEst:10,maxEst:12,onDuty:11,skillRatio:'2:4:4'},{postId:5,postName:'高级打磨工',minEst:11,maxEst:12,onDuty:12,skillRatio:'2:3:5'}] },
+  { id:15, name:'打磨3班', fullName:'海鑫-管系', level:3, parentDept:'佳益（涂装车间）-修', grandParent:'佳益', workType:'二类外包', process:'一般工序', company:'佳益', supervisor:'魏民', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'沈亮', phone:'0411-88886412', intro:'负责船舶管系安装与焊接作业', onDuty:32, minEst:30, maxEst:35, postCount:3, disabled:false, orgType:'班组', positions:[{postId:5,postName:'高级打磨工',minEst:12,maxEst:14,onDuty:14,skillRatio:'2:3:5'},{postId:3,postName:'班组长',minEst:8,maxEst:10,onDuty:8,skillRatio:'2:4:4'},{postId:6,postName:'中级打磨工',minEst:10,maxEst:11,onDuty:10,skillRatio:'4:4:2'}] },
+  { id:17, name:'综合管理组', fullName:'海鑫-设备', level:3, parentDept:'佳益（涂装车间）-修', grandParent:'佳益', workType:'二类外包', process:'关键工序', company:'佳益', supervisor:'邓峰', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'田力', phone:'0411-88886511', intro:'负责施工设备日常维修与故障排除', onDuty:30, minEst:30, maxEst:35, postCount:2, disabled:false, orgType:'班组', positions:[{postId:6,postName:'中级打磨工',minEst:15,maxEst:18,onDuty:15,skillRatio:'4:4:2'},{postId:2,postName:'副工段长',minEst:15,maxEst:17,onDuty:15,skillRatio:'3:4:3'}] },
+  { id:18, name:'打磨油漆1班', fullName:'海鑫-设备', level:3, parentDept:'佳益（仕洋事业部）', grandParent:'佳益', workType:'二类外包', process:'一般工序', company:'佳益', supervisor:'邓峰', setupDate:'2019-03-15', location:'大连市甘井子区', deptLeader:'李明', phone:'0411-88886512', intro:'负责施工设备定期保养与巡检', onDuty:20, minEst:26, maxEst:30, postCount:2, disabled:false, orgType:'班组', positions:[{postId:3,postName:'班组长',minEst:12,maxEst:14,onDuty:8,skillRatio:'2:4:4'},{postId:5,postName:'高级打磨工',minEst:14,maxEst:16,onDuty:12,skillRatio:'2:3:5'}] }
+];
+
+// ===== 分页状态 =====
+var pageSize = 20;
+var currentPage = 1;
+var filteredData = [];
+
+// ===== 列配置 =====
+var columns = [
+  { key:'checkbox', label:'', width:'40px' },
+  { key:'name', label:'班组名称' },
+  { key:'parentDept', label:'所属队伍' },
+  { key:'grandParent', label:'分承包方' },
+  { key:'workType', label:'用工形式' },
+  { key:'process', label:'工序' },
+  { key:'postCount', label:'岗位数' },
+  { key:'minEst', label:'最低编制数' },
+  { key:'maxEst', label:'最高编制数' },
+  { key:'onDuty', label:'在编人数' },
+  { key:'complianceRate', label:'编制达标率' },
+  { key:'estStatus', label:'编制状态' },
+  { key:'deptLeader', label:'班组长' },
+  { key:'status', label:'状态' }
+];
+
+function getEstStatus(r) {
+  var d = r.onDuty || 0, mn = r.minEst || 0, mx = r.maxEst || 0;
+  if (d === 0) return '<span class="tag-warning">空编</span>';
+  if (mn > 0 && d < mn) return '<span class="tag-info">缺编</span>';
+  if (mx > 0 && d > mx) return '<span class="tag-danger">超编</span>';
+  if (mx > 0 && d === mx) return '<span class="tag-success">满编</span>';
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;border:1px solid #d9d9d9;color:#666;line-height:20px;">正常</span>';
+}
+function getEstStatusText(r) {
+  var d = r.onDuty || 0, mn = r.minEst || 0, mx = r.maxEst || 0;
+  if (d === 0) return '空编';
+  if (mn > 0 && d < mn) return '缺编';
+  if (mx > 0 && d > mx) return '超编';
+  if (mx > 0 && d === mx) return '满编';
+  return '正常';
+}
+
+// ===== 搜索 =====
+function doSearch() {
+  var name = document.getElementById('searchName').value.trim().toLowerCase();
+  var parent = document.getElementById('searchParent').value.trim().toLowerCase();
+  var workType = document.getElementById('searchWorkType').value;
+  var process = document.getElementById('searchProcess').value;
+  var status = document.getElementById('searchStatus').value;
+
+  filteredData = [];
+  for (var i = 0; i < allGroups.length; i++) {
+    var r = allGroups[i];
+    if (name && r.name.toLowerCase().indexOf(name) === -1) continue;
+    if (parent && r.parentDept.toLowerCase().indexOf(parent) === -1) continue;
+    if (workType && r.workType !== workType) continue;
+    if (process && r.process !== process) continue;
+    if (status === '启用' && r.disabled) continue;
+    if (status === '停用' && !r.disabled) continue;
+    filteredData.push(r);
+  }
+  currentPage = 1;
+  renderTable();
+}
+
+function resetSearch() {
+  document.getElementById('searchName').value = '';
+  document.getElementById('searchParent').value = '';
+  document.getElementById('searchWorkType').value = '';
+  document.getElementById('searchProcess').value = '';
+  document.getElementById('searchStatus').value = '启用';
+  filteredData = allGroups.slice();
+  currentPage = 1;
+  renderTable();
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+
+  // 表头
+  var thHtml = '<tr>';
+  for (var c = 0; c < columns.length; c++) {
+    var col = columns[c];
+    if (col.key === 'checkbox') {
+      thHtml += '<th class="checkbox-cell"><input type="checkbox" onclick="toggleAll(this)"></th>';
+    } else {
+      var style = col.width ? 'min-width:' + col.width + ';' : '';
+      thHtml += '<th style="' + style + '">' + col.label + '</th>';
+    }
+  }
+  thHtml += '</tr>';
+  thead.innerHTML = thHtml;
+
+  // 分页
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filteredData.slice(start, start + pageSize);
+
+  // 表体
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr><td colspan="' + columns.length + '" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+  } else {
+    for (var i = 0; i < pageData.length; i++) {
+      var r = pageData[i];
+      var statusHtml = r.disabled ? '<span class="tag-red">停用</span>' : '<span class="tag-green">启用</span>';
+      html += '<tr>';
+      for (var c = 0; c < columns.length; c++) {
+        var col = columns[c];
+        if (col.key === 'checkbox') {
+          html += '<td class="checkbox-cell"><input type="checkbox"></td>';
+        } else if (col.key === 'name') {
+          html += '<td><span class="link" onclick="openDetail(' + r.id + ')">' + r.name + '</span></td>';
+        } else if (col.key === 'postCount') {
+          html += '<td style="color:#000;font-weight:600;">' + r.postCount + '</td>';
+        } else if (col.key === 'minEst') {
+          html += '<td style="color:#000;font-weight:600;">' + (r.minEst||0) + '</td>';
+        } else if (col.key === 'maxEst') {
+          html += '<td style="color:#000;font-weight:600;">' + (r.maxEst||'不限') + '</td>';
+        } else if (col.key === 'onDuty') {
+          html += '<td style="color:#000;font-weight:600;">' + r.onDuty + '</td>';
+        } else if (col.key === 'complianceRate') {
+          var cRate = (r.maxEst||0) > 0 ? Math.round((r.onDuty||0) / (r.maxEst||0) * 100) : 0;
+          html += '<td style="color:#000;font-weight:600;">' + cRate + '%</td>';
+        } else if (col.key === 'estStatus') {
+          html += '<td style="text-align:center;">' + getEstStatus(r) + '</td>';
+        } else if (col.key === 'status') {
+          html += '<td style="text-align:center;">' + statusHtml + '</td>';
+        } else {
+          html += '<td>' + (r[col.key] || '—') + '</td>';
+        }
+      }
+      html += '</tr>';
+    }
+  }
+  tbody.innerHTML = html;
+
+  // 统计
+  var totalEst = 0, totalOn = 0;
+  for (var i = 0; i < filteredData.length; i++) {
+    totalEst += filteredData[i].maxEst || 0;
+    totalOn += filteredData[i].onDuty || 0;
+  }
+  document.getElementById('statTotal').textContent = filteredData.length;
+  document.getElementById('statEst').textContent = totalEst;
+  document.getElementById('statOnDuty').textContent = totalOn;
+  var totalRate = totalEst > 0 ? Math.round(totalOn / totalEst * 100) : 0;
+  document.getElementById('statComplianceRate').textContent = totalRate + '%';
+
+  // 分页按钮
+  document.getElementById('pagerInfo').textContent = '共 ' + filteredData.length + ' 条';
+  var pgHtml = '';
+  pgHtml += '<span class="pg-btn' + (currentPage <= 1 ? ' active' : '') + '" onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&lt;</span>';
+  for (var p = 1; p <= totalPages; p++) {
+    pgHtml += '<span class="pg-btn' + (p === currentPage ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</span>';
+  }
+  pgHtml += '<span class="pg-btn' + (currentPage >= totalPages ? ' active' : '') + '" onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= totalPages ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&gt;</span>';
+  document.getElementById('pagerBtns').innerHTML = pgHtml;
+}
+
+function goPage(p) {
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+// ===== 详情 =====
+function getPosStatus(p) {
+  var duty = p.onDuty || 0;
+  var minE = parseInt(p.minEst) || 0;
+  var maxE = parseInt(p.maxEst) || 0;
+  if (duty === 0) return '<span class="tag-warning">空编</span>';
+  if (minE > 0 && duty < minE) return '<span class="tag-info">缺编</span>';
+  if (maxE > 0 && duty > maxE) return '<span class="tag-danger">超编</span>';
+  if (maxE > 0 && duty === maxE) return '<span class="tag-success">满编</span>';
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;border:1px solid #d9d9d9;color:#666;line-height:20px;">正常</span>';
+}
+function renderPositionSection(r) {
+  var html = '<div style="margin-top:16px;border-top:2px dashed #e8e8e8;padding-top:12px;">';
+  html += '<div style="font-size:15px;font-weight:600;color:#333;margin-bottom:8px;">&#128188; 岗位编制设置</div>';
+  if (r.positions && r.positions.length > 0) {
+    html += '<table class="pos-tbl"><thead><tr><th style="width:36px;">序号</th><th>岗位名称</th><th style="width:72px;">最低编制数</th><th style="width:72px;">最高编制数</th><th style="width:100px;">技能等级配比（初:中:高）</th><th style="width:72px;">在编人数</th><th style="width:72px;text-align:center;">状态</th></tr></thead><tbody>';
+    for (var i = 0; i < r.positions.length; i++) {
+      var p = r.positions[i];
+      html += '<tr><td style="text-align:center;">' + (i+1) + '</td>';
+      html += '<td>' + p.postName + '</td>';
+      html += '<td style="text-align:center;">' + (p.minEst||0) + '</td>';
+      html += '<td style="text-align:center;">' + (p.maxEst||'不限') + '</td>';
+      html += '<td style="text-align:center;">' + (p.skillRatio||'--') + '</td>';
+      html += '<td style="text-align:center;">' + p.onDuty + '</td>';
+      html += '<td style="text-align:center;">' + getPosStatus(p) + '</td></tr>';
+    }
+    html += '</tbody></table>';
+  } else {
+    html += '<div style="text-align:center;color:#999;padding:16px;">暂未设置岗位</div>';
+  }
+  html += '</div>';
+  return html;
+}
+function openDetail(id) {
+  var r = null;
+  for (var i = 0; i < allGroups.length; i++) {
+    if (allGroups[i].id === id) { r = allGroups[i]; break; }
+  }
+  if (!r) return;
+  var html = '';
+  html += drow('班组名称', r.name);
+  html += drow('所属队伍', r.parentDept);
+  html += drow('分承包方', r.grandParent);
+  html += drow('用工形式', r.workType);
+  html += drow('工序', r.process);
+  html += drow('上级领导', r.supervisor);
+  html += drow('设立日期', r.setupDate);
+  html += drow('所在地', r.location);
+  html += drow('班组长', r.deptLeader);
+  html += drow('联系电话', r.phone);
+  html += drow('简介', r.intro);
+  html += drow('岗位数', '<span style="color:#000;font-weight:600;">' + r.postCount + '</span>');
+  html += drow('最低编制数', '<span style="color:#000;font-weight:600;">' + (r.minEst||0) + '</span>');
+  html += drow('最高编制数', '<span style="color:#000;font-weight:600;">' + (r.maxEst||'不限') + '</span>');
+  html += drow('在编人数', '<span style="color:#000;font-weight:600;">' + r.onDuty + '</span>');
+  var detRate = (r.maxEst||0) > 0 ? Math.round((r.onDuty||0) / (r.maxEst||0) * 100) : 0;
+  var detColor = detRate >= 90 ? '#52c41a' : (detRate >= 70 ? '#faad14' : '#ff4d4f');
+  html += drow('编制达标率', '<span style="color:#000;font-weight:600;">' + detRate + '%</span>');
+  html += drow('编制状态', getEstStatus(r));
+  html += drow('状态', r.disabled ? '<span class="tag-red">停用</span>' : '<span class="tag-green">启用</span>');
+  html += renderPositionSection(r);
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+function drow(label, val) {
+  return '<div class="drow"><div class="dlbl">' + label + '</div><div class="dval">' + (val || '--') + '</div></div>';
+}
+
+// ===== 导出（字段选择） =====
+var exportFields = [
+  { key: 'name', label: '班组名称' },
+  { key: 'parentDept', label: '所属队伍' },
+  { key: 'grandParent', label: '分承包方' },
+  { key: 'workType', label: '用工形式' },
+  { key: 'process', label: '工序' },
+  { key: 'supervisor', label: '上级领导' },
+  { key: 'setupDate', label: '设立日期' },
+  { key: 'location', label: '所在地' },
+  { key: 'deptLeader', label: '班组长' },
+  { key: 'phone', label: '联系电话' },
+  { key: 'intro', label: '简介' },
+  { key: 'postCount', label: '岗位数' },
+  { key: 'minEst', label: '最低编制数' },
+  { key: 'maxEst', label: '最高编制数' },
+  { key: 'onDuty', label: '在编人数' },
+  { key: 'complianceRate', label: '编制达标率' },
+  { key: 'estStatus', label: '编制状态' },
+  { key: 'disabled', label: '状态' }
+];
+
+function openExportDialog() {
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;">';
+  for (var i = 0; i < exportFields.length; i++) {
+    html += '<label style="display:flex;align-items:center;gap:4px;width:140px;font-size:13px;cursor:pointer;"><input type="checkbox" class="export-cb" value="' + exportFields[i].key + '" checked>' + exportFields[i].label + '</label>';
+  }
+  html += '</div>';
+  html += '<div style="margin-top:12px;display:flex;gap:6px;">';
+  html += '<button class="btn" onclick="toggleExportAll(true)" style="font-size:12px;">全选</button>';
+  html += '<button class="btn" onclick="toggleExportAll(false)" style="font-size:12px;">取消全选</button>';
+  html += '</div>';
+  document.getElementById('formBody').innerHTML = html;
+  document.getElementById('formFooter').innerHTML = '<button class="btn" onclick="closeExportDialog()">取消</button><button class="btn btn-primary" onclick="confirmExport()">确定导出</button>';
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function closeExportDialog() { document.getElementById('formOverlay').classList.remove('show'); }
+
+function toggleExportAll(checked) {
+  var cbs = document.querySelectorAll('.export-cb');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = checked;
+}
+
+function confirmExport() {
+  var cbs = document.querySelectorAll('.export-cb:checked');
+  if (cbs.length === 0) { alert('请至少选择一个导出字段'); return; }
+  var selectedKeys = [];
+  for (var i = 0; i < cbs.length; i++) selectedKeys.push(cbs[i].value);
+  doExportWithFields(selectedKeys);
+}
+
+function doExportWithFields(selectedKeys) {
+  var headers = [];
+  for (var k = 0; k < selectedKeys.length; k++) {
+    for (var f = 0; f < exportFields.length; f++) {
+      if (exportFields[f].key === selectedKeys[k]) { headers.push(exportFields[f].label); break; }
+    }
+  }
+  var rows = [];
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    var row = [];
+    for (var j = 0; j < selectedKeys.length; j++) {
+      var key = selectedKeys[j];
+      if (key === 'disabled') row.push(r.disabled ? '停用' : '启用');
+      else if (key === 'complianceRate') { var e = (r.maxEst||0) > 0 ? Math.round((r.onDuty||0) / (r.maxEst||0) * 100) + '%' : '0%'; row.push(e); }
+      else if (key === 'estStatus') { row.push(getEstStatusText(r)); }
+      else row.push(r[key] !== undefined ? r[key] : '');
+    }
+    rows.push(row);
+  }
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < rows.length; i++) {
+    csv += rows[i].map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = '班组查询.csv'; a.click();
+  URL.revokeObjectURL(url);
+  closeExportDialog();
+}
+
+// ===== 全选 =====
+function toggleAll(cb) {
+  var checks = document.querySelectorAll('#tableBody input[type=checkbox]');
+  for (var i = 0; i < checks.length; i++) checks[i].checked = cb.checked;
+}
+
+// ===== 初始化 =====
+doSearch();
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

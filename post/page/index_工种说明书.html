@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工种</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    /* ===== 主区域 ===== */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* ===== Tabs ===== */
+    .tabs { display: flex; border-bottom: 2px solid #e8e8e8; margin-bottom: 16px; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+    .tab:hover { color: #1890ff; }
+    .tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    /* ===== 筛选栏 ===== */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] {
+      border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; height: 30px;
+      font-family: inherit;
+    }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 200px; }
+    input[type="text"] { width: 240px; }
+    /* ===== 按钮 ===== */
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px;
+      cursor: pointer; border: 1px solid #d9d9d9; background: #fff;
+      transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .btn-link.success { color: #52c41a; }
+    .btn-link.success:hover { color: #73d13d; }
+    /* ===== 表格 ===== */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #fafafa; padding: 10px 12px; text-align: left;
+      border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap;
+    }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #0088ff; cursor: pointer; }
+    .tbl .link:hover { text-decoration: underline; }
+    .tbl .checkbox-cell { text-align: center; }
+    .tbl .checkbox-cell input { cursor: pointer; }
+    /* ===== 标签 ===== */
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    /* ===== 用工形式胶囊多选 ===== */
+    .wt-check-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wt-check { position: relative; display: inline-flex; align-items: center; }
+    .wt-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .wt-check span {
+      display: inline-flex; align-items: center; gap: 3px; padding: 4px 14px;
+      border: 1px solid #d9d9d9; border-radius: 15px; font-size: 13px; color: #666;
+      cursor: pointer; transition: all .2s; background: #fff; user-select: none; line-height: 20px;
+    }
+    .wt-check:hover span { border-color: #1890ff; color: #1890ff; }
+    .wt-check input:checked + span { background: #e6f7ff; border-color: #1890ff; color: #1890ff; font-weight: 500; }
+    .wt-check input:checked + span::before { content: '✓'; font-size: 12px; }
+    .wt-check input:disabled + span { cursor: not-allowed; background: #f5f5f5; color: #bbb; border-color: #e8e8e8; }
+    .wt-check input:checked:disabled + span { background: #e6f7ff; color: #1890ff; border-color: #91d5ff; opacity: .75; }
+    /* ===== 用工形式分类标签 ===== */
+    .wt-tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 18px; margin: 1px 4px 1px 0; white-space: nowrap; }
+    .wt-tag-bengong { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .wt-tag-wb1 { color: #fa8c16; background: #fff7e6; border-color: #ffd591; }
+    .wt-tag-wb2 { color: #722ed1; background: #f9f0ff; border-color: #d3adf7; }
+    /* ===== 分页 ===== */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .hidden { display: none !important; }
+    /* ===== 弹窗 ===== */
+    .overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45); z-index: 1000;
+      justify-content: center; align-items: center;
+    }
+    .overlay.show { display: flex; }
+    .dialog {
+      background: #fff; border-radius: 6px; width: 520px; max-height: 85vh;
+      overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15);
+    }
+    .dialog-header {
+      padding: 16px 20px; border-bottom: 1px solid #e8e8e8;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer {
+      padding: 12px 20px; border-top: 1px solid #e8e8e8;
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+    /* 表单弹窗 */
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 80px; min-width: 80px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select { width: 100%; }
+        .fg textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 60px; font-family: inherit; }
+        .fg textarea:focus { border-color: #1890ff; }
+        .fg label.wide { width: 110px; min-width: 110px; }
+        .page-title { color: #000; font-size: 18px; margin: 15px 0; font-weight: 600; }
+        .desc-tabs { margin-bottom: 12px; }
+        .desc-tabs .tab-header { display: flex; border-bottom: 2px solid #e8e8e8; }
+        .desc-tabs .tab-btn { padding: 8px 20px; font-size: 14px; color: #666; cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+        .desc-tabs .tab-btn:hover { color: #1890ff; }
+        .desc-tabs .tab-btn.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 600; }
+        .desc-tabs .tab-panel { display: none; padding: 12px 0; }
+        .desc-tabs .tab-panel.active { display: block; }
+        .desc-tabs .tab-panel textarea { width: 100%; min-height: 100px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px 10px; font-size: 13px; font-family: inherit; resize: vertical; outline: none; box-sizing: border-box; }
+        .desc-tabs .tab-panel textarea:focus { border-color: #1890ff; }
+        .file-upload-area { border: 2px dashed #d9d9d9; border-radius: 6px; padding: 16px; text-align: center; color: #999; cursor: pointer; transition: border-color .2s; margin-top: 8px; }
+        .file-upload-area:hover { border-color: #1890ff; color: #1890ff; }
+        .file-list { margin-top: 8px; }
+        .file-item { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #f5f5f5; border-radius: 4px; margin-bottom: 4px; font-size: 13px; }
+        .file-item .file-name { flex: 1; color: #333; }
+        .file-item .file-remove { color: #ff4d4f; cursor: pointer; border: none; background: none; font-size: 13px; }
+    .selected-data {
+      margin-left: 10px; margin-bottom: 15px; font-size: 15px;
+      width: 85%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+  </style>
+</head>
+<body>
+
+
+
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <!-- 顶栏 -->
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>岗位体系</b><i>/</i><b>工种</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+
+  <!-- 页面 -->
+  <div class="page">
+    <div class="card">
+      <!-- 筛选栏 -->
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>名称</label><br><input type="text" id="selName" placeholder="请输入名称"></div>
+          <div><label>状态</label><br>
+            <select id="selStatus" onchange="doSearch()">
+              <option value="">全部</option>
+              <option value="0" selected>启用</option>
+              <option value="1">停用</option>
+            </select>
+          </div>
+          <div><label>用工形式</label><br>
+            <div class="wt-check-group" style="min-height:30px;">
+              <label class="wt-check"><input type="checkbox" class="sel-wt" value="本工" onchange="doSearch()"><span>本工</span></label>
+              <label class="wt-check"><input type="checkbox" class="sel-wt" value="一类工程外包" onchange="doSearch()"><span>一类工程外包</span></label>
+              <label class="wt-check"><input type="checkbox" class="sel-wt" value="二类外包" onchange="doSearch()"><span>二类外包</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-success" onclick="openExportDialog()">&#11015; 导出</button>
+        </div>
+      </div>
+
+      <!-- 表格 -->
+      <div class="tbl-wrap">
+        <table class="tbl" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 分页 -->
+      <div class="pager" id="pagerArea"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 新增/编辑/查看弹窗 ========== -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header">
+      <h3 id="formDialogTitle">新增工种</h3>
+      <button class="dialog-close" onclick="closeForm()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div id="formBasicInfo">
+      <div style="display:flex;gap:20px;">
+        <div class="fg" style="flex:1;">
+          <label><span class="req">*</span>名称</label>
+          <div class="fc"><input type="text" id="formName" placeholder="请输入名称" maxlength="100"></div>
+        </div>
+        <div class="fg" style="flex:1;">
+          <label><span class="req">*</span>状态</label>
+          <div class="fc">
+            <select id="formStatus">
+              <option value="0">启用</option>
+              <option value="1">停用</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="fg">
+        <label><span class="req">*</span>用工形式</label>
+        <div class="fc" style="display:flex;align-items:center;">
+          <div class="wt-check-group" style="min-height:32px;flex-wrap:nowrap;">
+            <label class="wt-check"><input type="checkbox" class="form-wt" value="本工"><span>本工</span></label>
+            <label class="wt-check"><input type="checkbox" class="form-wt" value="一类工程外包"><span>一类工程外包</span></label>
+            <label class="wt-check"><input type="checkbox" class="form-wt" value="二类外包"><span>二类外包</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="fg">
+        <label><span class="req">*</span>生效日期</label>
+        <div class="fc"><input type="text" id="formEffectTime" placeholder="请选择生效日期" style="width:100%;"></div>
+      </div>
+      </div>
+      <!-- 岗位说明书 -->
+      <!-- <div class="page-title">岗位说明书</div> -->
+      <div class="desc-tabs" id="descTabs">
+        <div class="tab-header">
+          <button type="button" class="tab-btn active" onclick="switchDescTab(0)">岗位职责</button>
+          <button type="button" class="tab-btn" onclick="switchDescTab(1)">任职资格</button>
+          <button type="button" class="tab-btn" onclick="switchDescTab(2)">任职要求</button>
+        </div>
+        <div class="tab-panel active">
+          <textarea id="formPostDuty" maxlength="500" placeholder="请输入岗位职责"></textarea>
+          <div class="fg" style="margin-top:10px;"><label class="wide">附件</label><div class="fc">
+            <div class="file-upload-area" id="formFileUploadArea" onclick="document.getElementById('formFileInput').click()">
+              &#128206; 点击或拖拽文件到此处上传（支持多个文件）
+              <input type="file" id="formFileInput" multiple style="display:none;" onchange="handleFormFileSelect(event)">
+            </div>
+            <div class="file-list" id="formFileList"></div>
+          </div></div>
+        </div>
+        <div class="tab-panel">
+          <textarea id="formQualification" maxlength="500" placeholder="请输入任职资格"></textarea>
+        </div>
+        <div class="tab-panel">
+          <textarea id="formRequirement" maxlength="500" placeholder="请输入任职要求"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer" id="formFooter">
+      <button class="btn btn-primary" onclick="submitForm()">确 定</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 停用/启用弹窗 ========== -->
+<div class="overlay" id="serviceOverlay">
+  <div class="dialog" style="width:420px;">
+    <div class="dialog-header">
+      <h3 id="serviceDialogTitle">停用</h3>
+      <button class="dialog-close" onclick="closeService()">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <div class="selected-data">已选数据：<span id="serviceSelectedText"></span></div>
+      <div class="fg">
+        <label><span class="req">*</span><span id="serviceDateLabel">停用日期</span></label>
+        <div class="fc"><input type="text" id="serviceEffectTime" placeholder="-/-/-"></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="submitService()">保 存</button>
+      <button class="btn" onclick="closeService()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 样例数据 =====
+var workTypeData = [
+  { id:1, name:'打磨工（结构）', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0', postDuty:'负责船体结构焊缝打磨与表面处理', qualification:'初中及以上学历，1年以上打磨经验', requirement:'身体健康，能适应粉尘作业环境', files:[{name:'打磨工岗位说明.pdf',size:245760}] },
+  { id:2, name:'船舶装配工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0', postDuty:'负责船体分段装配与合拢作业', qualification:'高中及以上学历，3年以上船舶装配经验', requirement:'持有船舶装配工职业资格证书', files:[] },
+  { id:3, name:'实习生', workType:['二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:4, name:'副工段长', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:5, name:'船舶管工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0', postDuty:'负责船舶管系安装与焊接作业', qualification:'高中及以上学历，2年以上管工经验', requirement:'持有焎工特种作业操作证', files:[{name:'管工安全操作规程.docx',size:102400}] },
+  { id:6, name:'班长', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:7, name:'船舶木工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:8, name:'维修电工', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:9, name:'船舶电工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:10, name:'船舶电焊工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:11, name:'岩棉工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:12, name:'船舶钳工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:13, name:'学徒工', workType:['一类工程外包','二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:14, name:'数控切割工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:15, name:'设计员', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:16, name:'船舶钣金工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:17, name:'打磨工（油漆）', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:18, name:'辅助工', workType:['二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:19, name:'油漆工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:20, name:'焊材管理员', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:21, name:'工段长', workType:['本工'], effectTime:'2020-01-01', status:'0' },
+  { id:22, name:'船体冷加工', workType:['一类工程外包'], effectTime:'2020-01-01', status:'0' },
+  { id:23, name:'司机（桥吊）', workType:['二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:24, name:'架子工', workType:['一类工程外包','二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:25, name:'学徒工（装配）', workType:['二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:26, name:'学徒工（电焊）', workType:['二类外包'], effectTime:'2020-01-01', status:'0' },
+  { id:27, name:'工资员', workType:['本工'], effectTime:'2020-06-01', status:'0' },
+  { id:28, name:'监护工', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:29, name:'维修钳工', workType:['本工'], effectTime:'2020-06-01', status:'0' },
+  { id:30, name:'看道工', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:31, name:'瓦工', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:32, name:'起重工', workType:['本工','一类工程外包'], effectTime:'2020-06-01', status:'0' },
+  { id:33, name:'学徒工（架子）', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:34, name:'理料工', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:35, name:'学徒工（管工）', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:36, name:'清洁工', workType:['二类外包'], effectTime:'2020-06-01', status:'0' },
+  { id:37, name:'司机（拖车）', workType:['二类外包'], effectTime:'2021-01-01', status:'0' },
+  { id:38, name:'安全员', workType:['本工'], effectTime:'2021-01-01', status:'0' },
+  { id:39, name:'配套员', workType:['本工'], effectTime:'2021-01-01', status:'0' },
+  { id:40, name:'维修工', workType:['本工'], effectTime:'2021-01-01', status:'0' },
+  { id:41, name:'喷漆枪手', workType:['一类工程外包'], effectTime:'2021-01-01', status:'0' },
+  { id:42, name:'统计员', workType:['本工'], effectTime:'2021-01-01', status:'0' },
+  { id:43, name:'维修电焊工', workType:['本工'], effectTime:'2021-01-01', status:'0' },
+  { id:44, name:'保安', workType:['二类外包'], effectTime:'2021-01-01', status:'0' },
+  { id:45, name:'高架车司机', workType:['二类外包'], effectTime:'2021-01-01', status:'0' },
+  { id:46, name:'切割工', workType:['一类工程外包'], effectTime:'2021-01-01', status:'0' },
+  { id:47, name:'清扫工', workType:['二类外包'], effectTime:'2021-01-01', status:'0' },
+  { id:48, name:'危废管理员', workType:['本工'], effectTime:'2021-01-01', status:'1' },
+  { id:49, name:'质检员', workType:['本工'], effectTime:'2021-01-01', status:'0' }
+];
+
+var cancelMode = false;
+var selectedIds = [];
+var selectedNames = [];
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+  var pager = document.getElementById('pagerArea');
+  var nameFilter = document.getElementById('selName').value.trim().toLowerCase();
+  var statusFilter = document.getElementById('selStatus').value;
+  var wtCbs = document.querySelectorAll('.sel-wt:checked');
+  var workTypeFilter = [];
+  for (var w = 0; w < wtCbs.length; w++) workTypeFilter.push(wtCbs[w].value);
+
+  var filtered = [];
+  for (var i = 0; i < workTypeData.length; i++) {
+    var r = workTypeData[i];
+    if (nameFilter && r.name.toLowerCase().indexOf(nameFilter) === -1) continue;
+    if (statusFilter !== '' && String(r.status) !== statusFilter) continue;
+    if (workTypeFilter.length > 0) {
+      var wtMatched = false;
+      var rWt = r.workType || [];
+      for (var j = 0; j < rWt.length; j++) {
+        if (workTypeFilter.indexOf(rWt[j]) !== -1) { wtMatched = true; break; }
+      }
+      if (!wtMatched) continue;
+    }
+    filtered.push(r);
+  }
+
+  var cbTh = cancelMode ? '<th style="width:40px;text-align:center;"><input type="checkbox" id="cbAll" onclick="toggleCancelAll()" title="全选"></th>' : '';
+  thead.innerHTML = '<tr>' + cbTh +
+    '<th style="width:40px;" class="checkbox-cell"><input type="checkbox" onchange="toggleAll(this)"></th>' +
+    '<th style="width:300px;">名称</th>' +
+    '<th>用工形式</th>' +
+    '<th>生效日期</th>' +
+    '<th style="width:80px;">状态</th>' +
+    '<th style="width:160px;text-align:center;">操作</th>' +
+  '</tr>';
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var r = filtered[i];
+    var cbTd = cancelMode ? '<td style="text-align:center;"><input type="checkbox" class="cb-cancel" data-id="' + r.id + '"></td>' : '';
+    html += '<tr>' + cbTd +
+      '<td class="checkbox-cell"><input type="checkbox" onchange="toggleOne(this,' + r.id + ',\'' + r.name.replace(/'/g, "\\'") + '\')"></td>' +
+      '<td>' + r.name + '</td>' +
+      '<td>' + renderWorkTypeTags(r.workType) + '</td>' +
+      '<td>' + r.effectTime + '</td>' +
+      '<td>' + (r.status === '0' ? '<span class="tag tag-success">启用</span>' : '<span class="tag tag-danger">停用</span>') + '</td>' +
+      '<td style="text-align:center;white-space:nowrap;">' +
+        '<button class="btn-link" onclick="openForm(\'look\',' + r.id + ')">&#128065; 查看</button>' +
+      '</td>' +
+    '</tr>';
+  }
+  tbody.innerHTML = html;
+  pager.innerHTML = '<span>共 <b>' + filtered.length + '</b> 条</span><span style="margin:0 8px;">|</span>' +
+    '<select style="width:80px;height:26px;"><option>10</option><option selected>20</option><option>50</option></select><span style="margin-left:8px;">条/页</span>' +
+    '<span style="margin:0 6px;">|</span><button class="pg-btn">&laquo;</button><button class="pg-btn active">1</button><button class="pg-btn">&raquo;</button>';
+}
+
+// ===== 全选/单选 =====
+function toggleAll(checkbox) {
+  var cbs = document.querySelectorAll('#tableBody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) {
+    cbs[i].checked = checkbox.checked;
+  }
+  updateSelection();
+}
+
+function toggleOne(checkbox, id, name) {
+  updateSelection();
+}
+
+function updateSelection() {
+  var cbs = document.querySelectorAll('#tableBody input[type="checkbox"]:checked');
+  selectedIds = [];
+  selectedNames = [];
+  for (var i = 0; i < cbs.length; i++) {
+    var tr = cbs[i].closest('tr');
+    var link = tr.querySelector('.link');
+    if (link) {
+      selectedNames.push(link.textContent.trim());
+    }
+  }
+  var btnService = document.getElementById('btnService');
+  btnService.disabled = selectedNames.length === 0;
+}
+
+// ===== 停用/启用单个 =====
+function handleStopUsing(id, newStatus) {
+  for (var i = 0; i < workTypeData.length; i++) {
+    if (workTypeData[i].id === id) {
+      workTypeData[i].status = newStatus;
+      break;
+    }
+  }
+  var action = newStatus === '0' ? '启用' : '停用';
+  if (confirm('确认' + action + '该工种？')) {
+    alert(action + '成功（示例）');
+    renderTable();
+  }
+}
+
+function revokeWorkType(id) {
+  for (var i = 0; i < workTypeData.length; i++) {
+    if (workTypeData[i].id === id) { workTypeData.splice(i, 1); break; }
+  }
+  renderTable();
+}
+// ===== 撤销申请 =====
+function cancelApply(){
+  if (!cancelMode) {
+    cancelMode = true;
+    var btn = document.getElementById('btnCancelApply');
+    btn.innerHTML = '&#9989; 确认撤销';
+    btn.style.color = '#fff'; btn.style.background = '#ff4d4f'; btn.style.borderColor = '#ff4d4f';
+    renderTable();
+  } else {
+    var cbs = document.querySelectorAll('.cb-cancel:checked');
+    if (cbs.length === 0) { exitCancelMode(); renderTable(); return; }
+    if (!confirm('确定要撤销选中的 ' + cbs.length + ' 条记录吗？')) return;
+    for (var i = 0; i < cbs.length; i++) {
+      var rid = parseInt(cbs[i].getAttribute('data-id'));
+      revokeWorkType(rid);
+    }
+    exitCancelMode();
+    alert('已成功撤销 ' + cbs.length + ' 条记录');
+    renderTable();
+  }
+}
+function exitCancelMode(){
+  cancelMode = false;
+  var btn = document.getElementById('btnCancelApply');
+  btn.innerHTML = '&#10060; 撤销';
+  btn.style.color = '#ff4d4f'; btn.style.background = ''; btn.style.borderColor = '#ff4d4f';
+}
+function toggleCancelAll(){
+  var all = document.getElementById('cbAll');
+  var cbs = document.querySelectorAll('.cb-cancel');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = all.checked;
+}
+
+// ===== 搜索/重置 =====
+function doSearch() { renderTable(); }
+function doReset() {
+  document.getElementById('selName').value = '';
+  document.getElementById('selStatus').value = '';
+  var wtAll = document.querySelectorAll('.sel-wt');
+  for (var i = 0; i < wtAll.length; i++) wtAll[i].checked = false;
+  renderTable();
+}
+
+// ===== 导出字段选择弹窗 =====
+var exportFieldDefs = [
+  { key: 'name', label: '名称' },
+  { key: 'workType', label: '用工形式' },
+  { key: 'effectTime', label: '生效日期' },
+  { key: 'status', label: '状态' }
+];
+
+function openExportDialog() {
+  document.getElementById('formTitle').textContent = '选择导出字段';
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;">';
+  for (var i = 0; i < exportFieldDefs.length; i++) {
+    var f = exportFieldDefs[i];
+    html += '<label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;padding:4px 8px;border:1px solid #e8e8e8;border-radius:4px;">';
+    html += '<input type="checkbox" class="export-cb" value="' + f.key + '" checked> ' + f.label;
+    html += '</label>';
+  }
+  html += '</div>';
+  html += '<div style="margin-top:12px;display:flex;gap:8px;">';
+  html += '<button class="btn" onclick="toggleExportAll(true)" style="font-size:12px;">全选</button>';
+  html += '<button class="btn" onclick="toggleExportAll(false)" style="font-size:12px;">取消全选</button>';
+  html += '</div>';
+  document.getElementById('formBody').innerHTML = html;
+  document.getElementById('formFooter').innerHTML = '<button class="btn" onclick="closeForm()">取消</button><button class="btn btn-primary" onclick="confirmExport()">确定导出</button>';
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function toggleExportAll(checked) {
+  var cbs = document.querySelectorAll('.export-cb');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = checked;
+}
+
+function confirmExport() {
+  var cbs = document.querySelectorAll('.export-cb:checked');
+  if (cbs.length === 0) { alert('请至少选择一个导出字段'); return; }
+  var selectedKeys = [];
+  for (var i = 0; i < cbs.length; i++) selectedKeys.push(cbs[i].value);
+  closeForm();
+  doExportWithFields(selectedKeys);
+}
+
+function doExportWithFields(selectedKeys) {
+  var fields = [
+    { key: 'name', label: '名称' },
+    { key: 'workType', label: '用工形式' },
+    { key: 'effectTime', label: '生效日期' },
+    { key: 'status', label: '状态' }
+  ];
+  var data = workTypeData;
+  var headers = [];
+  for (var i = 0; i < fields.length; i++) {
+    if (selectedKeys.indexOf(fields[i].key) !== -1) headers.push(fields[i].label);
+  }
+  var rows = [];
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    var row = [];
+    for (var j = 0; j < selectedKeys.length; j++) {
+      var k = selectedKeys[j];
+      var val = r[k] != null ? String(r[k]) : '';
+      if (k === 'workType') val = (r[k] || []).join('、');
+      if (k === 'status') val = r[k] === '0' ? '启用' : '停用';
+      row.push(val);
+    }
+    rows.push(row);
+  }
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < rows.length; i++) {
+    csv += rows[i].map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '工种_导出.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ===== 查找数据 =====
+function findData(id) {
+  for (var i = 0; i < workTypeData.length; i++) {
+    if (workTypeData[i].id === id) return workTypeData[i];
+  }
+  return null;
+}
+
+// ===== 用工形式多选辅助 =====
+var _wtTagClassMap = { '本工': 'wt-tag-bengong', '一类工程外包': 'wt-tag-wb1', '二类外包': 'wt-tag-wb2' };
+function renderWorkTypeTags(arr) {
+  var wt = arr || [];
+  if (wt.length === 0) return '—';
+  var html = '';
+  for (var i = 0; i < wt.length; i++) {
+    html += '<span class="wt-tag ' + (_wtTagClassMap[wt[i]] || '') + '">' + wt[i] + '</span>';
+  }
+  return html;
+}
+function setFormWorkType(arr) {
+  var cbs = document.querySelectorAll('.form-wt');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = arr.indexOf(cbs[i].value) !== -1;
+}
+function getFormWorkType() {
+  var cbs = document.querySelectorAll('.form-wt:checked');
+  var vals = [];
+  for (var i = 0; i < cbs.length; i++) vals.push(cbs[i].value);
+  return vals;
+}
+function setFormWorkTypeDisabled(disabled) {
+  var cbs = document.querySelectorAll('.form-wt');
+  for (var i = 0; i < cbs.length; i++) cbs[i].disabled = disabled;
+}
+
+// ===== 表单弹窗 =====
+var formType = '';
+var currentEditId = null;
+
+function switchDescTab(idx) {
+  var tabs = document.getElementById('descTabs');
+  var btns = tabs.querySelectorAll('.tab-btn');
+  var panels = tabs.querySelectorAll('.tab-panel');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle('active', i === idx);
+    panels[i].classList.toggle('active', i === idx);
+  }
+}
+
+function openForm(type, id) {
+  switchDescTab(0);
+  formType = type;
+  var overlay = document.getElementById('formOverlay');
+  var title = document.getElementById('formDialogTitle');
+  var footer = document.getElementById('formFooter');
+  document.getElementById('formBasicInfo').style.display = '';
+
+  if (type === 'create') {
+    title.textContent = '新增工种';
+    footer.classList.remove('hidden');
+    document.getElementById('formName').value = '';
+    document.getElementById('formStatus').value = '0';
+    setFormWorkType(['本工']);
+    document.getElementById('formEffectTime').value = '';
+    document.getElementById('formPostDuty').value = '';
+    document.getElementById('formQualification').value = '';
+    document.getElementById('formRequirement').value = '';
+    formUploadedFiles = [];
+    existingFileCount = 0;
+    renderFormFileList();
+    document.getElementById('formName').disabled = false;
+    document.getElementById('formStatus').disabled = false;
+    setFormWorkTypeDisabled(false);
+    document.getElementById('formEffectTime').disabled = false;
+    setFormFieldsDisabled(false);
+  } else if (type === 'update') {
+    title.textContent = '编辑工种';
+    footer.classList.remove('hidden');
+    var row = findData(id);
+    if (row) {
+      currentEditId = id;
+      document.getElementById('formName').value = row.name;
+      document.getElementById('formStatus').value = row.status;
+      setFormWorkType(row.workType || ['本工']);
+      document.getElementById('formEffectTime').value = row.effectTime;
+      document.getElementById('formPostDuty').value = row.postDuty || '';
+      document.getElementById('formQualification').value = row.qualification || '';
+      document.getElementById('formRequirement').value = row.requirement || '';
+      formUploadedFiles = row.files ? row.files.slice() : [];
+      existingFileCount = formUploadedFiles.length;
+      renderFormFileList();
+    }
+    document.getElementById('formName').disabled = false;
+    document.getElementById('formStatus').disabled = false;
+    setFormWorkTypeDisabled(false);
+    document.getElementById('formEffectTime').disabled = false;
+    setFormFieldsDisabled(false);
+  } else if (type === 'look') {
+    title.textContent = '岗位说明书';
+    footer.classList.add('hidden');
+    document.getElementById('formBasicInfo').style.display = 'none';
+    setFormFieldsDisabled(true);
+    var row = findData(id);
+    if (row) {
+      document.getElementById('formPostDuty').value = row.postDuty || '';
+      document.getElementById('formQualification').value = row.qualification || '';
+      document.getElementById('formRequirement').value = row.requirement || '';
+      formUploadedFiles = row.files ? row.files.slice() : [];
+      existingFileCount = formUploadedFiles.length;
+      renderFormFileList();
+    }
+  }
+
+  overlay.classList.add('show');
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('show');
+}
+
+// ===== 表单文件上传 =====
+var formUploadedFiles = [];
+var existingFileCount = 0;
+
+function setFormFieldsDisabled(disabled) {
+  document.getElementById('formPostDuty').disabled = disabled;
+  document.getElementById('formQualification').disabled = disabled;
+  document.getElementById('formRequirement').disabled = disabled;
+  var uploadArea = document.getElementById('formFileUploadArea');
+  uploadArea.style.display = disabled ? 'none' : '';
+}
+
+function handleFormFileSelect(event) {
+  var files = event.target.files;
+  for (var i = 0; i < files.length; i++) {
+    formUploadedFiles.push({ name: files[i].name, size: files[i].size });
+  }
+  renderFormFileList();
+  event.target.value = '';
+}
+
+function renderFormFileList() {
+  var container = document.getElementById('formFileList');
+  if (formUploadedFiles.length === 0) { container.innerHTML = ''; return; }
+  var html = '';
+  for (var i = 0; i < formUploadedFiles.length; i++) {
+    var f = formUploadedFiles[i];
+    var sizeStr = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : (f.size / 1024).toFixed(1) + ' KB';
+    html += '<div class="file-item"><span>&#128196;</span><span class="file-name" style="color:#1890ff;cursor:pointer;text-decoration:underline;" onclick="previewFile(' + i + ')">' + f.name + '</span><span style="color:#999;font-size:12px;">' + sizeStr + '</span>';
+    html += '<button type="button" style="color:#1890ff;cursor:pointer;border:none;background:none;font-size:13px;" onclick="downloadFile(' + i + ')">&#11015; 下载</button>';
+    if (!document.getElementById('formPostDuty').disabled && i >= existingFileCount) {
+      html += '<button class="file-remove" onclick="removeFormFile(' + i + ')">&#10060; 移除</button>';
+    }
+    html += '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function downloadFile(idx) {
+  var f = formUploadedFiles[idx];
+  if (!f) return;
+  var link = document.createElement('a');
+  link.href = '#';
+  link.download = f.name;
+  alert('开始下载文件：' + f.name + '（原型环境模拟下载）');
+}
+
+function removeFormFile(idx) {
+  formUploadedFiles.splice(idx, 1);
+  renderFormFileList();
+}
+
+function previewFile(idx) {
+  var f = formUploadedFiles[idx];
+  if (!f) return;
+  var sizeStr = f.size > 1024 * 1024 ? (f.size / 1024 / 1024).toFixed(1) + ' MB' : (f.size / 1024).toFixed(1) + ' KB';
+  var ext = (f.name.split('.').pop() || '').toLowerCase();
+  var overlay = document.getElementById('previewOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'previewOverlay';
+    overlay.className = 'overlay';
+    overlay.innerHTML = '<div class="dialog" style="width:640px;"><div class="dialog-header"><h3 id="previewTitle">文件预览</h3><button class="dialog-close" onclick="closePreview()">&times;</button></div><div class="dialog-body" id="previewBody" style="min-height:200px;"></div><div class="dialog-footer"><button class="btn" onclick="closePreview()">关闭</button></div></div>';
+    document.body.appendChild(overlay);
+  }
+  document.getElementById('previewTitle').textContent = '文件预览 - ' + f.name;
+  var body = document.getElementById('previewBody');
+  if (ext === 'pdf') {
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#666;"><div style="font-size:48px;">&#128196;</div><p style="margin:16px 0;font-size:15px;font-weight:600;">' + f.name + '</p><p style="color:#999;">' + sizeStr + '</p><p style="margin-top:20px;color:#52c41a;font-size:14px;">&#9989; PDF文件已加载（示例预览）</p><div style="margin-top:16px;padding:16px;background:#f5f5f5;border-radius:6px;text-align:left;color:#333;font-size:13px;line-height:1.8;">此为PDF文件在线预览示例。<br>实际项目中可嵌入 PDF.js 或 iframe 实现真实预览。</div></div>';
+  } else if (ext === 'docx' || ext === 'doc') {
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#666;"><div style="font-size:48px;">&#128195;</div><p style="margin:16px 0;font-size:15px;font-weight:600;">' + f.name + '</p><p style="color:#999;">' + sizeStr + '</p><p style="margin-top:20px;color:#52c41a;font-size:14px;">&#9989; Word文档已加载（示例预览）</p><div style="margin-top:16px;padding:16px;background:#f5f5f5;border-radius:6px;text-align:left;color:#333;font-size:13px;line-height:1.8;">此为Word文档在线预览示例。<br>实际项目中可通过 Office Online 或 LibreOffice 转换实现。</div></div>';
+  } else if (['jpg','jpeg','png','gif','bmp','webp'].indexOf(ext) !== -1) {
+    body.innerHTML = '<div style="text-align:center;padding:20px;"><div style="font-size:48px;">&#128247;</div><p style="margin:16px 0;font-size:15px;font-weight:600;">' + f.name + '</p><p style="color:#999;">' + sizeStr + '</p><div style="margin-top:16px;padding:40px;background:#f0f0f0;border-radius:6px;color:#999;">图片预览区域（示例）</div></div>';
+  } else {
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#666;"><div style="font-size:48px;">&#128196;</div><p style="margin:16px 0;font-size:15px;font-weight:600;">' + f.name + '</p><p style="color:#999;">' + sizeStr + '</p><p style="margin-top:20px;color:#faad14;font-size:14px;">&#9888; 该文件类型暂不支持在线预览</p><p style="margin-top:8px;color:#999;font-size:13px;">请下载后使用对应软件打开</p></div>';
+  }
+  overlay.classList.add('show');
+}
+
+function closePreview() {
+  var overlay = document.getElementById('previewOverlay');
+  if (overlay) overlay.classList.remove('show');
+}
+
+// 拖拽上传事件绑定
+(function() {
+  var area = document.getElementById('formFileUploadArea');
+  area.ondragover = function(e) { e.preventDefault(); area.style.borderColor = '#1890ff'; area.style.color = '#1890ff'; };
+  area.ondragleave = function() { area.style.borderColor = '#d9d9d9'; area.style.color = '#999'; };
+  area.ondrop = function(e) {
+    e.preventDefault();
+    area.style.borderColor = '#d9d9d9'; area.style.color = '#999';
+    var files = e.dataTransfer.files;
+    for (var i = 0; i < files.length; i++) {
+      formUploadedFiles.push({ name: files[i].name, size: files[i].size });
+    }
+    renderFormFileList();
+  };
+})();
+
+function submitForm() {
+  var name = document.getElementById('formName').value.trim();
+  if (!name) { alert('名称不能为空'); return; }
+  var effectTime = document.getElementById('formEffectTime').value;
+  if (!effectTime) { alert('生效日期不能为空'); return; }
+  var formWorkTypeVals = getFormWorkType();
+  if (formWorkTypeVals.length === 0) { alert('请至少选择一种用工形式'); return; }
+  if (formType === 'create') {
+    var newId = Date.now();
+    workTypeData.push({
+      id: newId, name: name, workType: formWorkTypeVals, effectTime: effectTime, status: document.getElementById('formStatus').value,
+      postDuty: document.getElementById('formPostDuty').value.trim(),
+      qualification: document.getElementById('formQualification').value.trim(),
+      requirement: document.getElementById('formRequirement').value.trim(),
+      files: formUploadedFiles.slice()
+    });
+  } else if (formType === 'update') {
+    var row = findData(currentEditId);
+    if (row) {
+      row.name = name;
+      row.workType = formWorkTypeVals;
+      row.effectTime = effectTime;
+      row.status = document.getElementById('formStatus').value;
+      row.postDuty = document.getElementById('formPostDuty').value.trim();
+      row.qualification = document.getElementById('formQualification').value.trim();
+      row.requirement = document.getElementById('formRequirement').value.trim();
+      row.files = formUploadedFiles.slice();
+    }
+  }
+  closeForm();
+  alert((formType === 'create' ? '新增' : '编辑') + '成功（示例）');
+  renderTable();
+}
+
+// ===== 停用/启用弹窗 =====
+function openService() {
+  if (selectedNames.length === 0) { alert('请先选择数据'); return; }
+  var overlay = document.getElementById('serviceOverlay');
+  var title = document.getElementById('serviceDialogTitle');
+  var label = document.getElementById('serviceDateLabel');
+  title.textContent = '停用';
+  label.textContent = '停用日期';
+  document.getElementById('serviceSelectedText').textContent = selectedNames.join('、');
+  document.getElementById('serviceEffectTime').value = '';
+  overlay.classList.add('show');
+}
+
+function closeService() {
+  document.getElementById('serviceOverlay').classList.remove('show');
+}
+
+function submitService() {
+  var dateVal = document.getElementById('serviceEffectTime').value;
+  if (!dateVal) { alert('停用日期不能为空'); return; }
+  closeService();
+  alert('停用成功（示例）');
+}
+
+// ===== 初始化 =====
+renderTable();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  tblWrap.style.position = 'relative';
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.style.position = 'absolute';
+  btn.style.top = '2px';
+  btn.style.right = '4px';
+  btn.style.zIndex = '10';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.appendChild(btn);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

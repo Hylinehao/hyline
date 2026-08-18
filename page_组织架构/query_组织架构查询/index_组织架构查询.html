@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>组织架构查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    /* ===== 主区域 ===== */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow: hidden; display: flex; gap: 12px; }
+    /* ===== 内容区 ===== */
+    .left { width: 81%; flex-shrink: 0; }
+    .right { width: 18%; flex-shrink: 0; }
+    .card {
+      background: #fff; border-radius: 4px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); height: 100%;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    /* ===== 筛选栏 ===== */
+    .filter-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; flex-shrink: 0; }
+    .filter-bar label { font-size: 13px; color: #333; }
+    select, input[type="date"], input[type="text"] {
+      border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s;
+      font-family: inherit;
+    }
+    select:focus, input[type="date"]:focus { border-color: #1890ff; }
+    select { height: 30px; }
+    /* ===== 组织树 ===== */
+    .tree-box { flex: 1; overflow: auto; padding: 10px 0; }
+    .tree-root { display: flex; flex-direction: column; align-items: center; min-width: max-content; padding: 0 40px; }
+    .tree-node-wrap { display: flex; flex-direction: column; align-items: center; position: relative; }
+    .tree-vline { width: 2px; height: 30px; background: #b8c6dc; }
+    .tree-root > .tree-node-wrap > .tree-vline { display: none; }
+    .tree-children {
+      display: flex; justify-content: center;
+      position: relative; padding-top: 30px;
+    }
+    .tree-child {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; padding: 0 6px;
+    }
+    .tree-child::before {
+      content: ''; position: absolute; top: 0; left: 50%;
+      width: 2px; height: 30px; background: #b8c6dc;
+      transform: translateX(-50%);
+    }
+    /* 节点卡片 */
+    .node {
+      background: linear-gradient(180deg, #ecf1ff 0%, #fbfcff 100%);
+      border: 1px solid #e0e8ff; border-radius: 6px;
+      padding: 10px 14px; min-width: 190px; max-width: 210px;
+      text-align: left; position: relative; cursor: default;
+      transition: box-shadow .2s;
+    }
+    .node:hover { box-shadow: 0 2px 8px rgba(24,144,255,0.15); }
+    .node .name {
+      font-size: 15px; font-weight: 600; color: #1a1a1a;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-bottom: 6px;
+    }
+    .node .info { font-size: 12px; color: #7C7D84; line-height: 20px; }
+    .node .info span { margin-right: 8px; }
+    .node .icon-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #1890ff; display: inline-block; margin-right: 6px;
+      vertical-align: middle;
+    }
+    /* ===== 右侧时间线 ===== */
+    .right h3 {
+      font-size: 15px; font-weight: 500; color: #333;
+      margin-bottom: 8px; flex-shrink: 0;
+    }
+    .year-picker { flex-shrink: 0; margin-bottom: 10px; }
+    .year-picker input {
+      width: 100%; height: 32px; border: 1px solid #d9d9d9;
+      border-radius: 4px; padding: 0 10px; font-size: 13px; outline: none;
+    }
+    .year-picker input:focus { border-color: #1890ff; }
+    .timeline-box { flex: 1; overflow-y: auto; padding-left: 20px; }
+    .timeline { position: relative; padding-left: 24px; }
+    .timeline::before {
+      content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+      width: 2px; background: #e8e8e8;
+    }
+    .tl-item {
+      position: relative; padding: 0 0 20px 0; cursor: pointer;
+    }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -20px; top: 2px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #e6f0ff, #f0f5ff);
+      border: 2px solid #1890ff; display: flex;
+      align-items: center; justify-content: center;
+      font-size: 12px; color: #1890ff;
+    }
+    .tl-date { font-size: 12px; color: #999; margin-bottom: 3px; }
+    .tl-name {
+      font-size: 13px; color: #333; line-height: 1.5;
+      padding: 4px 8px; background: #fafafa; border-radius: 4px;
+      border: 1px solid #f0f0f0; transition: all .2s;
+    }
+    .tl-item:hover .tl-name { background: #e6f7ff; border-color: #91d5ff; color: #1890ff; }
+    /* ===== 展开按钮 ===== */
+    .expand-btn {
+      display: inline-block; margin-top: 8px; padding: 4px 12px;
+      background: #f0f5ff; border: 1px solid #adc6ff; border-radius: 4px;
+      color: #1890ff; font-size: 12px; cursor: pointer; transition: all .2s;
+    }
+    .expand-btn:hover { background: #e6f7ff; border-color: #1890ff; }
+    .search-highlight { background: #ffeb3b; padding: 0 2px; border-radius: 2px; }
+  
+    /* ===== 列筛选与自定义列 ===== */
+    .th-filter-wrap { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .th-filter-wrap .th-text { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+    .th-filter-icon { cursor: pointer; font-size: 11px; color: #bbb; padding: 2px 4px; border-radius: 3px; transition: all .2s; user-select: none; line-height: 1; }
+    .th-filter-icon:hover { background: #e0e0e0; color: #666; }
+    .th-filter-icon.active { color: #1890ff; }
+    .col-filter-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 10px 12px; z-index: 2000; min-width: 160px; max-height: 320px; overflow-y: auto; display: none; }
+    .col-filter-panel.show { display: block; }
+    .col-filter-panel .cf-title { font-size: 12px; color: #999; margin-bottom: 6px; font-weight: 500; }
+    .col-filter-panel .cf-item { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-filter-panel .cf-item:hover { color: #1890ff; }
+    .col-filter-panel .cf-item input { cursor: pointer; }
+    .col-filter-panel .cf-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-filter-panel .cf-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-filter-panel .cf-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .col-filter-panel .cf-actions .cf-apply:hover { background: #40a9ff; }
+    .col-settings-btn { cursor: pointer; font-size: 16px; color: #999; padding: 4px 8px; border-radius: 4px; transition: all .2s; user-select: none; display: inline-block; vertical-align: middle; }
+    .col-settings-btn:hover { background: #e0e0e0; color: #333; }
+    .col-settings-panel { position: fixed; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); padding: 12px 14px; z-index: 2000; min-width: 180px; max-height: 400px; overflow-y: auto; display: none; }
+    .col-settings-panel.show { display: block; }
+    .col-settings-panel .cs-title { font-size: 13px; color: #333; font-weight: 500; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e8e8e8; }
+    .col-settings-panel .cs-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 13px; color: #333; cursor: pointer; }
+    .col-settings-panel .cs-item:hover { color: #1890ff; }
+    .col-settings-panel .cs-item input { cursor: pointer; }
+    .col-settings-panel .cs-actions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e8e8e8; display: flex; gap: 6px; }
+    .col-settings-panel .cs-actions button { flex: 1; padding: 4px 8px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 12px; cursor: pointer; background: #fff; }
+    .col-settings-panel .cs-actions button:hover { border-color: #1890ff; color: #1890ff; }
+    /* ===== 详情弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; }
+    .drow:last-child { border-bottom: none; }
+    .dlbl { width: 130px; min-width: 130px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+    .form-section { margin-bottom: 20px; padding: 14px 16px; background: #fafbfc; border-radius: 6px; border: 1px solid #f0f0f0; }
+    .form-section-title { font-size: 14px; font-weight: 600; color: #1890ff; margin-bottom: 12px; padding-left: 10px; border-left: 3px solid #1890ff; line-height: 1; }
+    .node { cursor: pointer; }
+    .node.selected { border-color: #1890ff; box-shadow: 0 0 0 2px rgba(24,144,255,0.2); }
+    .tl-item.active .tl-name { background: #e6f7ff; border-color: #91d5ff; color: #1890ff; }
+    .tl-empty { text-align: center; color: #999; padding: 40px 0; font-size: 13px; }
+    .pos-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .pos-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .pos-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; border: 1px solid; line-height: 20px; }
+    .tag-success { color: #67c23a; background: #f0f9eb; border-color: #c2e7b0; }
+    .tag-danger { color: #f56c6c; background: #fef0f0; border-color: #fbc4c4; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .tag-warning { color: #faad14; background: #fffbe6; border-color: #ffe58f; }
+  </style>
+</head>
+<body>
+
+
+
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <!-- 顶栏 -->
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>组织架构</b><i>/</i><b>组织架构查询</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+
+  <!-- 页面 -->
+  <div class="page">
+    <!-- 左侧：组织树 -->
+    <div class="left">
+      <div class="card">
+        <div class="filter-bar">
+          <div>
+            <label>搜索</label>
+            <input type="text" id="searchInput" placeholder="输入名称搜索" oninput="renderTree()" style="width:160px;">
+          </div>
+          <div>
+            <label>层级</label>
+            <select id="selLevel" onchange="renderTree()">
+              <option value="">全部</option>
+              <option value="1">一级组织</option>
+              <option value="2">二级组织</option>
+              <option value="3">三级组织</option>
+              <option value="4">四级组织</option>
+            </select>
+          </div>
+          <div>
+            <label>日期</label>
+            <input type="date" id="selDate" value="2026-08-01" onchange="renderTree()">
+          </div>
+        </div>
+        <div class="tree-box" id="treeBox"></div>
+      </div>
+    </div>
+
+    <!-- 右侧：组织变动时间线 -->
+    <div class="right">
+      <div class="card">
+        <h3>组织变动</h3>
+        <div class="timeline-box">
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 详情弹窗 ===== -->
+<div class="overlay" id="detailOverlay" onclick="if(event.target===this)closeDetail()">
+  <div class="dialog">
+    <div class="dialog-header"><h3 id="detailTitle">组织详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeDetail()" style="padding:6px 16px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;cursor:pointer;font-size:13px;">关闭</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 当前选中组织ID =====
+var selectedOrgId = null;
+
+// ===== 岗位字典 =====
+var postDictionary = [
+  { id:1, name:'工段长', deptName:'船体车间' },
+  { id:2, name:'副工段长', deptName:'船体车间' },
+  { id:3, name:'班组长', deptName:'船体车间' },
+  { id:4, name:'高级焊工', deptName:'船体车间' },
+  { id:5, name:'高级打磨工', deptName:'船体车间' },
+  { id:6, name:'中级打磨工', deptName:'电装车间' }
+];
+
+// ===== 组织树样例数据 =====
+var orgData = {
+  id: 1, parentId: 0, name: '大连中远海运重工有限公司', fullName: '大连中远海运重工有限公司', level: 1, parentDept: '—', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司','大连中远海运重工船舶工程有限公司','大连中远海运重工海洋工程有限公司'], supervisor: '刘总', setupDate: '2020-01-01', location: '大连市甘井子区', deptLeader: '张建国', phone: '0411-88888001', intro: '公司总部', onDuty: 1280, establishment: 1350, postExcel: 86, disabled: false, orgType: '部门', orgCode: 'HQ001', strictEstablishment: '否', minEstablishment: 1200, maxEstablishment: 1500, maxChildren: 8,
+  positions: [
+    { postId: 1, postName: '工段长', minEst: 2, maxEst: 4, onDuty: 0, skillRatio: '3:5:2' },
+    { postId: 2, postName: '副工段长', minEst: 3, maxEst: 6, onDuty: 3, skillRatio: '2:5:3' },
+    { postId: 3, postName: '班组长', minEst: 5, maxEst: 10, onDuty: 8, skillRatio: '2:4:4' },
+    { postId: 4, postName: '高级焊工', minEst: 4, maxEst: 8, onDuty: 6, skillRatio: '1:3:6' },
+    { postId: 5, postName: '高级打磨工', minEst: 0, maxEst: 0, onDuty: 0, skillRatio: '2:3:5' }
+  ],
+  children: [
+    {
+      id: 2, parentId: 1, name: '轮机车间', fullName: '大连中远海运重工有限公司-轮机车间', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司','大连中远海运重工船舶工程有限公司'], supervisor: '刘总', setupDate: '2020-03-15', location: '大连市甘井子区', deptLeader: '李明', phone: '0411-88888101', intro: '负责轮机修理', onDuty: 186, establishment: 200, postExcel: 12, disabled: false, orgType: '部门', orgCode: 'LJ001', strictEstablishment: '否', minEstablishment: 150, maxEstablishment: 250, maxChildren: 5,
+      positions: [
+        { postId: 1, postName: '工段长', minEst: 1, maxEst: 3, onDuty: 2, skillRatio: '3:5:2' },
+        { postId: 4, postName: '高级焊工', minEst: 2, maxEst: 4, onDuty: 5, skillRatio: '1:3:6' },
+        { postId: 6, postName: '中级打磨工', minEst: 2, maxEst: 5, onDuty: 3, skillRatio: '4:4:2' }
+      ],
+      children: [
+        { id: 5, parentId: 2, name: '钳工班组', fullName: '大连中远海运重工有限公司-轮机车间-钳工班组', level: 3, parentDept: '轮机车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '李明', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '王强', phone: '0411-88888111', intro: '钳工班组', onDuty: 42, establishment: 45, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'LJ-QG001', strictEstablishment: '否', minEstablishment: 30, maxEstablishment: 60, maxChildren: 0, positions: [{ postId: 6, postName: '中级打磨工', minEst: 10, maxEst: 18, onDuty: 17, skillRatio: '4:4:2' }], children: [] },
+        { id: 6, parentId: 2, name: '管工班组', fullName: '大连中远海运重工有限公司-轮机车间-管工班组', level: 3, parentDept: '轮机车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '李明', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '刘洋', phone: '0411-88888112', intro: '管工班组', onDuty: 38, establishment: 40, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'LJ-GG001', strictEstablishment: '否', minEstablishment: 30, maxEstablishment: 50, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 8, maxEst: 14, onDuty: 10, skillRatio: '2:3:5' }], children: [] },
+        { id: 7, parentId: 2, name: '铜工班组', fullName: '大连中远海运重工有限公司-轮机车间-铜工班组', level: 3, parentDept: '轮机车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '李明', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '陈伟', phone: '0411-88888113', intro: '铜工班组', onDuty: 35, establishment: 38, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'LJ-TG001', strictEstablishment: '否', minEstablishment: 25, maxEstablishment: 45, maxChildren: 0, positions: [{ postId: 3, postName: '班组长', minEst: 6, maxEst: 10, onDuty: 10, skillRatio: '2:4:4' }], children: [] }
+      ]
+    },
+    {
+      id: 3, parentId: 1, name: '涂装车间', fullName: '大连中远海运重工有限公司-涂装车间', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司','大连中远海运重工船舶工程有限公司'], supervisor: '刘总', setupDate: '2020-03-15', location: '大连市甘井子区', deptLeader: '赵刚', phone: '0411-88888201', intro: '负责涂装作业', onDuty: 145, establishment: 160, postExcel: 10, disabled: false, orgType: '部门', orgCode: 'TZ001', strictEstablishment: '否', minEstablishment: 120, maxEstablishment: 200, maxChildren: 5,
+      positions: [
+        { postId: 4, postName: '高级焊工', minEst: 8, maxEst: 14, onDuty: 12, skillRatio: '1:3:6' },
+        { postId: 6, postName: '中级打磨工', minEst: 3, maxEst: 6, onDuty: 4, skillRatio: '4:4:2' }
+      ],
+      children: [
+        { id: 8, parentId: 3, name: '涂装一组', fullName: '大连中远海运重工有限公司-涂装车间-涂装一组', level: 3, parentDept: '涂装车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '赵刚', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '孙磊', phone: '0411-88888211', intro: '涂装一组', onDuty: 48, establishment: 52, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'TZ-001', strictEstablishment: '否', minEstablishment: 40, maxEstablishment: 60, maxChildren: 0, positions: [{ postId: 4, postName: '高级焊工', minEst: 12, maxEst: 20, onDuty: 20, skillRatio: '1:3:6' }], children: [] },
+        { id: 9, parentId: 3, name: '涂装二组', fullName: '大连中远海运重工有限公司-涂装车间-涂装二组', level: 3, parentDept: '涂装车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '赵刚', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '周杰', phone: '0411-88888212', intro: '涂装二组', onDuty: 45, establishment: 50, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'TZ-002', strictEstablishment: '否', minEstablishment: 35, maxEstablishment: 55, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 10, maxEst: 18, onDuty: 14, skillRatio: '2:3:5' }], children: [] }
+      ]
+    },
+    {
+      id: 4, parentId: 1, name: '电装车间', fullName: '大连中远海运重工有限公司-电装车间', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '刘总', setupDate: '2020-03-15', location: '大连市甘井子区', deptLeader: '钱进', phone: '0411-88888301', intro: '负责电气安装', onDuty: 120, establishment: 130, postExcel: 8, disabled: false, orgType: '部门', orgCode: 'DZ001', strictEstablishment: '否', minEstablishment: 100, maxEstablishment: 160, maxChildren: 5,
+      positions: [
+        { postId: 5, postName: '高级打磨工', minEst: 6, maxEst: 12, onDuty: 8, skillRatio: '2:3:5' },
+        { postId: 6, postName: '中级打磨工', minEst: 3, maxEst: 6, onDuty: 4, skillRatio: '4:4:2' }
+      ],
+      children: [
+        { id: 10, parentId: 4, name: '电装一组', fullName: '大连中远海运重工有限公司-电装车间-电装一组', level: 3, parentDept: '电装车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '钱进', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '吴昊', phone: '0411-88888311', intro: '电装一组', onDuty: 40, establishment: 42, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'DZ-001', strictEstablishment: '否', minEstablishment: 30, maxEstablishment: 50, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 10, maxEst: 16, onDuty: 15, skillRatio: '2:3:5' }], children: [] },
+        { id: 11, parentId: 4, name: '电装二组', fullName: '大连中远海运重工有限公司-电装车间-电装二组', level: 3, parentDept: '电装车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '钱进', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '郑涛', phone: '0411-88888312', intro: '电装二组', onDuty: 38, establishment: 44, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'DZ-002', strictEstablishment: '否', minEstablishment: 30, maxEstablishment: 50, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 8, maxEst: 14, onDuty: 11, skillRatio: '2:3:5' }], children: [] },
+        { id: 12, parentId: 4, name: '三供班组', fullName: '大连中远海运重工有限公司-电装车间-三供班组', level: 3, parentDept: '电装车间', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '钱进', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '冯刚', phone: '0411-88888313', intro: '三供班组', onDuty: 30, establishment: 32, postExcel: 2, disabled: false, orgType: '班组', orgCode: 'DZ-003', strictEstablishment: '否', minEstablishment: 20, maxEstablishment: 40, maxChildren: 0, positions: [{ postId: 6, postName: '中级打磨工', minEst: 6, maxEst: 12, onDuty: 8, skillRatio: '4:4:2' }], children: [] }
+      ]
+    },
+    {
+      id: 13, parentId: 1, name: '结构工区', fullName: '大连中远海运重工有限公司-结构工区', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '刘总', setupDate: '2020-03-15', location: '大连市甘井子区', deptLeader: '韩冰', phone: '0411-88888401', intro: '负责结构施工', onDuty: 210, establishment: 220, postExcel: 14, disabled: false, orgType: '部门', orgCode: 'JG001', strictEstablishment: '否', minEstablishment: 180, maxEstablishment: 260, maxChildren: 5,
+      positions: [
+        { postId: 5, postName: '高级打磨工', minEst: 10, maxEst: 18, onDuty: 12, skillRatio: '2:3:5' },
+        { postId: 6, postName: '中级打磨工', minEst: 5, maxEst: 10, onDuty: 6, skillRatio: '4:4:2' }
+      ],
+      children: [
+        { id: 14, parentId: 13, name: '结构一组', fullName: '大连中远海运重工有限公司-结构工区-结构一组', level: 3, parentDept: '结构工区', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '韩冰', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '曹阳', phone: '0411-88888411', intro: '结构一组', onDuty: 55, establishment: 58, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'JG-001', strictEstablishment: '否', minEstablishment: 40, maxEstablishment: 70, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 14, maxEst: 22, onDuty: 18, skillRatio: '2:3:5' }], children: [] },
+        { id: 15, parentId: 13, name: '结构二组', fullName: '大连中远海运重工有限公司-结构工区-结构二组', level: 3, parentDept: '结构工区', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '韩冰', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '魏民', phone: '0411-88888412', intro: '结构二组', onDuty: 52, establishment: 55, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'JG-002', strictEstablishment: '否', minEstablishment: 40, maxEstablishment: 65, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 12, maxEst: 20, onDuty: 16, skillRatio: '2:3:5' }], children: [] }
+      ]
+    },
+    {
+      id: 16, parentId: 1, name: '上建工区', fullName: '大连中远海运重工有限公司-上建工区', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '刘总', setupDate: '2020-03-15', location: '大连市甘井子区', deptLeader: '蒋华', phone: '0411-88888501', intro: '负责上层建筑施工', onDuty: 165, establishment: 175, postExcel: 10, disabled: false, orgType: '部门', orgCode: 'SJ001', strictEstablishment: '否', minEstablishment: 140, maxEstablishment: 210, maxChildren: 5,
+      positions: [
+        { postId: 5, postName: '高级打磨工', minEst: 8, maxEst: 14, onDuty: 10, skillRatio: '2:3:5' },
+        { postId: 3, postName: '班组长', minEst: 4, maxEst: 8, onDuty: 5, skillRatio: '2:4:4' }
+      ],
+      children: [
+        { id: 17, parentId: 16, name: '上建一组', fullName: '大连中远海运重工有限公司-上建工区-上建一组', level: 3, parentDept: '上建工区', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '蒋华', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '沈亮', phone: '0411-88888511', intro: '上建一组', onDuty: 50, establishment: 55, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'SJ-001', strictEstablishment: '否', minEstablishment: 40, maxEstablishment: 65, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 12, maxEst: 20, onDuty: 16, skillRatio: '2:3:5' }], children: [] },
+        { id: 18, parentId: 16, name: '上建二组', fullName: '大连中远海运重工有限公司-上建工区-上建二组', level: 3, parentDept: '上建工区', workType: '二类外包', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '蒋华', setupDate: '2020-06-01', location: '大连市甘井子区', deptLeader: '邓峰', phone: '0411-88888512', intro: '上建二组', onDuty: 48, establishment: 50, postExcel: 3, disabled: false, orgType: '班组', orgCode: 'SJ-002', strictEstablishment: '否', minEstablishment: 35, maxEstablishment: 60, maxChildren: 0, positions: [{ postId: 5, postName: '高级打磨工', minEst: 10, maxEst: 18, onDuty: 14, skillRatio: '2:3:5' }], children: [] }
+      ]
+    },
+    { id: 19, parentId: 1, name: '管加工工区', fullName: '大连中远海运重工有限公司-管加工工区', level: 2, parentDept: '大连中远海运重工有限公司', workType: '一类工程', companyId: 1, companyOptions: ['大连中远海运重工有限公司'], supervisor: '刘总', setupDate: '2021-05-01', location: '大连市甘井子区', deptLeader: '田力', phone: '0411-88888601', intro: '负责管道加工', onDuty: 95, establishment: 100, postExcel: 6, disabled: false, orgType: '部门', orgCode: 'GJG001', strictEstablishment: '否', minEstablishment: 80, maxEstablishment: 120, maxChildren: 3,
+      positions: [
+        { postId: 3, postName: '班组长', minEst: 5, maxEst: 10, onDuty: 6, skillRatio: '2:4:4' },
+        { postId: 6, postName: '中级打磨工', minEst: 3, maxEst: 6, onDuty: 4, skillRatio: '4:4:2' }
+      ],
+      children: []
+    }
+  ]
+};
+
+// ===== 组织变动时间线样例数据（增加orgId关联） =====
+var yearData = [
+  { endTime: '2026-07-15', schemeName: '2026年第三季度组织架构调整方案', startTime: '2026-08-01', orgId: 1, orgName: '大连中远海运重工有限公司' },
+  { endTime: '2026-07-12', schemeName: '轮机车间管工班组优化调整', startTime: '2026-07-20', orgId: 6, orgName: '管工班组' },
+  { endTime: '2026-07-10', schemeName: '涂装车间人员配置调整方案', startTime: '2026-07-15', orgId: 3, orgName: '涂装车间' },
+  { endTime: '2026-07-08', schemeName: '电装车间班组合并调整', startTime: '2026-07-10', orgId: 4, orgName: '电装车间' },
+  { endTime: '2026-07-05', schemeName: '结构工区组织架构优化', startTime: '2026-07-08', orgId: 13, orgName: '结构工区' },
+  { endTime: '2026-06-28', schemeName: '上建工区部门整合方案', startTime: '2026-07-05', orgId: 16, orgName: '上建工区' },
+  { endTime: '2026-06-20', schemeName: '管加工工区班组调整', startTime: '2026-07-01', orgId: 19, orgName: '管加工工区' },
+  { endTime: '2026-05-15', schemeName: '2026年第二季度组织架构调整方案', startTime: '2026-06-01', orgId: 1, orgName: '大连中远海运重工有限公司' },
+  { endTime: '2026-04-10', schemeName: '涂装车间组织架构优化', startTime: '2026-04-20', orgId: 3, orgName: '涂装车间' },
+  { endTime: '2026-03-08', schemeName: '2026年第一季度组织架构调整', startTime: '2026-03-15', orgId: 1, orgName: '大连中远海运重工有限公司' }
+];
+
+// ===== 展开状态管理 =====
+var expandedNodes = {}; // 记录展开的节点ID
+
+// ===== 渲染组织树 =====
+function renderTree() {
+  var box = document.getElementById('treeBox');
+  var searchKeyword = document.getElementById('searchInput').value.toLowerCase();
+  var levelFilter = document.getElementById('selLevel').value;
+  
+  // 如果有搜索关键字，显示所有匹配的节点
+  if (searchKeyword) {
+    box.innerHTML = '<div class="tree-root">' + buildNodeSearch(orgData, searchKeyword, 1, levelFilter) + '</div>';
+  } else {
+    // 默认展示三级：根节点 -> 子节点 -> 孙节点
+    box.innerHTML = '<div class="tree-root">' + buildNodeDefault(orgData, 1, levelFilter) + '</div>';
+  }
+  setTimeout(drawHorizontalLines, 50);
+}
+
+// ===== 默认模式：展示三级，同级默认显示3个 =====
+function buildNodeDefault(item, depth, levelFilter) {
+  // 层级过滤
+  if (levelFilter && depth > parseInt(levelFilter)) return '';
+  
+  var html = '<div class="tree-node-wrap">';
+  html += '<div class="node' + (selectedOrgId === item.id ? ' selected' : '') + '" onclick="event.stopPropagation();selectOrg(' + item.id + ')">' +
+    '<div class="name" title="' + item.name + '"><span class="icon-dot"></span>' + item.name + '</div>' +
+    '<div class="info">' +
+      '<div><span>在岗：' + item.onDuty + '</span><span>最高编制：' + (item.maxEstablishment || '不限') + '</span></div>' +
+      '<div><span>部门负责人：' + item.deptLeader + '</span></div>' +
+    '</div></div>';
+  
+  if (item.children && item.children.length > 0) {
+    // 只有在前两级才显示子节点（根节点和二级节点）
+    if (depth <= 2) {
+      var isExpanded = expandedNodes[item.id];
+      // 根节点（depth=1）默认显示1个二级节点，二级节点（depth=2）默认显示3个三级节点
+      var defaultCount = depth === 1 ? 1 : 3;
+      var displayCount = isExpanded ? item.children.length : Math.min(defaultCount, item.children.length);
+      var hasMore = item.children.length > defaultCount;
+      
+      html += '<div class="tree-vline"></div>';
+      html += '<div class="tree-children">';
+      for (var i = 0; i < displayCount; i++) {
+        html += '<div class="tree-child">' + buildNodeDefault(item.children[i], depth + 1, levelFilter) + '</div>';
+      }
+      html += '</div>';
+      
+      // 展开/收起按钮
+      if (hasMore) {
+        if (isExpanded) {
+          html += '<div class="expand-btn" onclick="event.stopPropagation();collapseNode(' + item.id + ')">收起 (显示3个)</div>';
+        } else {
+          html += '<div class="expand-btn" onclick="event.stopPropagation();expandNode(' + item.id + ')">展开 (共' + item.children.length + '个)</div>';
+        }
+      }
+    }
+  }
+  html += '</div>';
+  return html;
+}
+
+// ===== 搜索模式：显示所有匹配的节点 =====
+function buildNodeSearch(item, keyword, depth, levelFilter) {
+  // 层级过滤
+  if (levelFilter && depth > parseInt(levelFilter)) return '';
+  
+  // 检查当前节点或子节点是否匹配
+  var selfMatch = item.name.toLowerCase().indexOf(keyword) !== -1;
+  var childMatch = hasChildMatch(item, keyword);
+  
+  if (!selfMatch && !childMatch) return '';
+  
+  var html = '<div class="tree-node-wrap">';
+  var displayName = highlightText(item.name, keyword);
+  html += '<div class="node' + (selectedOrgId === item.id ? ' selected' : '') + '" onclick="event.stopPropagation();selectOrg(' + item.id + ')">' +
+    '<div class="name" title="' + item.name + '"><span class="icon-dot"></span>' + displayName + '</div>' +
+    '<div class="info">' +
+      '<div><span>在岗：' + item.onDuty + '</span><span>最高编制：' + (item.maxEstablishment || '不限') + '</span></div>' +
+      '<div><span>部门负责人：' + item.deptLeader + '</span></div>' +
+    '</div></div>';
+  
+  if (item.children && item.children.length > 0) {
+    var hasMatchingChildren = false;
+    var childrenHtml = '';
+    for (var i = 0; i < item.children.length; i++) {
+      var childHtml = buildNodeSearch(item.children[i], keyword, depth + 1, levelFilter);
+      if (childHtml) {
+        hasMatchingChildren = true;
+        childrenHtml += '<div class="tree-child">' + childHtml + '</div>';
+      }
+    }
+    
+    if (hasMatchingChildren) {
+      html += '<div class="tree-vline"></div>';
+      html += '<div class="tree-children">' + childrenHtml + '</div>';
+    }
+  }
+  html += '</div>';
+  return html;
+}
+
+// ===== 检查子节点是否匹配 =====
+function hasChildMatch(node, keyword) {
+  if (!node.children) return false;
+  for (var i = 0; i < node.children.length; i++) {
+    if (node.children[i].name.toLowerCase().indexOf(keyword) !== -1) return true;
+    if (hasChildMatch(node.children[i], keyword)) return true;
+  }
+  return false;
+}
+
+// ===== 高亮搜索文本 =====
+function highlightText(text, keyword) {
+  if (!keyword) return text;
+  var regex = new RegExp('(' + escapeRegex(keyword) + ')', 'gi');
+  return text.replace(regex, '<span class="search-highlight">$1</span>');
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ===== 展开/收起节点 =====
+function expandNode(id) {
+  expandedNodes[id] = true;
+  renderTree();
+}
+
+function collapseNode(id) {
+  delete expandedNodes[id];
+  renderTree();
+}
+
+function toggleExpand(id) {
+  if (expandedNodes[id]) {
+    delete expandedNodes[id];
+  } else {
+    expandedNodes[id] = true;
+  }
+  renderTree();
+}
+
+// ===== 绘制横线 =====
+function drawHorizontalLines() {
+  var containers = document.querySelectorAll('.tree-children');
+  for (var c = 0; c < containers.length; c++) {
+    var container = containers[c];
+    var children = container.querySelectorAll(':scope > .tree-child');
+    if (children.length < 2) continue;
+    var firstRect = children[0].getBoundingClientRect();
+    var lastRect = children[children.length - 1].getBoundingClientRect();
+    var containerRect = container.getBoundingClientRect();
+    var firstCenter = firstRect.left + firstRect.width / 2 - containerRect.left;
+    var lastCenter = lastRect.left + lastRect.width / 2 - containerRect.left;
+    var line = container.querySelector('.h-line');
+    if (!line) {
+      line = document.createElement('div');
+      line.className = 'h-line';
+      line.style.cssText = 'position:absolute;top:0;height:2px;background:#b8c6dc;pointer-events:none;';
+      container.insertBefore(line, container.firstChild);
+    }
+    line.style.left = firstCenter + 'px';
+    line.style.width = (lastCenter - firstCenter) + 'px';
+  }
+}
+
+// ===== 渲染时间线（按选中组织过滤） =====
+function renderTimeline() {
+  var tl = document.getElementById('timeline');
+  var filtered = [];
+  for (var i = 0; i < yearData.length; i++) {
+    filtered.push(yearData[i]);
+  }
+  var html = '';
+  if (filtered.length === 0) {
+    html = '<div class="tl-empty">暂无变动记录</div>';
+  } else {
+    for (var i = 0; i < filtered.length; i++) {
+      var d = filtered[i];
+      html += '<div class="tl-item">' +
+        '<div class="tl-dot">&#9776;</div>' +
+        '<div class="tl-date">' + d.endTime + '</div>' +
+        '<div class="tl-name">' + d.schemeName + '<div style="font-size:11px;color:#999;margin-top:2px;">' + d.orgName + '</div></div>' +
+      '</div>';
+    }
+  }
+  tl.innerHTML = html;
+}
+
+// ===== 查找节点 =====
+function findNode(id, node) {
+  if (!node) node = orgData;
+  if (node.id === id) return node;
+  if (node.children) {
+    for (var i = 0; i < node.children.length; i++) {
+      var found = findNode(id, node.children[i]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// ===== 获取节点路径 =====
+function getNodePath(id, node, path) {
+  if (!node) node = orgData;
+  if (!path) path = [];
+  path = path.concat([node.name]);
+  if (node.id === id) return path;
+  if (node.children) {
+    for (var i = 0; i < node.children.length; i++) {
+      var result = getNodePath(id, node.children[i], path);
+      if (result) return result;
+    }
+  }
+  return null;
+}
+
+// ===== 数字转中文 =====
+function toChineseNumber(n) {
+  var map = ['零','一','二','三','四','五','六','七','八','九','十'];
+  return map[n] || n;
+}
+
+// ===== 详情行 =====
+function drow(label, val) {
+  return '<div class="drow"><div class="dlbl">' + label + '</div><div class="dval">' + (val || '--') + '</div></div>';
+}
+
+// ===== 选中组织（数据穿透） =====
+function selectOrg(id) {
+  selectedOrgId = id;
+  renderTree();
+  openDetail(id);
+  renderTimeline();
+}
+
+// ===== 获取公司名称 =====
+function getCompanyName(node) {
+  if (!node.companyOptions || !node.companyId) return '';
+  return node.companyOptions[node.companyId - 1] || '';
+}
+
+// ===== 岗位编制明细 =====
+function getPosStatus(p) {
+  var duty = p.onDuty || 0;
+  var minE = parseInt(p.minEst) || 0;
+  var maxE = parseInt(p.maxEst) || 0;
+  if (duty === 0) return '<span class="tag tag-warning">空编</span>';
+  if (minE > 0 && duty < minE) return '<span class="tag tag-info">缺编</span>';
+  if (maxE > 0 && duty > maxE) return '<span class="tag tag-danger">超编</span>';
+  if (maxE > 0 && duty === maxE) return '<span class="tag tag-success">满编</span>';
+  return '<span style="display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;border:1px solid #d9d9d9;color:#666;line-height:20px;">正常</span>';
+}
+
+function renderPositionSection(node) {
+  var html = '<div style="margin-top:16px;border-top:2px dashed #e8e8e8;padding-top:12px;">';
+  html += '<div style="font-size:15px;font-weight:600;color:#333;margin-bottom:8px;">&#128188; 岗位编制设置</div>';
+  if (node.positions && node.positions.length > 0) {
+    html += '<table class="pos-tbl"><thead><tr><th style="width:40px;">序号</th><th>岗位名称</th><th style="width:80px;">最低编制数</th><th style="width:80px;">最高编制数</th><th style="width:100px;">技能等级配比（初:中:高）</th><th style="width:80px;">在编人数</th><th style="width:80px;text-align:center;">状态</th></tr></thead><tbody>';
+    for (var i = 0; i < node.positions.length; i++) {
+      var p = node.positions[i];
+      html += '<tr><td style="text-align:center;">' + (i+1) + '</td>';
+      html += '<td>' + p.postName + '</td>';
+      html += '<td style="text-align:center;">' + (p.minEst||0) + '</td>';
+      html += '<td style="text-align:center;">' + (p.maxEst||'不限') + '</td>';
+      html += '<td style="text-align:center;">' + (p.skillRatio||'--') + '</td>';
+      html += '<td style="text-align:center;">' + p.onDuty + '</td>';
+      html += '<td style="text-align:center;">' + getPosStatus(p) + '</td>';
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+  } else {
+    html += '<div style="text-align:center;color:#999;padding:16px;">暂未设置岗位</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// ===== 打开详情弹窗 =====
+function openDetail(id) {
+  var r = findNode(id);
+  if (!r) return;
+  document.getElementById('detailTitle').textContent = '组织架构详情';
+  var levelText = r.level ? toChineseNumber(r.level) + '级' : '';
+  // 统计岗位数/在编人数
+  var posCount = 0, onCount = 0;
+  if (r.positions && r.positions.length > 0) {
+    posCount = r.positions.length;
+    for (var j = 0; j < r.positions.length; j++) {
+      onCount += parseInt(r.positions[j].onDuty) || 0;
+    }
+  } else { posCount = r.postExcel||0; onCount = r.onDuty||0; }
+  var html = '';
+  html += drow('名称', r.name);
+  html += drow('层级', levelText);
+  html += drow('上级组织', r.parentDept);
+  html += drow('用工形式', r.workType);
+  html += drow('分承包方', getCompanyName(r));
+  html += drow('分管领导', r.supervisor);
+  html += drow('设立日期', r.setupDate);
+  html += drow('所在地', r.location);
+  html += drow('部门负责人', r.deptLeader);
+  html += drow('联系电话', r.phone);
+  html += drow('简介', r.intro);
+  html += drow('组织机构编码', r.orgCode || '--');
+  html += drow('组织类型', r.orgType || '部门');
+  if (r.orgType === '队伍' && r.business) html += drow('业务', r.business);
+  if (r.orgType === '班组' && r.process) html += drow('工序', r.process);
+  html += drow('强编制限制', r.strictEstablishment || '否');
+  html += drow('最低编制数', r.minEstablishment || 0);
+  html += drow('最高编制数', r.maxEstablishment || '不限');
+  html += drow('最大下设组织数', r.maxChildren || '不限');
+  html += drow('岗位数', '<span style="color:#000;font-weight:600;">' + posCount + '</span>');
+  html += drow('在编人数', '<span style="color:#000;font-weight:600;">' + onCount + '</span>');
+  var detRate = (r.maxEstablishment||0) > 0 ? Math.round((r.onDuty||0) / (r.maxEstablishment||0) * 100) : 0;
+  var detColor = detRate >= 90 ? '#52c41a' : (detRate >= 70 ? '#faad14' : '#ff4d4f');
+  html += drow('编制达标率', '<span style="color:' + detColor + ';font-weight:600;">' + detRate + '%</span>');
+  html += drow('状态', r.disabled ? '<span style="color:#ff4d4f;">停用</span>' : '<span style="color:#52c41a;">启用</span>');
+  // 岗位编制明细
+  html += renderPositionSection(r);
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+// ===== 关闭详情弹窗 =====
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+// ===== 填充组织筛选下拉框 =====
+function populateOrgFilter() {
+  var sel = document.getElementById('orgFilter');
+  var orgs = [];
+  function collectOrgs(node) {
+    orgs.push({ id: node.id, name: node.name });
+    if (node.children) {
+      for (var i = 0; i < node.children.length; i++) collectOrgs(node.children[i]);
+    }
+  }
+  collectOrgs(orgData);
+  for (var i = 0; i < orgs.length; i++) {
+    var opt = document.createElement('option');
+    opt.value = orgs[i].id;
+    opt.textContent = orgs[i].name;
+    sel.appendChild(opt);
+  }
+}
+
+// ===== 初始化 =====
+renderTree();
+renderTimeline();
+</script>
+<script>
+// ===== 列筛选与自定义列显隐 =====
+var _colFilters = {};
+var _hiddenCols = {};
+
+function enhanceTableHeaders() {
+  var tables = document.querySelectorAll('.tbl');
+  for (var t = 0; t < tables.length; t++) {
+    var table = tables[t];
+    var thead = table.querySelector('thead');
+    if (!thead) continue;
+    var tr = thead.querySelector('tr');
+    if (!tr) continue;
+    var ths = tr.querySelectorAll('th');
+    if (ths.length <= 1) continue;
+    var tableId = table.id || ('tbl_' + t);
+    if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+    for (var i = 0; i < ths.length; i++) {
+      var th = ths[i];
+      if (th.classList.contains('checkbox-cell') || th.classList.contains('no-filter')) continue;
+      var thText = th.textContent.trim();
+      if (thText === '' || th.querySelector('.th-filter-wrap')) continue;
+      var style = th.getAttribute('style') || '';
+      th.innerHTML = '<div class="th-filter-wrap"><span class="th-text">' + thText + '</span><span class="th-filter-icon" onclick="event.stopPropagation();toggleColFilter(this,' + i + ',\'' + tableId + '\')" title="筛选">&#9660;</span></div>';
+      if (style) th.setAttribute('style', style);
+      if (_hiddenCols[tableId][i]) th.style.display = 'none';
+    }
+    var tbody = table.querySelector('tbody');
+    if (tbody) {
+      var rows = tbody.querySelectorAll('tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].querySelectorAll('td');
+        for (var c = 0; c < cells.length; c++) {
+          if (_hiddenCols[tableId] && _hiddenCols[tableId][c]) cells[c].style.display = 'none';
+        }
+      }
+    }
+  }
+  ensureColSettingsBtn();
+}
+
+function toggleColFilter(icon, colIdx, tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  var values = {};
+  var rows = tbody.querySelectorAll('tr');
+  for (var i = 0; i < rows.length; i++) {
+    var cells = rows[i].querySelectorAll('td');
+    if (cells[colIdx]) {
+      var txt = cells[colIdx].textContent.trim();
+      if (txt && txt !== '-' && txt !== '--') values[txt] = true;
+    }
+  }
+  var keys = Object.keys(values).sort();
+  if (keys.length === 0) return;
+  var panel = document.createElement('div');
+  panel.className = 'col-filter-panel show';
+  panel.setAttribute('data-panel', 'filter');
+  var filterKey = tableId + '_' + colIdx;
+  var activeFilters = _colFilters[filterKey] || {};
+  var html = '<div class="cf-title">筛选</div>';
+  for (var j = 0; j < keys.length; j++) {
+    var checked = (!activeFilters[keys[j]]) ? ' checked' : '';
+    html += '<label class="cf-item"><input type="checkbox"' + checked + ' value="' + keys[j].replace(/"/g, '&quot;') + '"><span>' + keys[j] + '</span></label>';
+  }
+  html += '<div class="cf-actions"><button onclick="clearColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">清除</button><button class="cf-apply" onclick="applyColFilter(\'' + filterKey + '\',' + colIdx + ',\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var rect = icon.getBoundingClientRect();
+  panel.style.left = (rect.left - 60) + 'px';
+  panel.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function closeAllPanels() {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) panels[i].parentNode.removeChild(panels[i]);
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+function closeAllPanelsHandler(e) {
+  var panels = document.querySelectorAll('.col-filter-panel, .col-settings-panel');
+  for (var i = 0; i < panels.length; i++) {
+    if (!panels[i].contains(e.target)) panels[i].parentNode.removeChild(panels[i]);
+  }
+  document.removeEventListener('click', closeAllPanelsHandler);
+}
+
+function clearColFilter(filterKey, colIdx, tableId) {
+  delete _colFilters[filterKey];
+  closeAllPanels();
+  var icons = document.querySelectorAll('.th-filter-icon');
+  for (var i = 0; i < icons.length; i++) icons[i].classList.remove('active');
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function applyColFilter(filterKey, colIdx, tableId) {
+  var panel = document.querySelector('.col-filter-panel');
+  if (!panel) return;
+  var unchecked = {};
+  var items = panel.querySelectorAll('.cf-item');
+  for (var i = 0; i < items.length; i++) {
+    var cb = items[i].querySelector('input');
+    if (!cb.checked) unchecked[cb.value] = true;
+  }
+  if (Object.keys(unchecked).length > 0) _colFilters[filterKey] = unchecked;
+  else delete _colFilters[filterKey];
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function ensureColSettingsBtn() {
+  var table = document.querySelector('.tbl');
+  if (!table) return;
+  var tableId = table.id || 'dataTable';
+  if (document.getElementById('colSettingsBtn_' + tableId)) return;
+  var tblWrap = table.closest('.tbl-wrap') || table.parentNode;
+  var btn = document.createElement('span');
+  btn.id = 'colSettingsBtn_' + tableId;
+  btn.className = 'col-settings-btn';
+  btn.title = '自定义显示列';
+  btn.innerHTML = '&#9881;';
+  btn.onclick = function(e) { e.stopPropagation(); toggleColSettings(tableId); };
+  tblWrap.parentNode.insertBefore(btn, tblWrap.nextSibling);
+}
+
+function toggleColSettings(tableId) {
+  closeAllPanels();
+  var table = document.getElementById(tableId);
+  if (!table) return;
+  var ths = table.querySelectorAll('thead th');
+  var cols = [];
+  for (var i = 0; i < ths.length; i++) {
+    var txt = ths[i].textContent.trim();
+    if (txt && !ths[i].classList.contains('checkbox-cell')) cols.push({idx: i, name: txt});
+  }
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var panel = document.createElement('div');
+  panel.className = 'col-settings-panel show';
+  panel.setAttribute('data-panel', 'settings');
+  var html = '<div class="cs-title">自定义显示列</div>';
+  for (var j = 0; j < cols.length; j++) {
+    var checked = _hiddenCols[tableId][cols[j].idx] ? '' : ' checked';
+    html += '<label class="cs-item"><input type="checkbox"' + checked + ' data-col="' + cols[j].idx + '"><span>' + cols[j].name + '</span></label>';
+  }
+  html += '<div class="cs-actions"><button onclick="resetColSettings(\'' + tableId + '\')">全部显示</button><button onclick="applyColSettings(\'' + tableId + '\')">确定</button></div>';
+  panel.innerHTML = html;
+  var btn = document.getElementById('colSettingsBtn_' + tableId);
+  if (btn) {
+    var rect = btn.getBoundingClientRect();
+    panel.style.left = Math.max(10, rect.left - 100) + 'px';
+    panel.style.top = (rect.bottom + 4) + 'px';
+  }
+  document.body.appendChild(panel);
+  setTimeout(function() { document.addEventListener('click', closeAllPanelsHandler); }, 10);
+}
+
+function applyColSettings(tableId) {
+  var panel = document.querySelector('.col-settings-panel');
+  if (!panel) return;
+  if (!_hiddenCols[tableId]) _hiddenCols[tableId] = {};
+  var cbs = panel.querySelectorAll('input[data-col]');
+  for (var i = 0; i < cbs.length; i++) {
+    var col = parseInt(cbs[i].getAttribute('data-col'));
+    if (cbs[i].checked) delete _hiddenCols[tableId][col];
+    else _hiddenCols[tableId][col] = true;
+  }
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+function resetColSettings(tableId) {
+  _hiddenCols[tableId] = {};
+  closeAllPanels();
+  renderTable();
+  setTimeout(enhanceTableHeaders, 50);
+}
+
+var _origRenderTable = renderTable;
+renderTable = function() { _origRenderTable(); enhanceTableHeaders(); };
+enhanceTableHeaders();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

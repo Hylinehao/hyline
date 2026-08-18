@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>岗位晋升双通道路径图</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f0f2f5; }
+    .card { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .page-title { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 6px; text-align: center; }
+    .page-subtitle { font-size: 13px; color: #999; text-align: center; margin-bottom: 20px; }
+    /* 图例 */
+    .legend { display: flex; gap: 24px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; padding: 10px 16px; background: #fafafa; border-radius: 6px; border: 1px solid #f0f0f0; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+    .legend-dot { width: 14px; height: 14px; border-radius: 4px; }
+    .legend-line { width: 30px; height: 3px; border-radius: 2px; }
+    /* 双通道容器 */
+    .dual-track { position: relative; width: 100%; min-height: 780px; }
+    /* 通道标题 */
+    .track-header { position: absolute; top: 0; width: 280px; padding: 14px 0; text-align: center; border-radius: 10px; font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 2px; }
+    .track-header .track-sub { font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 4px; letter-spacing: 0; }
+    .track-mgmt { left: 60px; background: linear-gradient(135deg, #1890ff, #096dd9); box-shadow: 0 4px 16px rgba(24,144,255,0.3); }
+    .track-tech { right: 60px; background: linear-gradient(135deg, #722ed1, #531dab); box-shadow: 0 4px 16px rgba(114,46,209,0.3); }
+    /* 层级标签 */
+    .level-tag { position: absolute; left: 50%; transform: translateX(-50%); padding: 6px 20px; background: #f0f5ff; border: 1px dashed #adc6ff; border-radius: 20px; font-size: 12px; color: #2f54eb; font-weight: 500; white-space: nowrap; }
+    /* 岗位节点 */
+    .node { position: absolute; width: 240px; padding: 14px 18px; border-radius: 10px; cursor: pointer; transition: all 0.3s; z-index: 10; }
+    .node:hover { transform: scale(1.03); z-index: 20; }
+    .node-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .node-meta { font-size: 11px; opacity: 0.85; }
+    .node-dept { font-size: 10px; opacity: 0.7; margin-top: 2px; }
+    .node-subs { font-size: 10px; opacity: 0.65; margin-top: 3px; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 4px; }
+    /* 管理通道节点 */
+    .node-mgmt { background: linear-gradient(135deg, #e6f7ff, #bae7ff); border: 2px solid #1890ff; color: #096dd9; }
+    .node-mgmt:hover { box-shadow: 0 6px 20px rgba(24,144,255,0.25); }
+    .node-mgmt .node-title { color: #096dd9; }
+    /* 技术通道节点 */
+    .node-tech { background: linear-gradient(135deg, #f9f0ff, #efdbff); border: 2px solid #722ed1; color: #531dab; }
+    .node-tech:hover { box-shadow: 0 6px 20px rgba(114,46,209,0.25); }
+    .node-tech .node-title { color: #531dab; }
+    /* 共享/入口节点 */
+    .node-shared { background: linear-gradient(135deg, #fff7e6, #ffe7ba); border: 2px solid #fa8c16; color: #d46b08; width: 260px; left: 50%; transform: translateX(-50%); }
+    .node-shared:hover { box-shadow: 0 6px 20px rgba(250,140,22,0.25); }
+    .node-shared .node-title { color: #d46b08; }
+    /* 通道转换节点 */
+    .node-bridge { background: linear-gradient(135deg, #f6ffed, #d9f7be); border: 2px solid #52c41a; color: #389e0d; width: 260px; left: 50%; transform: translateX(-50%); }
+    .node-bridge:hover { box-shadow: 0 6px 20px rgba(82,196,26,0.25); }
+    .node-bridge .node-title { color: #389e0d; }
+    /* 横向箭头 */
+    .arrow-h { position: absolute; z-index: 8; display: flex; align-items: center; height: 20px; pointer-events: none; }
+    .arrow-h .arrow-head-l, .arrow-h .arrow-head-r { font-size: 14px; line-height: 1; flex-shrink: 0; }
+    .arrow-h .arrow-shaft-h { flex: 1; height: 0; border-top: 2px dashed; }
+    .arrow-h .arrow-label-h { font-size: 10px; color: #52c41a; background: #fff; padding: 1px 8px; border-radius: 10px; border: 1px solid #d9f7be; white-space: nowrap; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); }
+    /* 晋升标注 */
+    .promote-label { position: absolute; font-size: 11px; color: #999; background: #fff; padding: 2px 8px; border-radius: 10px; border: 1px solid #e8e8e8; z-index: 8; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>组织</b><i>/</i><b>岗位体系</b><i>/</i><b>岗位晋升双通道路径图</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="page-title">岗位晋升双通道路径图</div>
+      <div class="page-subtitle">管理通道与技术通道并行发展，员工可根据能力与意愿选择适合的成长路径</div>
+
+      <!-- 图例 -->
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background: linear-gradient(135deg, #e6f7ff, #bae7ff); border: 2px solid #1890ff;"></div>管理通道</div>
+        <div class="legend-item"><div class="legend-dot" style="background: linear-gradient(135deg, #f9f0ff, #efdbff); border: 2px solid #722ed1;"></div>技术通道</div>
+        <div class="legend-item"><div class="legend-dot" style="background: linear-gradient(135deg, #fff7e6, #ffe7ba); border: 2px solid #fa8c16;"></div>共享入口</div>
+        <div class="legend-item"><div class="legend-dot" style="background: linear-gradient(135deg, #f6ffed, #d9f7be); border: 2px solid #52c41a;"></div>通道转换</div>
+        <div class="legend-item"><div class="legend-line" style="background: #1890ff;"></div>管理晋升</div>
+        <div class="legend-item"><div class="legend-line" style="background: #722ed1;"></div>技术晋升</div>
+        <div class="legend-item"><div class="legend-line" style="background: #52c41a; border-style: dashed;"></div>通道转换</div>
+        <div class="legend-item"><div class="legend-line" style="background: #f5222d;"></div>跨通道晋升</div>
+      </div>
+
+      <!-- 双通道路径图 -->
+      <div class="dual-track" id="dualTrack">
+
+        <!-- 通道标题 -->
+        <div class="track-header track-mgmt">
+          <div>&#128188; 管理通道</div>
+          <div class="track-sub">Management Track</div>
+        </div>
+        <div class="track-header track-tech">
+          <div>&#128300; 技术通道</div>
+          <div class="track-sub">Technical Track</div>
+        </div>
+
+        <!-- 层级标签 -->
+        <div class="level-tag" style="top: 72px;">高层 · 28-30档</div>
+        <div class="level-tag" style="top: 212px;">中层 · 20-24档</div>
+        <div class="level-tag" style="top: 352px;">基层 · 15-17档</div>
+        <div class="level-tag" style="top: 492px;">骨干 · 10-13档</div>
+        <div class="level-tag" style="top: 632px;">入门 · 储备级</div>
+
+        <!-- ====== 管理通道节点（左侧） ====== -->
+        <!-- 高层管理 -->
+        <div class="node node-mgmt" style="top: 100px; left: 80px;" onclick="showDetail('高层管理岗')">
+          <div class="node-title">&#9733; 高层管理岗</div>
+          <div class="node-meta">高层管理职层 · 30档</div>
+          <div class="node-dept">总裁办 / 人力资源部</div>
+          <div class="node-subs">子岗位：部门经理、副经理、主任</div>
+        </div>
+        <!-- 中层管理 -->
+        <div class="node node-mgmt" style="top: 240px; left: 80px;" onclick="showDetail('中层管理岗')">
+          <div class="node-title">&#9670; 中层管理岗</div>
+          <div class="node-meta">中层管理职层 · 24档</div>
+          <div class="node-dept">生产管理部 / 各车间</div>
+          <div class="node-subs">子岗位：生产管理岗、工段长</div>
+        </div>
+        <!-- 基层管理 -->
+        <div class="node node-mgmt" style="top: 380px; left: 80px;" onclick="showDetail('基层管理岗')">
+          <div class="node-title">&#9654; 基层管理岗</div>
+          <div class="node-meta">基层管理职层 · 17档</div>
+          <div class="node-dept">各车间 / 职能部门</div>
+          <div class="node-subs">子岗位：职能管理岗、班长、副班长</div>
+        </div>
+        <!-- 管理骨干 -->
+        <div class="node node-mgmt" style="top: 520px; left: 80px;" onclick="showDetail('管理骨干岗')">
+          <div class="node-title">&#9632; 管理骨干岗</div>
+          <div class="node-meta">初级管理职层 · 12档</div>
+          <div class="node-dept">各车间 / 职能部门</div>
+          <div class="node-subs">子岗位：工资员、统计员、配套员</div>
+        </div>
+
+        <!-- ====== 技术通道节点（右侧） ====== -->
+        <!-- 高级技术 -->
+        <div class="node node-tech" style="top: 100px; right: 80px;" onclick="showDetail('高级技术岗')">
+          <div class="node-title">&#9733; 高级技术岗</div>
+          <div class="node-meta">高级技术职层 · 30档</div>
+          <div class="node-dept">技术部 / 质量管理部</div>
+          <div class="node-subs">子岗位：主任工程师、技术专家</div>
+        </div>
+        <!-- 中级技术 -->
+        <div class="node node-tech" style="top: 240px; right: 80px;" onclick="showDetail('中级技术岗')">
+          <div class="node-title">&#9670; 中级技术岗</div>
+          <div class="node-meta">中级技术职层 · 21档</div>
+          <div class="node-dept">技术部 / 质量管理部</div>
+          <div class="node-subs">子岗位：工程技术岗、质量安全岗</div>
+        </div>
+        <!-- 初级技术 -->
+        <div class="node node-tech" style="top: 380px; right: 80px;" onclick="showDetail('初级技术岗')">
+          <div class="node-title">&#9654; 初级技术岗</div>
+          <div class="node-meta">初级技术职层 · 13档</div>
+          <div class="node-dept">技术部 / 质量管理部</div>
+          <div class="node-subs">子岗位：技术员、质检员、安全员</div>
+        </div>
+        <!-- 技术骨干 -->
+        <div class="node node-tech" style="top: 520px; right: 80px;" onclick="showDetail('技术骨干岗')">
+          <div class="node-title">&#9632; 技术骨干岗</div>
+          <div class="node-meta">初级技术职层 · 10档</div>
+          <div class="node-dept">各车间</div>
+          <div class="node-subs">子岗位：助理技术员、见习技术员</div>
+        </div>
+
+        <!-- ====== 共享入口/转换节点（中间） ====== -->
+        <!-- 通道转换点 -->
+        <div class="node node-bridge" style="top: 650px;" onclick="showDetail('储备学徒岗')">
+          <div class="node-title">&#9733; 储备学徒岗</div>
+          <div class="node-meta">初级操作职层 · 储备级</div>
+          <div class="node-dept">人力资源部</div>
+          <div class="node-subs">子岗位：学徒工、实习生（共同入口，分流至双通道）</div>
+        </div>
+
+        <!-- ====== 所有连接线（SVG） ====== -->
+        <svg id="arrowSvg" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible;">
+          <defs>
+            <marker id="ah-blue" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto">
+              <polygon points="0 0, 10 4, 0 8" fill="#1890ff"/>
+            </marker>
+            <marker id="ah-purple" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto">
+              <polygon points="0 0, 10 4, 0 8" fill="#722ed1"/>
+            </marker>
+            <marker id="ah-green" markerWidth="10" markerHeight="8" refX="10" refY="4" orient="auto">
+              <polygon points="0 0, 10 4, 0 8" fill="#52c41a"/>
+            </marker>
+            <marker id="ah-green-r" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+              <polygon points="10 0, 0 4, 10 8" fill="#52c41a"/>
+            </marker>
+            <marker id="ah-red" markerWidth="12" markerHeight="10" refX="12" refY="5" orient="auto">
+              <polygon points="0 0, 12 5, 0 10" fill="#f5222d"/>
+            </marker>
+            <marker id="ah-red-r" markerWidth="12" markerHeight="10" refX="0" refY="5" orient="auto">
+              <polygon points="12 0, 0 5, 12 10" fill="#f5222d"/>
+            </marker>
+          </defs>
+          <!-- 管理通道箭头：骨干→基层→中层→高层 -->
+          <line class="mgmt-arrow" x1="200" y1="520" x2="200" y2="490" stroke="#1890ff" stroke-width="3" marker-end="url(#ah-blue)"/>
+          <line class="mgmt-arrow" x1="200" y1="380" x2="200" y2="350" stroke="#1890ff" stroke-width="3" marker-end="url(#ah-blue)"/>
+          <line class="mgmt-arrow" x1="200" y1="240" x2="200" y2="210" stroke="#1890ff" stroke-width="3" marker-end="url(#ah-blue)"/>
+          <!-- 技术通道箭头（JS动态设置） -->
+          <line class="tech-arrow" x1="0" y1="520" x2="0" y2="490" stroke="#722ed1" stroke-width="3" marker-end="url(#ah-purple)"/>
+          <line class="tech-arrow" x1="0" y1="380" x2="0" y2="350" stroke="#722ed1" stroke-width="3" marker-end="url(#ah-purple)"/>
+          <line class="tech-arrow" x1="0" y1="240" x2="0" y2="210" stroke="#722ed1" stroke-width="3" marker-end="url(#ah-purple)"/>
+          <!-- 储备学徒分叉箭头（JS动态设置） -->
+          <line class="fork-arrow" x1="0" y1="650" x2="260" y2="590" stroke="#1890ff" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#ah-blue)"/>
+          <line class="fork-arrow2" x1="0" y1="650" x2="0" y2="590" stroke="#722ed1" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#ah-purple)"/>
+          <!-- 横向转换箭头（JS动态设置） -->
+          <line class="bridge-arrow" x1="330" y1="460" x2="0" y2="460" stroke="#52c41a" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#ah-green)" marker-start="url(#ah-green-r)"/>
+          <line class="bridge-arrow" x1="330" y1="320" x2="0" y2="320" stroke="#52c41a" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#ah-green)" marker-start="url(#ah-green-r)"/>
+          <!-- 跨通道晋升红色斜向箭头（单向，从技术岗指向管理岗） -->
+          <line class="cross-arrow" x1="0" y1="0" x2="0" y2="0" stroke="#f5222d" stroke-width="3" marker-end="url(#ah-red)"/>
+          <line class="cross-arrow" x1="0" y1="0" x2="0" y2="0" stroke="#f5222d" stroke-width="3" marker-end="url(#ah-red)"/>
+          <line class="cross-arrow" x1="0" y1="0" x2="0" y2="0" stroke="#f5222d" stroke-width="3" marker-end="url(#ah-red)"/>
+        </svg>
+
+        <!-- 晋升标注 -->
+        <div class="promote-label" style="top: 450px; left: 200px; transform: translateX(-50%);">晋升</div>
+        <div class="promote-label" style="top: 310px; left: 200px; transform: translateX(-50%);">晋升</div>
+        <div class="promote-label" style="top: 170px; left: 200px; transform: translateX(-50%);">晋升</div>
+        <div class="promote-label" style="top: 450px; right: 200px; transform: translateX(50%);">晋升</div>
+        <div class="promote-label" style="top: 310px; right: 200px; transform: translateX(50%);">晋升</div>
+        <div class="promote-label" style="top: 170px; right: 200px; transform: translateX(50%);">晋升</div>
+
+        <!-- 横向转换标注 -->
+        <div class="promote-label" style="top: 440px; left: 50%; transform: translateX(-50%); background: #f6ffed; border-color: #d9f7be; color: #389e0d;">可横向转换</div>
+        <div class="promote-label" style="top: 300px; left: 50%; transform: translateX(-50%); background: #f6ffed; border-color: #d9f7be; color: #389e0d;">可横向转换</div>
+
+      </div>
+
+      <!-- 说明 -->
+      <div style="margin-top: 20px; display: flex; gap: 16px;">
+        <div style="flex: 1; padding: 16px; background: #f0f5ff; border-radius: 6px; border-left: 4px solid #1890ff;">
+          <div style="font-size: 14px; font-weight: 600; color: #096dd9; margin-bottom: 8px;">&#128188; 管理通道</div>
+          <div style="font-size: 13px; color: #666; line-height: 1.8;">
+            <div><b>晋升路径：</b>管理骨干岗 → 基层管理岗 → 中层管理岗 → 高层管理岗</div>
+            <div><b>发展方向：</b>班组长 → 车间主任 → 部门经理 → 高管</div>
+            <div><b>核心能力：</b>团队管理、组织协调、决策判断、战略规划</div>
+          </div>
+        </div>
+        <div style="flex: 1; padding: 16px; background: #f9f0ff; border-radius: 6px; border-left: 4px solid #722ed1;">
+          <div style="font-size: 14px; font-weight: 600; color: #531dab; margin-bottom: 8px;">&#128300; 技术通道</div>
+          <div style="font-size: 13px; color: #666; line-height: 1.8;">
+            <div><b>晋升路径：</b>技术骨干岗 → 初级技术岗 → 中级技术岗 → 高级技术岗</div>
+            <div><b>发展方向：</b>技术员 → 工程师 → 高级工程师 → 技术专家/首席</div>
+            <div><b>核心能力：</b>专业技术、问题解决、创新研发、技术攻关</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; padding: 12px 16px; background: #f6ffed; border-radius: 6px; border-left: 4px solid #52c41a;">
+        <div style="font-size: 13px; color: #666; line-height: 1.6;">
+          <b style="color: #389e0d;">&#9889; 通道转换机制：</b>
+          员工在骨干级和基层级可根据个人发展意愿与能力评估，在管理通道与技术通道之间横向转换。储备学徒岗为双通道共同入口，入职后根据定岗方向分流至相应通道。同层级岗位等级对应，确保发展待遇对等。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var postDetails = {
+  '高层管理岗': { level: '高层管理职层', rank: '高层管理职级-30档', dept: '总裁办', subs: ['部门经理', '副经理', '主任'], duty: '负责公司整体经营管理与战略决策', path: '管理骨干岗 → 基层管理岗 → 中层管理岗 → 高层管理岗' },
+  '中层管理岗': { level: '中层管理职层', rank: '中层管理职级-24档', dept: '生产管理部', subs: ['生产管理岗', '工段长'], duty: '负责部门运营管理与目标达成', path: '基层管理岗 → 中层管理岗' },
+  '基层管理岗': { level: '基层管理职层', rank: '基层管理职级-17档', dept: '各车间/职能部门', subs: ['职能管理岗', '班长', '副班长'], duty: '负责基层团队管理与生产任务执行', path: '管理骨干岗 → 基层管理岗' },
+  '管理骨干岗': { level: '初级管理职层', rank: '基层管理职级-12档', dept: '各车间/职能部门', subs: ['工资员', '统计员', '配套员'], duty: '负责基层管理事务与数据支撑', path: '储备学徒岗 → 管理骨干岗' },
+  '高级技术岗': { level: '高级技术职层', rank: '高级技术职级-30档', dept: '技术部', subs: ['主任工程师', '技术专家'], duty: '负责重大技术方案决策与技术攻关', path: '中级技术岗 → 高级技术岗' },
+  '中级技术岗': { level: '中级技术职层', rank: '中级技术职级-21档', dept: '技术部/质量管理部', subs: ['工程技术岗', '质量安全岗'], duty: '负责工程技术方案设计与质量管理', path: '初级技术岗 → 中级技术岗' },
+  '初级技术岗': { level: '初级技术职层', rank: '初级技术职级-13档', dept: '技术部/质量管理部', subs: ['技术员', '质检员', '安全员'], duty: '负责日常技术支持与质量检验', path: '技术骨干岗 → 初级技术岗' },
+  '技术骨干岗': { level: '初级技术职层', rank: '初级技术职级-10档', dept: '各车间', subs: ['助理技术员', '见习技术员'], duty: '负责现场技术支持与数据采集', path: '储备学徒岗 → 技术骨干岗' },
+  '储备学徒岗': { level: '初级操作职层', rank: '储备级', dept: '人力资源部', subs: ['学徒工', '实习生', '学徒工（装配）', '学徒工（电焊）'], duty: '储备人才培养，入职后分流至管理或技术通道', path: '储备学徒岗 → 管理通道 / 技术通道' }
+};
+
+function showDetail(name) {
+  var d = postDetails[name];
+  if (!d) return;
+  var msg = '【' + name + '】\n\n';
+  msg += '职层：' + d.level + '\n';
+  msg += '职级：' + d.rank + '\n';
+  msg += '所属部门：' + d.dept + '\n';
+  msg += '岗位职责：' + d.duty + '\n';
+  msg += '子岗位：' + d.subs.join('、') + '\n\n';
+  msg += '晋升路径：' + d.path;
+  alert(msg);
+}
+
+var currentPage = 'index_岗位晋升路径图.html';
+
+// 动态计算SVG箭头位置
+function positionArrows() {
+  var container = document.getElementById('dualTrack');
+  var w = container.offsetWidth;
+  var rightX = w - 200;
+  var rightForkX = w - 260;
+  var bridgeRightX = w - 330;
+  var centerX = Math.round(w / 2);
+
+  // 技术通道箭头
+  var techArrows = document.querySelectorAll('.tech-arrow');
+  var techYs = [[520,490],[380,350],[240,210]];
+  techArrows.forEach(function(el, i) {
+    el.setAttribute('x1', rightX);
+    el.setAttribute('x2', rightX);
+    el.setAttribute('y1', techYs[i][0]);
+    el.setAttribute('y2', techYs[i][1]);
+  });
+
+  // 分叉箭头
+  var fork1 = document.querySelector('.fork-arrow');
+  fork1.setAttribute('x1', centerX);
+  fork1.setAttribute('x2', 260);
+
+  var fork2 = document.querySelector('.fork-arrow2');
+  fork2.setAttribute('x1', centerX);
+  fork2.setAttribute('x2', rightForkX);
+
+  // 横向转换箭头
+  var bridgeArrows = document.querySelectorAll('.bridge-arrow');
+  bridgeArrows.forEach(function(el) {
+    el.setAttribute('x2', bridgeRightX);
+  });
+
+  // 跨通道晋升红色斜向箭头：技术岗 → 管理岗（单向，从右向左下）
+  // 高级技术(100) → 中层管理(240)
+  // 中级技术(240) → 基层管理(380)
+  // 初级技术(380) → 管理骨干(520)
+  var crossArrows = document.querySelectorAll('.cross-arrow');
+  var mgmtRightX = 344;    // 管理节点右边缘 (80+24+240)
+  var crossPairs = [
+    [w - 344, 170, mgmtRightX, 240],  // 高级技术 → 中层管理
+    [w - 344, 310, mgmtRightX, 380],  // 中级技术 → 基层管理
+    [w - 344, 450, mgmtRightX, 520]   // 初级技术 → 管理骨干
+  ];
+  crossArrows.forEach(function(el, i) {
+    el.setAttribute('x1', crossPairs[i][0]);
+    el.setAttribute('y1', crossPairs[i][1]);
+    el.setAttribute('x2', crossPairs[i][2]);
+    el.setAttribute('y2', crossPairs[i][3]);
+  });
+}
+
+window.addEventListener('load', positionArrows);
+window.addEventListener('resize', positionArrows);
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>
