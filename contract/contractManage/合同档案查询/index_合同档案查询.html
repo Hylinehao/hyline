@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合同档案查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f0f2f5; }
+    .content-card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input, .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; }
+    .filter-row input { width: 180px; }
+    .filter-row select { width: 160px; color: #999; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .btn-row { display: flex; gap: 8px; margin-left: auto; }
+    .btn { padding: 7px 18px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 34px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #4f6ef7; color: #fff; border-color: #4f6ef7; }
+    .btn-primary:hover { background: #3b5de7; border-color: #3b5de7; color: #fff; }
+    .btn-export { color: #52c41a; border-color: #52c41a; }
+    .btn-export:hover { background: #f6ffed; color: #52c41a; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1200px; }
+    .tbl th { background: #fafafa; padding: 12px; text-align: center; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 12px; border-bottom: 1px solid #f0f0f0; color: #555; text-align: center; }
+    .tbl tr:hover td { background: #fafafa; }
+    .tbl td.left { text-align: left; }
+    .empty { text-align: center; color: #bbb; padding: 40px; font-size: 14px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .link-blue { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .link-blue:hover { text-decoration: underline; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; }
+    .pager input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; text-align: center; }
+    /* Detail Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 60px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 90%; max-width: 800px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; }
+    .modal-header h3 { font-size: 16px; font-weight: 600; color: #333; }
+    .modal-header .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+    .modal-header .close-btn:hover { color: #333; }
+    .modal-body { padding: 24px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
+    .detail-item { display: flex; }
+    .detail-item .dl { width: 100px; color: #999; font-size: 13px; flex-shrink: 0; }
+    .detail-item .dv { color: #333; font-size: 13px; }
+    .detail-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0f0f0; }
+    .detail-section h4 { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid #4f6ef7; }
+    /* ===== 统计卡片 ===== */
+    .stat-cards { display: flex; gap: 10px; margin: 8px 0 12px; flex-wrap: wrap; }
+    .stat-card { min-width: 90px; max-width: 140px; flex: 0 1 auto; background: #f8f9fc; border-radius: 4px; padding: 5px 10px; border-left: 3px solid #d9d9d9; cursor: pointer; transition: box-shadow .2s; }
+    .stat-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.10); }
+    .stat-card .sc-label { font-size: 11px; color: #888; margin-bottom: 2px; }
+    .stat-card .sc-value { font-size: 16px; font-weight: 700; color: #333; }
+    .stat-card.blue { border-left-color: #1890ff; }
+    .stat-card.orange { border-left-color: #fa8c16; }
+    .stat-card.purple { border-left-color: #722ed1; }
+    .stat-card.green { border-left-color: #52c41a; }
+    .date-range { display: inline-flex; align-items: center; gap: 4px; }
+    .date-range input { width: 130px !important; }
+    .date-range .sep { color: #999; font-size: 12px; }
+    /* 合同文本弹窗 */
+    .ct-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1100; background: rgba(0,0,0,0.45); }
+    .ct-overlay.show { display: flex; align-items: center; justify-content: center; }
+    .ct-modal { width: 80vw; height: 80vh; background: #fff; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.18); }
+    .ct-header { height: 42px; background: #1a73e8; color: #fff; display: flex; align-items: center; padding: 0 18px; justify-content: space-between; flex-shrink: 0; }
+    .ct-header h3 { font-size: 15px; font-weight: 600; }
+    .ct-header .close-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+    .ct-header .close-btn:hover { opacity: 0.8; }
+    .ct-body { flex: 1; overflow-y: auto; padding: 24px 32px; font-size: 14px; line-height: 2; color: #333; }
+    .ct-body h4 { text-align: center; font-size: 18px; margin-bottom: 16px; font-weight: 700; }
+    .ct-body p { margin-bottom: 10px; text-indent: 2em; }
+    .ct-body .sign-area { margin-top: 30px; display: flex; justify-content: space-between; }
+    .ct-body .sign-area div { width: 45%; }
+    .ct-body .sign-area .sign-label { color: #888; font-size: 13px; margin-top: 20px; }
+    .ct-body .pdf-viewer { width: 100%; height: 100%; border: none; }
+    .ct-body .pdf-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #999; }
+    .ct-body .pdf-placeholder .pdf-icon { font-size: 64px; margin-bottom: 16px; }
+    .ct-body .pdf-placeholder .pdf-name { font-size: 14px; color: #666; margin-bottom: 8px; }
+    .ct-body .pdf-placeholder .pdf-hint { font-size: 12px; color: #bbb; }
+    /* ===== 合同查阅弹窗 ===== */
+    .review-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1100; background: rgba(0,0,0,0.45); }
+    .review-overlay.show { display: flex; align-items: stretch; justify-content: center; }
+    .review-dialog { width: 90vw; height: 85vh; background: #fff; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.18); }
+    .review-header { height: 48px; background: #1a73e8; color: #fff; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; flex-shrink: 0; }
+    .review-header h3 { font-size: 16px; font-weight: 600; margin: 0; }
+    .review-header .close-btn { background: none; border: none; color: #fff; font-size: 24px; cursor: pointer; line-height: 1; padding: 0; }
+    .review-header .close-btn:hover { opacity: 0.8; }
+    .review-body { flex: 1; display: flex; overflow: hidden; }
+    .review-sidebar { width: 200px; background: #f8f9fc; border-right: 1px solid #e8e8e8; padding: 20px 16px; flex-shrink: 0; overflow-y: auto; }
+    .review-sidebar .sidebar-icon { width: 60px; height: 60px; background: #fff; border-radius: 8px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    .review-sidebar .sidebar-title { text-align: center; font-size: 15px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .review-sidebar .sidebar-item { font-size: 12px; color: #666; margin-bottom: 8px; display: flex; }
+    .review-sidebar .sidebar-item .si-label { width: 80px; color: #999; flex-shrink: 0; }
+    .review-sidebar .sidebar-item .si-value { color: #333; font-weight: 500; }
+    .review-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .review-tabs { display: flex; border-bottom: 1px solid #e8e8e8; padding: 0 20px; flex-shrink: 0; background: #fff; }
+    .review-tab { padding: 12px 20px; font-size: 14px; color: #666; cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; }
+    .review-tab:hover { color: #1a73e8; }
+    .review-tab.active { color: #1a73e8; border-bottom-color: #1a73e8; font-weight: 500; }
+    .review-panel { flex: 1; overflow-y: auto; padding: 20px; }
+    .review-panel.hidden { display: none; }
+    .overview-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .overview-table th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; width: 120px; }
+    .overview-table td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .overview-table tr:hover td { background: #fafafa; }
+    .preview-area { font-family: SimSun, serif; font-size: 14px; line-height: 2; color: #333; padding: 24px 32px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; }
+    .preview-area h3 { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+    .preview-area p { margin-bottom: 8px; }
+    .preview-area .sign-area { margin-top: 30px; display: flex; justify-content: space-between; }
+    .preview-area .sign-area div { width: 45%; }
+    .preview-area .sign-area .sign-label { color: #888; font-size: 13px; margin-top: 20px; }
+    .pdf-viewer-frame { width: 100%; height: 100%; border: none; min-height: 500px; }
+    .pdf-placeholder-box { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 400px; color: #999; }
+    .pdf-placeholder-box .pdf-icon { font-size: 64px; margin-bottom: 16px; }
+    .pdf-placeholder-box .pdf-name { font-size: 14px; color: #666; margin-bottom: 8px; }
+    .pdf-placeholder-box .pdf-hint { font-size: 12px; color: #bbb; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>合同</b><i>/</i><b>合同管理</b><i>/</i><b>合同档案查询</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="content-card">
+      <div class="filter-row">
+        <label>员工姓名</label>
+        <input type="text" id="fName" placeholder="请输入员工姓名">
+        <label>员工编号</label>
+        <input type="text" id="fEmpNo" placeholder="请输入员工编号">
+        <label>合同类型</label>
+        <select id="fType">
+          <option value="">请选择合同类型</option>
+          <option>劳动合同</option>
+          <option>劳务协议</option>
+          <option>实习协议</option>
+          <option>保密协议</option>
+          <option>竞业限制协议</option>
+        </select>
+        <label>合同状态</label>
+        <select id="fStatus">
+          <option value="">请选择状态</option>
+          <option>生效中</option>
+          <option>已到期</option>
+          <option>已终止</option>
+          <option>已解除</option>
+        </select>
+        <label>起始日期</label>
+        <div class="date-range">
+          <input type="date" id="fStartFrom" style="width:130px;">
+          <span class="sep">~</span>
+          <input type="date" id="fStartTo" style="width:130px;">
+        </div>
+        <label>结束日期</label>
+        <div class="date-range">
+          <input type="date" id="fEndFrom" style="width:130px;">
+          <span class="sep">~</span>
+          <input type="date" id="fEndTo" style="width:130px;">
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="resetFilter()">&#128260; 重置</button>
+          <button class="btn btn-export" onclick="doExport()">&#8681; 导出</button>
+        </div>
+      </div>
+      <!-- 统计卡片 -->
+      <div class="stat-cards">
+        <div class="stat-card blue" onclick="quickFilter('即将到期')">
+          <div class="sc-label">合同即将到期</div>
+          <div class="sc-value" id="statExpiring">0</div>
+        </div>
+        <div class="stat-card orange" onclick="quickFilter('过期未续')">
+          <div class="sc-label">过期未续</div>
+          <div class="sc-value" id="statExpired">0</div>
+        </div>
+        <div class="stat-card purple" onclick="quickFilter('在审批中')">
+          <div class="sc-label">在审批中</div>
+          <div class="sc-value" id="statApproving">0</div>
+        </div>
+        <div class="stat-card green" onclick="quickFilter('有效合同')">
+          <div class="sc-label">有效合同</div>
+          <div class="sc-value" id="statValid">0</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>员工编号</th>
+              <th>员工姓名</th>
+              <th>部门</th>
+              <th>合同类型</th>
+              <th>合同编号</th>
+              <th>签订日期</th>
+              <th>起始日期</th>
+              <th>终止日期</th>
+              <th>合同状态</th>
+              <th>文件类型</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 合同查阅弹窗 -->
+<div class="review-overlay" id="reviewOverlay">
+  <div class="review-dialog">
+    <div class="review-header">
+      <h3>合同查阅</h3>
+      <button class="close-btn" onclick="closeReview()">&times;</button>
+    </div>
+    <div class="review-body">
+      <div class="review-sidebar">
+        <div class="sidebar-icon"></div>
+        <div class="sidebar-title" id="reviewSidebarTitle">劳动合同</div>
+        <div class="sidebar-item"><span class="si-label">合同编号：</span><span class="si-value" id="reviewSbNo">—</span></div>
+        <div class="sidebar-item"><span class="si-label">合同起始日期：</span><span class="si-value" id="reviewSbStart">—</span></div>
+        <div class="sidebar-item"><span class="si-label">合同结束日期：</span><span class="si-value" id="reviewSbEnd">—</span></div>
+        <div class="sidebar-item"><span class="si-label">合同期限：</span><span class="si-value" id="reviewSbTerm">—</span></div>
+        <div class="sidebar-item"><span class="si-label">合同状态：</span><span class="si-value" id="reviewSbStatus">—</span></div>
+        <div class="sidebar-item"><span class="si-label">合同标志：</span><span class="si-value" id="reviewSbFlag">—</span></div>
+      </div>
+      <div class="review-main">
+        <div class="review-tabs">
+          <div class="review-tab active" data-rvtab="overview" onclick="switchReviewTab('overview')">概要信息</div>
+          <div class="review-tab" data-rvtab="text" onclick="switchReviewTab('text')">合同文本</div>
+          <div class="review-tab" data-rvtab="pdf" onclick="switchReviewTab('pdf')">pdf</div>
+        </div>
+        <div class="review-panel" id="reviewPanelOverview"></div>
+        <div class="review-panel hidden" id="reviewPanelText"></div>
+        <div class="review-panel hidden" id="reviewPanelPdf"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>合同档案详情</h3>
+      <button class="close-btn" onclick="closeDetail()">&times;</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<script>
+var currentPage = 'index_合同档案查询.html';
+
+var contractData = [
+  { empNo:'EMP001', name:'张三', dept:'装配2班', type:'劳动合同', contractNo:'HT-2024-001', signDate:'2024-01-15', startDate:'2024-01-15', endDate:'2027-01-14', status:'生效中', term:'12', probation:'3个月', salary:'15000', location:'北京', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2024-001.pdf' },
+  { empNo:'EMP002', name:'李四', dept:'小组立9班', type:'劳动合同', contractNo:'HT-2024-002', signDate:'2024-02-01', startDate:'2024-02-01', endDate:'2027-01-31', status:'生效中', term:'36', probation:'3个月', salary:'12000', location:'上海', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2024-002.pdf' },
+  { empNo:'EMP003', name:'王五', dept:'电焊6班', type:'劳动合同', contractNo:'HT-2023-015', signDate:'2023-03-10', startDate:'2023-03-10', endDate:'2026-03-09', status:'生效中', term:'12', probation:'6个月', salary:'13000', location:'北京', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2023-015.pdf' },
+  { empNo:'EMP004', name:'赵六', dept:'综合管理组', type:'劳动合同', contractNo:'HT-2022-008', signDate:'2022-06-01', startDate:'2022-06-01', endDate:'2025-05-31', status:'已到期', term:'36', probation:'3个月', salary:'11000', location:'广州', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2022-008.pdf' },
+  { empNo:'EMP005', name:'孙七', dept:'监护班', type:'劳务协议', contractNo:'HT-2024-010', signDate:'2024-03-20', startDate:'2024-03-20', endDate:'2025-03-19', status:'生效中', term:'36', probation:'无', salary:'8000', location:'深圳', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2024-010.pdf' },
+  { empNo:'EMP006', name:'周八', dept:'电焊2班', type:'实习协议', contractNo:'HT-2024-018', signDate:'2024-07-01', startDate:'2024-07-01', endDate:'2024-12-31', status:'已终止', term:'24', probation:'无', salary:'4000', location:'北京', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2024-018.pdf' },
+  { empNo:'EMP007', name:'吴九', dept:'三供1班', type:'保密协议', contractNo:'HT-2024-022', signDate:'2024-01-15', startDate:'2024-01-15', endDate:'2027-01-14', status:'生效中', term:'12', probation:'无', salary:'-', location:'北京', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2024-022.pdf' },
+  { empNo:'EMP008', name:'郑十', dept:'装1班', type:'竞业限制协议', contractNo:'HT-2023-030', signDate:'2023-09-01', startDate:'2023-09-01', endDate:'2025-08-31', status:'已解除', term:'12', probation:'无', salary:'-', location:'上海', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2023-030.pdf' },
+  { empNo:'EMP009', name:'陈明', dept:'电焊4班', type:'劳动合同', contractNo:'HT-2024-025', signDate:'2024-04-10', startDate:'2024-04-10', endDate:'2027-04-09', status:'生效中', term:'24', probation:'3个月', salary:'18000', location:'北京', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2024-025.pdf' },
+  { empNo:'EMP010', name:'刘芳', dept:'装配2班', type:'劳动合同', contractNo:'HT-2024-028', signDate:'2024-05-20', startDate:'2024-05-20', endDate:'2027-05-19', status:'生效中', term:'24', probation:'6个月', salary:'14000', location:'广州', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2024-028.pdf' },
+  { empNo:'EMP011', name:'杨强', dept:'电焊6班', type:'劳动合同', contractNo:'HT-2023-042', signDate:'2023-08-15', startDate:'2023-08-15', endDate:'2026-08-14', status:'生效中', term:'36', probation:'3个月', salary:'10000', location:'深圳', fileType:'电子版', pdfUrl:'../../../contracts/electronic/HT-2023-042.pdf' },
+  { empNo:'EMP012', name:'黄丽', dept:'结构工区同泽', type:'劳务协议', contractNo:'HT-2024-035', signDate:'2024-06-01', startDate:'2024-06-01', endDate:'2025-05-31', status:'生效中', term:'12', probation:'无', salary:'7000', location:'北京', fileType:'纸质版', pdfUrl:'../../../contracts/paper/HT-2024-035.pdf' },
+];
+
+var pageSize = 10;
+var currentPageNum = 1;
+
+function getFilteredData() {
+  var data = contractData.slice();
+  var name = document.getElementById('fName').value.trim();
+  var empNo = document.getElementById('fEmpNo').value.trim();
+  var type = document.getElementById('fType').value;
+  var status = document.getElementById('fStatus').value;
+  var startFrom = document.getElementById('fStartFrom').value;
+  var startTo = document.getElementById('fStartTo').value;
+  var endFrom = document.getElementById('fEndFrom').value;
+  var endTo = document.getElementById('fEndTo').value;
+  if (name) data = data.filter(function(r) { return r.name.indexOf(name) !== -1; });
+  if (empNo) data = data.filter(function(r) { return r.empNo.indexOf(empNo) !== -1; });
+  if (type) data = data.filter(function(r) { return r.type === type; });
+  if (status) data = data.filter(function(r) { return r.status === status; });
+  if (startFrom) data = data.filter(function(r) { return r.startDate >= startFrom; });
+  if (startTo) data = data.filter(function(r) { return r.startDate <= startTo; });
+  if (endFrom) data = data.filter(function(r) { return r.endDate >= endFrom; });
+  if (endTo) data = data.filter(function(r) { return r.endDate <= endTo; });
+  return data;
+}
+
+function getStatusTag(status) {
+  var cls = 'tag-gray';
+  if (status === '生效中') cls = 'tag-green';
+  else if (status === '已到期') cls = 'tag-orange';
+  else if (status === '已终止' || status === '已解除') cls = 'tag-gray';
+  return '<span class="tag ' + cls + '">' + status + '</span>';
+}
+
+function renderTable() {
+  var data = getFilteredData();
+  var tbody = document.getElementById('tbody');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" class="empty">暂无数据</td></tr>';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+  var total = data.length;
+  var totalPages = Math.ceil(total / pageSize);
+  if (currentPageNum > totalPages) currentPageNum = totalPages;
+  var start = (currentPageNum - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    html += '<tr>';
+    html += '<td>' + r.empNo + '</td>';
+    html += '<td class="left">' + r.name + '</td>';
+    html += '<td>' + r.dept + '</td>';
+    html += '<td>' + r.type + '</td>';
+    html += '<td>' + r.contractNo + '</td>';
+    html += '<td>' + r.signDate + '</td>';
+    html += '<td>' + r.startDate + '</td>';
+    html += '<td>' + r.endDate + '</td>';
+    html += '<td>' + getStatusTag(r.status) + '</td>';
+    html += '<td><span class="tag ' + (r.fileType === '电子版' ? 'tag-blue' : 'tag-orange') + '">' + r.fileType + '</span></td>';
+    html += '<td><a class="link-blue" onclick="showDetail(' + contractData.indexOf(r) + ')">查看</a> <a class="link-blue" style="margin-left:6px;" onclick="viewContractText(' + contractData.indexOf(r) + ')">查看合同</a></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  renderPager(total, totalPages);
+}
+
+function updateStats() {
+  var today = new Date().toISOString().slice(0, 10);
+  var soon = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  var expiring = 0, expired = 0, approving = 0, valid = 0;
+  for (var i = 0; i < contractData.length; i++) {
+    var r = contractData[i];
+    if (r.status === '生效中') {
+      if (r.endDate <= today) { expired++; }
+      else if (r.endDate <= soon) { expiring++; }
+      else { valid++; }
+    } else if (r.status === '在审批中') { approving++; }
+    else if (r.status === '已到期') { expired++; }
+    else { valid++; }
+  }
+  document.getElementById('statExpiring').textContent = expiring;
+  document.getElementById('statExpired').textContent = expired;
+  document.getElementById('statApproving').textContent = approving;
+  document.getElementById('statValid').textContent = valid;
+}
+
+function quickFilter(type) {
+  resetFilter();
+  if (type === '即将到期') {
+    document.getElementById('fStatus').value = '生效中';
+  } else if (type === '过期未续') {
+    document.getElementById('fStatus').value = '已到期';
+  } else if (type === '在审批中') {
+    document.getElementById('fStatus').value = '在审批中';
+  } else if (type === '有效合同') {
+    document.getElementById('fStatus').value = '生效中';
+  }
+  doSearch();
+}
+
+function renderPager(total, totalPages) {
+  var pager = document.getElementById('pager');
+  var html = '<span>共 <b>' + total + '</b> 条</span>';
+  html += '<select onchange="changePageSize(this.value)"><option value="10"' + (pageSize===10?' selected':'') + '>10条/页</option><option value="20"' + (pageSize===20?' selected':'') + '>20条/页</option><option value="50"' + (pageSize===50?' selected':'') + '>50条/页</option></select>';
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum-1) + ')" ' + (currentPageNum<=1?'disabled':'') + '>&lt;</button>';
+  for (var p = 1; p <= Math.min(totalPages, 6); p++) {
+    html += '<button class="pg-btn' + (p === currentPageNum ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+  if (totalPages > 6) {
+    html += '<button class="pg-btn" disabled>...</button>';
+    html += '<button class="pg-btn' + (totalPages === currentPageNum ? ' active' : '') + '" onclick="goPage(' + totalPages + ')">' + totalPages + '</button>';
+  }
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum+1) + ')" ' + (currentPageNum>=totalPages?'disabled':'') + '>&gt;</button>';
+  html += '<span>前往</span><input type="number" id="goPageInput" value="' + currentPageNum + '" min="1" max="' + totalPages + '">';
+  html += '<button class="pg-btn" onclick="goPage(parseInt(document.getElementById(\'goPageInput\').value))">页</button>';
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  var data = getFilteredData();
+  var totalPages = Math.ceil(data.length / pageSize);
+  if (p < 1) p = 1;
+  if (p > totalPages) p = totalPages;
+  currentPageNum = p;
+  renderTable();
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPageNum = 1;
+  renderTable();
+}
+
+function doSearch() { currentPageNum = 1; renderTable(); }
+
+function resetFilter() {
+  document.getElementById('fName').value = '';
+  document.getElementById('fEmpNo').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fStatus').value = '';
+  document.getElementById('fStartFrom').value = '';
+  document.getElementById('fStartTo').value = '';
+  document.getElementById('fEndFrom').value = '';
+  document.getElementById('fEndTo').value = '';
+  currentPageNum = 1;
+  renderTable();
+}
+
+function showDetail(idx) {
+  var r = contractData[idx];
+  var html = '<div class="detail-grid">';
+  html += '<div class="detail-item"><span class="dl">员工编号：</span><span class="dv">' + r.empNo + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">员工姓名：</span><span class="dv">' + r.name + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">所属部门：</span><span class="dv">' + r.dept + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">合同类型：</span><span class="dv">' + r.type + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">合同编号：</span><span class="dv">' + r.contractNo + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">合同状态：</span><span class="dv">' + getStatusTag(r.status) + '</span></div>';
+  html += '</div>';
+  html += '<div class="detail-section"><h4>合同期限</h4><div class="detail-grid">';
+  html += '<div class="detail-item"><span class="dl">签订日期：</span><span class="dv">' + r.signDate + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">合同期限：</span><span class="dv">' + r.term + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">起始日期：</span><span class="dv">' + r.startDate + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">终止日期：</span><span class="dv">' + r.endDate + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">试用期：</span><span class="dv">' + r.probation + '</span></div>';
+  html += '</div></div>';
+  html += '<div class="detail-section"><h4>薪酬信息</h4><div class="detail-grid">';
+  html += '<div class="detail-item"><span class="dl">月薪：</span><span class="dv">' + (r.salary !== '-' ? '¥' + r.salary + ' 元' : '-') + '</span></div>';
+  html += '<div class="detail-item"><span class="dl">工作地点：</span><span class="dv">' + r.location + '</span></div>';
+  html += '</div></div>';
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailModal').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detailModal').classList.remove('show');
+}
+
+function doExport() {
+  var data = getFilteredData();
+  if (data.length === 0) { alert('暂无数据可导出'); return; }
+  var headers = ['员工编号','员工姓名','部门','合同类型','合同编号','签订日期','起始日期','终止日期','合同状态','文件类型'];
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    csv += [r.empNo, r.name, r.dept, r.type, r.contractNo, r.signDate, r.startDate, r.endDate, r.status, r.fileType].join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '合同档案查询_' + new Date().getTime() + '.csv';
+  a.click();
+}
+
+// ===== 查看合同 =====
+var currentReviewIdx = -1;
+
+var contractTextTemplates = {
+  '劳动合同': function(r) {
+    return '<h3>劳动合同书</h3>'
+      + '<p>甲方（用人单位）：________________  法定代表人：________________</p>'
+      + '<p>地址：________________________________</p>'
+      + '<p>乙方（劳动者）：' + r.name + '  身份证号：________________</p>'
+      + '<p>员工编号：' + r.empNo + '  部门：' + r.dept + '</p>'
+      + '<p>根据《中华人民共和国劳动法》和《中华人民共和国劳动合同法》及有关法律法规，甲乙双方在平等自愿、协商一致的基础上，签订本劳动合同，共同遵守。</p>'
+      + '<p style="font-weight:600;">一、合同期限</p>'
+      + '<p>本合同为' + r.term + '期限劳动合同，自' + r.startDate + '起至' + r.endDate + '止。' + (r.probation && r.probation !== '无' ? '其中试用期为' + r.probation + '。' : '') + '</p>'
+      + '<p style="font-weight:600;">二、工作内容和工作地点</p>'
+      + '<p>乙方同意根据甲方工作需要，担任相关岗位工作。乙方的工作地点为' + r.location + '。</p>'
+      + '<p style="font-weight:600;">三、工作时间和休息休假</p>'
+      + '<p>甲方安排乙方执行标准工时制度，每日工作时间不超过八小时，平均每周工作时间不超过四十小时。甲方应保证乙方每周至少休息一日。</p>'
+      + '<p style="font-weight:600;">四、劳动报酬</p>'
+      + '<p>甲方每月以货币形式支付乙方工资' + (r.salary !== '-' ? r.salary + '元' : '按公司薪酬制度执行') + '。</p>'
+      + '<p style="font-weight:600;">五、社会保险和福利待遇</p>'
+      + '<p>甲方依法为乙方缴纳养老保险、医疗保险、失业保险、工伤保险和生育保险。乙方患病或非因工负伤的医疗待遇按照国家和地方有关规定执行。</p>'
+      + '<p style="font-weight:600;">六、劳动争议处理</p>'
+      + '<p>因履行本合同发生的劳动争议，双方应协商解决；协商不成的，可以向劳动争议仲裁委员会申请仲裁。</p>'
+      + '<div class="sign-area"><div>甲方（盖章）：<br><br><div style="display:flex;align-items:center;gap:16px;margin-top:10px;"><div><div class="sign-label">法定代表人（签字）：</div><div class="sign-label">日期：' + r.signDate + '</div></div><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:110px;height:110px;flex-shrink:0;pointer-events:none;"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArcQ" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArcQ" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div></div><div>乙方（签字）：' + r.name + '<br><br><div class="sign-label">日期：' + r.signDate + '</div></div></div>';
+  },
+  '劳务协议': function(r) {
+    return '<h3>劳务协议书</h3>'
+      + '<p>甲方：________________  乙方：' + r.name + '</p>'
+      + '<p>员工编号：' + r.empNo + '  部门：' + r.dept + '</p>'
+      + '<p>经甲乙双方协商一致，就乙方为甲方提供劳务事宜达成如下协议：</p>'
+      + '<p style="font-weight:600;">一、协议期限</p><p>本协议自' + r.startDate + '起至' + r.endDate + '止。</p>'
+      + '<p style="font-weight:600;">二、劳务报酬</p><p>甲方按月支付乙方劳务报酬' + (r.salary !== '-' ? r.salary + '元' : '按约定执行') + '。</p>'
+      + '<div class="sign-area"><div>甲方（盖章）：<br><br><div style="display:flex;align-items:center;gap:16px;margin-top:10px;"><div><div class="sign-label">日期：' + r.signDate + '</div></div><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:110px;height:110px;flex-shrink:0;pointer-events:none;"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArcQ2" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArcQ2" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div></div><div>乙方（签字）：' + r.name + '<br><br><div class="sign-label">日期：' + r.signDate + '</div></div></div>';
+  },
+  '实习协议': function(r) {
+    return '<h3>实习协议书</h3>'
+      + '<p>甲方（实习单位）：________________  乙方（实习生）：' + r.name + '</p>'
+      + '<p>员工编号：' + r.empNo + '  部门：' + r.dept + '</p>'
+      + '<p>经双方协商一致，签订本实习协议。</p>'
+      + '<p style="font-weight:600;">一、实习期限</p><p>自' + r.startDate + '起至' + r.endDate + '止。</p>'
+      + '<p style="font-weight:600;">二、实习补贴</p><p>甲方每月向乙方支付实习补贴' + (r.salary !== '-' ? r.salary + '元' : '按约定执行') + '。</p>'
+      + '<div class="sign-area"><div>甲方（盖章）：<br><br><div style="display:flex;align-items:center;gap:16px;margin-top:10px;"><div><div class="sign-label">日期：' + r.signDate + '</div></div><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:110px;height:110px;flex-shrink:0;pointer-events:none;"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArcQ3" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArcQ3" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div></div><div>乙方（签字）：' + r.name + '<br><br><div class="sign-label">日期：' + r.signDate + '</div></div></div>';
+  },
+  '保密协议': function(r) {
+    return '<h3>保密协议</h3>'
+      + '<p>甲方：________________  乙方：' + r.name + '（' + r.empNo + '）</p>'
+      + '<p>鉴于乙方在甲方任职期间将接触到甲方的商业秘密，经双方协商一致签订本协议。</p>'
+      + '<p style="font-weight:600;">一、保密范围</p><p>乙方应对在任职期间获知的甲方商业秘密、技术秘密及其他机密信息严格保密。</p>'
+      + '<p style="font-weight:600;">二、保密期限</p><p>自' + r.startDate + '起至' + r.endDate + '止。</p>'
+      + '<div class="sign-area"><div>甲方（盖章）：<br><br><div style="display:flex;align-items:center;gap:16px;margin-top:10px;"><div><div class="sign-label">日期：' + r.signDate + '</div></div><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:110px;height:110px;flex-shrink:0;pointer-events:none;"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArcQ4" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArcQ4" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div></div><div>乙方（签字）：' + r.name + '<br><br><div class="sign-label">日期：' + r.signDate + '</div></div></div>';
+  },
+  '竞业限制协议': function(r) {
+    return '<h3>竞业限制协议</h3>'
+      + '<p>甲方：________________  乙方：' + r.name + '（' + r.empNo + '）</p>'
+      + '<p>为保护甲方合法权益，经双方协商一致签订本协议。</p>'
+      + '<p style="font-weight:600;">一、竞业限制范围</p><p>乙方在离职后不得到与甲方有竞争关系的单位工作，不得自营与甲方同类的业务。</p>'
+      + '<p style="font-weight:600;">二、限制期限</p><p>自' + r.startDate + '起至' + r.endDate + '止。</p>'
+      + '<div class="sign-area"><div>甲方（盖章）：<br><br><div style="display:flex;align-items:center;gap:16px;margin-top:10px;"><div><div class="sign-label">日期：' + r.signDate + '</div></div><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="width:110px;height:110px;flex-shrink:0;pointer-events:none;"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArcQ5" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArcQ5" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div></div><div>乙方（签字）：' + r.name + '<br><br><div class="sign-label">日期：' + r.signDate + '</div></div></div>';
+  }
+};
+
+function switchReviewTab(tab) {
+  var tabs = document.querySelectorAll('.review-tabs .review-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    var t = tabs[i].getAttribute('data-rvtab');
+    tabs[i].classList.toggle('active', t === tab);
+  }
+  document.getElementById('reviewPanelOverview').classList.toggle('hidden', tab !== 'overview');
+  document.getElementById('reviewPanelText').classList.toggle('hidden', tab !== 'text');
+  document.getElementById('reviewPanelPdf').classList.toggle('hidden', tab !== 'pdf');
+}
+
+function viewContractText(idx) {
+  currentReviewIdx = idx;
+  var r = contractData[idx];
+  
+  // 侧边栏
+  document.getElementById('reviewSidebarTitle').textContent = r.type;
+  document.getElementById('reviewSbNo').textContent = r.contractNo || '—';
+  document.getElementById('reviewSbStart').textContent = r.startDate || '—';
+  document.getElementById('reviewSbEnd').textContent = r.endDate || '—';
+  document.getElementById('reviewSbTerm').textContent = (r.term ? r.term + ' 月' : '—');
+  document.getElementById('reviewSbStatus').textContent = r.status || '—';
+  document.getElementById('reviewSbFlag').textContent = '新签';
+  
+  // 概要信息
+  var overviewHtml = '<table class="overview-table">';
+  overviewHtml += '<tr><th>人员类别</th><td>' + (r.dept || '—') + '</td><th>合同编号</th><td>' + (r.contractNo || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>签订次数</th><td>1</td><th>审批状态</th><td>通过</td></tr>';
+  overviewHtml += '<tr><th>人员姓名</th><td>' + (r.name || '—') + '</td><th>岗位</th><td>实习生</td></tr>';
+  overviewHtml += '<tr><th>部门</th><td>' + (r.dept || '—') + '</td><th>入职日期</th><td>' + (r.signDate || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>合同状态</th><td>' + (r.status || '—') + '</td><th>试用期限</th><td>' + (r.probation || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>合同期限</th><td>' + (r.term ? r.term + ' 月' : '—') + '</td><th>合同类型</th><td>' + (r.type || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>合同签订单位</th><td>同泽</td><th>工时制度</th><td>标准工时制</td></tr>';
+  overviewHtml += '<tr><th>表内容分类</th><td>—</td><th>试用开始日期</th><td>—</td></tr>';
+  overviewHtml += '<tr><th>试用结束日期</th><td>—</td><th>合同签订日期</th><td>' + (r.signDate || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>合同起始日期</th><td>' + (r.startDate || '—') + '</td><th>合同终止日期</th><td>' + (r.endDate || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>备注</th><td>—</td><th>2008年后签订次数</th><td>1</td></tr>';
+  overviewHtml += '<tr><th>合同附件</th><td>—</td><th>电子签签署状态</th><td>未签署</td></tr>';
+  overviewHtml += '<tr><th>合同标志</th><td>新签</td><th>员工编号</th><td>' + (r.empNo || '—') + '</td></tr>';
+  overviewHtml += '<tr><th>报表名称</th><td>—</td><th>附件</th><td>—</td></tr>';
+  overviewHtml += '<tr><th>合同文件</th><td colspan="3">—</td></tr>';
+  overviewHtml += '</table>';
+  document.getElementById('reviewPanelOverview').innerHTML = overviewHtml;
+  
+  // 合同文本
+  var gen = contractTextTemplates[r.type];
+  var textHtml = gen ? gen(r) : contractTextTemplates['劳动合同'](r);
+  document.getElementById('reviewPanelText').innerHTML = '<div class="preview-area">' + textHtml + '</div>';
+  
+  // PDF
+  if (r.pdfUrl) {
+    document.getElementById('reviewPanelPdf').innerHTML = '<iframe class="pdf-viewer-frame" src="' + r.pdfUrl + '" title="合同PDF"></iframe>';
+  } else {
+    document.getElementById('reviewPanelPdf').innerHTML = '<div class="pdf-placeholder-box"><div class="pdf-icon">📄</div><div class="pdf-name">暂无PDF文件</div><div class="pdf-hint">该合同暂无电子版PDF</div></div>';
+  }
+  
+  // 默认显示概要信息
+  switchReviewTab('overview');
+  document.getElementById('reviewOverlay').classList.add('show');
+}
+
+function closeReview() {
+  document.getElementById('reviewOverlay').classList.remove('show');
+}
+
+renderTable();
+updateStats();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

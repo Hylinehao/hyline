@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>年度收入确认</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    /* ===== 搜索栏 ===== */
+    .search-bar {
+      background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      padding: 16px 20px; margin-bottom: 12px; flex-shrink: 0;
+    }
+    .search-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .search-field { display: flex; flex-direction: column; gap: 4px; }
+    .search-field label { font-size: 12px; color: #999; }
+    .search-field input, .search-field select {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; min-width: 160px;
+    }
+    .search-field input:focus, .search-field select:focus { border-color: #1890ff; }
+    .search-btns { display: flex; gap: 8px; align-items: flex-end; margin-left: auto; }
+    /* ===== 表格区 ===== */
+    .table-panel {
+      flex: 1; background: #fff; border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .table-toolbar {
+      padding: 12px 16px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stat-cards { display: flex; gap: 12px; }
+    .stat-card { background: #fff; border-radius: 6px; padding: 10px 18px; border-left: 4px solid #1890ff; }
+    .stat-card.green { border-left-color: #52c41a; }
+    .stat-card.orange { border-left-color: #faad14; }
+    .stat-card .sc-label { font-size: 12px; color: #999; margin-bottom: 2px; }
+    .stat-card .sc-value { font-size: 20px; font-weight: 700; color: #333; }
+    .table-toolbar-right { display: flex; gap: 8px; }
+    .table-body { flex: 1; overflow-y: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #fafafa; padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap;
+      position: sticky; top: 0; z-index: 1;
+    }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #000; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; text-decoration: underline; }
+    .tbl .checkbox-cell { text-align: center; width: 40px; }
+    .tbl .checkbox-cell input { cursor: pointer; }
+    /* ===== 按钮 ===== */
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px;
+      cursor: pointer; border: 1px solid #d9d9d9; background: #fff;
+      transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; }
+    .btn-link:hover { color: #40a9ff; }
+    /* ===== 标签 ===== */
+    .tag-green { color: #67c23a; background: #f0f9eb; border: 1px solid #c2e7b0; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-red { color: #f56c6c; background: #fef0f0; border: 1px solid #fbc4c4; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-warning { color: #fff; background: #f0ad4e; border: 1px solid #eea236; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    /* ===== 明细表格 ===== */
+    .pos-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    .pos-tbl th { background: #fafafa; padding: 8px 10px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .pos-tbl td { padding: 6px 10px; border: 1px solid #e8e8e8; }
+    .pos-tbl tr.sum-row td { background: #fafafa; font-weight: 600; }
+    /* ===== 分页 ===== */
+    .pager { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #666; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .pager-right { display: flex; gap: 6px; align-items: center; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    /* ===== 弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; }
+    .drow:last-child { border-bottom: none; }
+    .dlbl { width: 130px; min-width: 130px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+    /* ===== 提醒与确认区 ===== */
+    .reminder-box { background: #fff7e6; border: 1px solid #ffd591; border-radius: 4px; padding: 10px 14px; font-size: 13px; color: #d46b08; line-height: 20px; margin-bottom: 12px; }
+    .confirm-box { margin-top: 16px; border-top: 2px dashed #e8e8e8; padding-top: 12px; }
+    .confirm-box label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>福利</b><i>/</i><b>我的薪资</b><i>/</i><b>年度收入确认</b></div>
+    <div class="uinfo"><span>王小明</span><div class="uavatar">王</div></div>
+  </div>
+
+  <div class="page">
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <div class="search-row">
+        <div class="search-field">
+          <label>年份</label>
+          <select id="searchYear">
+            <option value="">全部</option>
+            <option>2025</option>
+            <option>2024</option>
+            <option>2023</option>
+            <option>2022</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>活动名称</label>
+          <input type="text" id="searchActivity" placeholder="请输入活动名称">
+        </div>
+        <div class="search-field">
+          <label>状态</label>
+          <select id="searchStatus">
+            <option value="">全部</option>
+            <option>待确认</option>
+            <option>已确认</option>
+            <option>已逾期</option>
+          </select>
+        </div>
+        <div class="search-btns">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="resetSearch()">&#128260; 重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <div class="stat-cards">
+          <div class="stat-card"><div class="sc-label">确认任务数</div><div class="sc-value" id="statTotal">0</div></div>
+          <div class="stat-card orange"><div class="sc-label">待确认</div><div class="sc-value" id="statPending">0</div></div>
+          <div class="stat-card green"><div class="sc-label">已确认</div><div class="sc-value" id="statConfirmed">0</div></div>
+          <div class="stat-card" style="border-left-color:#722ed1;"><div class="sc-label">累计确认收入（元）</div><div class="sc-value" id="statAmount" style="color:#722ed1;">0</div></div>
+        </div>
+        <div class="table-toolbar-right">
+          <button class="btn btn-success" onclick="openExportDialog()">&#11015; 导出</button>
+        </div>
+      </div>
+      <div class="table-body">
+        <table class="tbl" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pagerInfo">共 0 条</span>
+        <div class="pager-right" id="pagerBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出字段选择弹窗 -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:500px;">
+    <div class="dialog-header"><h3 id="formTitle">选择导出字段</h3><button class="dialog-close" onclick="closeExportDialog()">&times;</button></div>
+    <div class="dialog-body" id="formBody"></div>
+    <div class="dialog-footer" id="formFooter"></div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog" style="width:850px;">
+    <div class="dialog-header"><h3 id="detailTitle">年度收入确认详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer" id="detailFooter"></div>
+  </div>
+</div>
+
+<script>
+// ===== 年度收入确认数据（收入总额由收入项明细自动汇总） =====
+var allTasks = [
+  { id:1, year:'2025', activity:'2025年度员工收入确认', deadline:'2026-08-31', confirmTime:'—', status:'待确认',
+    reminder:'请仔细核对2025年度各项收入明细，确认无误后于截止日期前完成确认；如对收入信息有异议，请联系人力资源部薪酬组（分机 8123）。',
+    remark:'',
+    items:[{name:'基本工资',amount:102000},{name:'岗位津贴',amount:14400},{name:'绩效奖金',amount:26800},{name:'加班费',amount:9650},{name:'年终奖金',amount:22000},{name:'餐补',amount:6000},{name:'交通补贴',amount:3600},{name:'节日补贴',amount:2400}] },
+  { id:2, year:'2024', activity:'2024年度员工收入确认', deadline:'2025-03-31', confirmTime:'2025-03-20', status:'已确认',
+    reminder:'',
+    remark:'',
+    items:[{name:'基本工资',amount:98400},{name:'岗位津贴',amount:13200},{name:'绩效奖金',amount:24500},{name:'加班费',amount:8200},{name:'年终奖金',amount:20000},{name:'餐补',amount:5800},{name:'交通补贴',amount:3600},{name:'节日补贴',amount:2000}] },
+  { id:3, year:'2023', activity:'2023年度员工收入确认', deadline:'2024-03-31', confirmTime:'2024-03-15', status:'已确认',
+    reminder:'',
+    remark:'',
+    items:[{name:'基本工资',amount:93600},{name:'岗位津贴',amount:12000},{name:'绩效奖金',amount:22400},{name:'加班费',amount:7320},{name:'年终奖金',amount:18000},{name:'餐补',amount:5600},{name:'交通补贴',amount:3400}] },
+  { id:4, year:'2022', activity:'2022年度员工收入确认', deadline:'2023-03-31', confirmTime:'—', status:'已逾期',
+    reminder:'',
+    remark:'逾期未线上确认，已由人力资源部线下核实归档',
+    items:[{name:'基本工资',amount:88800},{name:'岗位津贴',amount:10800},{name:'绩效奖金',amount:20600},{name:'加班费',amount:6540},{name:'年终奖金',amount:16000},{name:'餐补',amount:5400},{name:'交通补贴',amount:3200}] }
+];
+
+// ===== 金额汇总与格式化 =====
+function getTotal(r) {
+  var s = 0;
+  for (var i = 0; i < r.items.length; i++) s += r.items[i].amount;
+  return s;
+}
+function fmtMoney(n) {
+  return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+// ===== 分页状态 =====
+var pageSize = 20;
+var currentPage = 1;
+var filteredData = [];
+
+// ===== 列配置 =====
+var columns = [
+  { key:'checkbox', label:'', width:'40px' },
+  { key:'year', label:'年份' },
+  { key:'activity', label:'活动名称' },
+  { key:'total', label:'收入总额（元）' },
+  { key:'deadline', label:'确认截止日期' },
+  { key:'confirmTime', label:'确认时间' },
+  { key:'status', label:'状态' },
+  { key:'op', label:'操作' }
+];
+
+// ===== 搜索 =====
+function doSearch() {
+  var year = document.getElementById('searchYear').value;
+  var activity = document.getElementById('searchActivity').value.trim().toLowerCase();
+  var status = document.getElementById('searchStatus').value;
+
+  filteredData = [];
+  for (var i = 0; i < allTasks.length; i++) {
+    var r = allTasks[i];
+    if (year && r.year !== year) continue;
+    if (activity && r.activity.toLowerCase().indexOf(activity) === -1) continue;
+    if (status && r.status !== status) continue;
+    filteredData.push(r);
+  }
+  currentPage = 1;
+  renderTable();
+}
+
+function resetSearch() {
+  document.getElementById('searchYear').value = '';
+  document.getElementById('searchActivity').value = '';
+  document.getElementById('searchStatus').value = '';
+  filteredData = allTasks.slice();
+  currentPage = 1;
+  renderTable();
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+
+  // 表头
+  var thHtml = '<tr>';
+  for (var c = 0; c < columns.length; c++) {
+    var col = columns[c];
+    if (col.key === 'checkbox') {
+      thHtml += '<th class="checkbox-cell"><input type="checkbox" onclick="toggleAll(this)"></th>';
+    } else {
+      var style = col.width ? 'min-width:' + col.width + ';' : '';
+      thHtml += '<th style="' + style + '">' + col.label + '</th>';
+    }
+  }
+  thHtml += '</tr>';
+  thead.innerHTML = thHtml;
+
+  // 分页
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filteredData.slice(start, start + pageSize);
+
+  // 表体
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr><td colspan="' + columns.length + '" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+  } else {
+    for (var i = 0; i < pageData.length; i++) {
+      var r = pageData[i];
+      var statusHtml = getStatusTag(r.status);
+      html += '<tr>';
+      for (var c = 0; c < columns.length; c++) {
+        var col = columns[c];
+        if (col.key === 'checkbox') {
+          html += '<td class="checkbox-cell"><input type="checkbox"></td>';
+        } else if (col.key === 'activity') {
+          html += '<td><span class="link" onclick="openDetail(' + r.id + ')">' + r.activity + '</span></td>';
+        } else if (col.key === 'total') {
+          html += '<td style="color:#000;font-weight:600;">' + fmtMoney(getTotal(r)) + '</td>';
+        } else if (col.key === 'status') {
+          html += '<td style="text-align:center;">' + statusHtml + '</td>';
+        } else if (col.key === 'op') {
+          var opHtml = '<button class="btn-link" onclick="openDetail(' + r.id + ')">查看</button>';
+          if (r.status === '待确认') opHtml += '<button class="btn-link" style="color:#52c41a;" onclick="openDetail(' + r.id + ')">去确认</button>';
+          html += '<td>' + opHtml + '</td>';
+        } else {
+          html += '<td>' + (r[col.key] || '—') + '</td>';
+        }
+      }
+      html += '</tr>';
+    }
+  }
+  tbody.innerHTML = html;
+
+  // 统计
+  var pendingCount = 0, confirmedCount = 0, confirmedAmount = 0;
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    if (r.status === '待确认') pendingCount++;
+    if (r.status === '已确认') { confirmedCount++; confirmedAmount += getTotal(r); }
+  }
+  document.getElementById('statTotal').textContent = filteredData.length;
+  document.getElementById('statPending').textContent = pendingCount;
+  document.getElementById('statConfirmed').textContent = confirmedCount;
+  document.getElementById('statAmount').textContent = fmtMoney(confirmedAmount);
+
+  // 分页按钮
+  document.getElementById('pagerInfo').textContent = '共 ' + filteredData.length + ' 条';
+  var pgHtml = '';
+  pgHtml += '<span class="pg-btn' + (currentPage <= 1 ? ' active' : '') + '" onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&lt;</span>';
+  for (var p = 1; p <= totalPages; p++) {
+    pgHtml += '<span class="pg-btn' + (p === currentPage ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</span>';
+  }
+  pgHtml += '<span class="pg-btn' + (currentPage >= totalPages ? ' active' : '') + '" onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= totalPages ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&gt;</span>';
+  document.getElementById('pagerBtns').innerHTML = pgHtml;
+}
+
+function goPage(p) {
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+function getStatusTag(status) {
+  if (status === '已确认') return '<span class="tag-green">已确认</span>';
+  if (status === '已逾期') return '<span class="tag-red">已逾期</span>';
+  return '<span class="tag-warning">待确认</span>';
+}
+
+// ===== 详情 =====
+function openDetail(id) {
+  var r = null;
+  for (var i = 0; i < allTasks.length; i++) {
+    if (allTasks[i].id === id) { r = allTasks[i]; break; }
+  }
+  if (!r) return;
+  var total = getTotal(r);
+  var html = '';
+  if (r.reminder) {
+    html += '<div class="reminder-box">&#9888; 活动提醒：' + r.reminder + '</div>';
+  }
+  html += drow('年份', r.year);
+  html += drow('活动名称', r.activity);
+  html += drow('收入总额', '<span style="color:#000;font-weight:600;">￥' + fmtMoney(total) + '</span>');
+  html += drow('确认截止日期', r.deadline);
+  html += drow('确认时间', r.confirmTime);
+  html += drow('状态', getStatusTag(r.status));
+  html += drow('备注', r.remark);
+  // 收入明细
+  html += '<div style="margin-top:16px;border-top:2px dashed #e8e8e8;padding-top:12px;">';
+  html += '<div style="font-size:15px;font-weight:600;color:#333;margin-bottom:8px;">&#128176; ' + r.year + '年度收入明细</div>';
+  html += '<table class="pos-tbl"><thead><tr><th style="width:36px;">序号</th><th>收入项名称</th><th style="width:160px;text-align:right;">金额（元）</th></tr></thead><tbody>';
+  for (var i = 0; i < r.items.length; i++) {
+    html += '<tr><td style="text-align:center;">' + (i + 1) + '</td><td>' + r.items[i].name + '</td><td style="text-align:right;">' + fmtMoney(r.items[i].amount) + '</td></tr>';
+  }
+  html += '<tr class="sum-row"><td colspan="2" style="text-align:right;">合计</td><td style="text-align:right;">' + fmtMoney(total) + '</td></tr>';
+  html += '</tbody></table>';
+  html += '</div>';
+  // 待确认时展示确认操作区
+  if (r.status === '待确认') {
+    html += '<div class="confirm-box">';
+    html += '<label><input type="checkbox" id="confirmCb"> 本人已核对以上 ' + r.year + ' 年度收入信息，确认无误</label>';
+    html += '</div>';
+  }
+  document.getElementById('detailTitle').textContent = r.year + '年度收入确认详情';
+  document.getElementById('detailBody').innerHTML = html;
+  if (r.status === '待确认') {
+    document.getElementById('detailFooter').innerHTML = '<button class="btn" onclick="closeDetail()">取消</button><button class="btn btn-primary" onclick="doConfirm(' + r.id + ')">&#10004; 确认收入信息</button>';
+  } else {
+    document.getElementById('detailFooter').innerHTML = '<button class="btn" onclick="closeDetail()">关闭</button>';
+  }
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function doConfirm(id) {
+  var cb = document.getElementById('confirmCb');
+  if (!cb || !cb.checked) { alert('请先勾选"本人已核对以上收入信息，确认无误"'); return; }
+  for (var i = 0; i < allTasks.length; i++) {
+    if (allTasks[i].id === id) {
+      allTasks[i].status = '已确认';
+      var now = new Date();
+      var mm = ('0' + (now.getMonth() + 1)).slice(-2);
+      var dd = ('0' + now.getDate()).slice(-2);
+      allTasks[i].confirmTime = now.getFullYear() + '-' + mm + '-' + dd;
+      break;
+    }
+  }
+  closeDetail();
+  doSearch();
+  alert('收入确认成功');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+function drow(label, val) {
+  return '<div class="drow"><div class="dlbl">' + label + '</div><div class="dval">' + (val || '--') + '</div></div>';
+}
+
+// ===== 导出（字段选择） =====
+var exportFields = [
+  { key: 'year', label: '年份' },
+  { key: 'activity', label: '活动名称' },
+  { key: 'total', label: '收入总额' },
+  { key: 'deadline', label: '确认截止日期' },
+  { key: 'confirmTime', label: '确认时间' },
+  { key: 'status', label: '状态' },
+  { key: 'remark', label: '备注' }
+];
+
+function openExportDialog() {
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;">';
+  for (var i = 0; i < exportFields.length; i++) {
+    html += '<label style="display:flex;align-items:center;gap:4px;width:140px;font-size:13px;cursor:pointer;"><input type="checkbox" class="export-cb" value="' + exportFields[i].key + '" checked>' + exportFields[i].label + '</label>';
+  }
+  html += '</div>';
+  html += '<div style="margin-top:12px;display:flex;gap:6px;">';
+  html += '<button class="btn" onclick="toggleExportAll(true)" style="font-size:12px;">全选</button>';
+  html += '<button class="btn" onclick="toggleExportAll(false)" style="font-size:12px;">取消全选</button>';
+  html += '</div>';
+  document.getElementById('formBody').innerHTML = html;
+  document.getElementById('formFooter').innerHTML = '<button class="btn" onclick="closeExportDialog()">取消</button><button class="btn btn-primary" onclick="confirmExport()">确定导出</button>';
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function closeExportDialog() { document.getElementById('formOverlay').classList.remove('show'); }
+
+function toggleExportAll(checked) {
+  var cbs = document.querySelectorAll('.export-cb');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = checked;
+}
+
+function confirmExport() {
+  var cbs = document.querySelectorAll('.export-cb:checked');
+  if (cbs.length === 0) { alert('请至少选择一个导出字段'); return; }
+  var selectedKeys = [];
+  for (var i = 0; i < cbs.length; i++) selectedKeys.push(cbs[i].value);
+  doExportWithFields(selectedKeys);
+}
+
+function doExportWithFields(selectedKeys) {
+  var headers = [];
+  for (var k = 0; k < selectedKeys.length; k++) {
+    for (var f = 0; f < exportFields.length; f++) {
+      if (exportFields[f].key === selectedKeys[k]) { headers.push(exportFields[f].label); break; }
+    }
+  }
+  var rows = [];
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    var row = [];
+    for (var j = 0; j < selectedKeys.length; j++) {
+      var key = selectedKeys[j];
+      if (key === 'total') row.push(getTotal(r).toFixed(2));
+      else row.push(r[key] !== undefined ? r[key] : '');
+    }
+    rows.push(row);
+  }
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < rows.length; i++) {
+    csv += rows[i].map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = '年度收入确认.csv'; a.click();
+  URL.revokeObjectURL(url);
+  closeExportDialog();
+}
+
+// ===== 全选 =====
+function toggleAll(cb) {
+  var checks = document.querySelectorAll('#tableBody input[type=checkbox]');
+  for (var i = 0; i < checks.length; i++) checks[i].checked = cb.checked;
+}
+
+// ===== 初始化 =====
+doSearch();
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>收入台账</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+    }
+    .page { flex: 1; padding: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    /* ===== 搜索栏 ===== */
+    .search-bar {
+      background: #fff; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      padding: 16px 20px; margin-bottom: 12px; flex-shrink: 0;
+    }
+    .search-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .search-field { display: flex; flex-direction: column; gap: 4px; }
+    .search-field label { font-size: 12px; color: #999; }
+    .search-field input, .search-field select {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 10px;
+      font-size: 13px; outline: none; transition: border-color .2s; min-width: 160px;
+    }
+    .search-field input:focus, .search-field select:focus { border-color: #1890ff; }
+    .search-btns { display: flex; gap: 8px; align-items: flex-end; margin-left: auto; }
+    /* ===== 表格区 ===== */
+    .table-panel {
+      flex: 1; background: #fff; border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .table-toolbar {
+      padding: 12px 16px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .stat-cards { display: flex; gap: 12px; }
+    .stat-card { background: #fff; border-radius: 6px; padding: 10px 18px; border-left: 4px solid #1890ff; }
+    .stat-card.green { border-left-color: #52c41a; }
+    .stat-card.orange { border-left-color: #faad14; }
+    .stat-card .sc-label { font-size: 12px; color: #999; margin-bottom: 2px; }
+    .stat-card .sc-value { font-size: 20px; font-weight: 700; color: #333; }
+    .table-toolbar-right { display: flex; gap: 8px; }
+    .table-body { flex: 1; overflow-y: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th {
+      background: #fafafa; padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap;
+      position: sticky; top: 0; z-index: 1;
+    }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #000; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .link { color: #1890ff; cursor: pointer; text-decoration: underline; }
+    .tbl .checkbox-cell { text-align: center; width: 40px; }
+    .tbl .checkbox-cell input { cursor: pointer; }
+    /* ===== 按钮 ===== */
+    .btn {
+      padding: 5px 14px; border-radius: 4px; font-size: 13px;
+      cursor: pointer; border: 1px solid #d9d9d9; background: #fff;
+      transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-success { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-success:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; }
+    .btn-link:hover { color: #40a9ff; }
+    /* ===== 标签 ===== */
+    .tag-green { color: #67c23a; background: #f0f9eb; border: 1px solid #c2e7b0; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-warning { color: #fff; background: #f0ad4e; border: 1px solid #eea236; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    .tag-info { color: #1890ff; background: #e6f7ff; border: 1px solid #91d5ff; padding: 2px 8px; border-radius: 3px; font-size: 12px; display: inline-block; }
+    /* ===== 分页 ===== */
+    .pager { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #666; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .pager-right { display: flex; gap: 6px; align-items: center; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    /* ===== 弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 700px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; }
+    .drow:last-child { border-bottom: none; }
+    .dlbl { width: 130px; min-width: 130px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+  </style>
+</head>
+<body>
+
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>福利</b><i>/</i><b>我的薪资</b><i>/</i><b>收入台账</b></div>
+    <div class="uinfo"><span>王小明</span><div class="uavatar">王</div></div>
+  </div>
+
+  <div class="page">
+    <!-- 搜索栏 -->
+    <div class="search-bar">
+      <div class="search-row">
+        <div class="search-field">
+          <label>收入月份</label>
+          <input type="month" id="searchMonth">
+        </div>
+        <div class="search-field">
+          <label>收入项名称</label>
+          <input type="text" id="searchItem" placeholder="请输入收入项名称">
+        </div>
+        <div class="search-field">
+          <label>收入类别</label>
+          <select id="searchCategory">
+            <option value="">全部</option>
+            <option>固定收入</option>
+            <option>绩效奖金</option>
+            <option>加班费</option>
+            <option>津贴补贴</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>状态</label>
+          <select id="searchStatus">
+            <option value="">全部</option>
+            <option value="已入账" selected>已入账</option>
+            <option value="待核算">待核算</option>
+          </select>
+        </div>
+        <div class="search-btns">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="resetSearch()">&#128260; 重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <div class="stat-cards">
+          <div class="stat-card"><div class="sc-label">台账记录数</div><div class="sc-value" id="statTotal">0</div></div>
+          <div class="stat-card green"><div class="sc-label">收入金额合计（元）</div><div class="sc-value" id="statAmount">0</div></div>
+          <div class="stat-card orange"><div class="sc-label">月均收入（元）</div><div class="sc-value" id="statAvg">0</div></div>
+          <div class="stat-card" style="border-left-color:#722ed1;"><div class="sc-label">单笔最高金额（元）</div><div class="sc-value" id="statMax" style="color:#722ed1;">0</div></div>
+        </div>
+        <div class="table-toolbar-right">
+          <button class="btn btn-success" onclick="openExportDialog()">&#11015; 导出</button>
+        </div>
+      </div>
+      <div class="table-body">
+        <table class="tbl" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span id="pagerInfo">共 0 条</span>
+        <div class="pager-right" id="pagerBtns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出字段选择弹窗 -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog" style="width:500px;">
+    <div class="dialog-header"><h3 id="formTitle">选择导出字段</h3><button class="dialog-close" onclick="closeExportDialog()">&times;</button></div>
+    <div class="dialog-body" id="formBody"></div>
+    <div class="dialog-footer" id="formFooter"></div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog" style="width:700px;">
+    <div class="dialog-header"><h3 id="detailTitle">收入台账详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer"><button class="btn" onclick="closeDetail()">关闭</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 收入台账数据（与"我的工资"页面收入项明细保持一致） =====
+var allRecords = [
+  { id:1,  month:'2026-07', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'7月工资核算中' },
+  { id:2,  month:'2026-07', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'' },
+  { id:3,  month:'2026-07', item:'绩效奖金',   category:'绩效奖金', amount:2600,  batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'' },
+  { id:4,  month:'2026-07', item:'加班费',     category:'加班费',   amount:1350,  batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'' },
+  { id:5,  month:'2026-07', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'' },
+  { id:6,  month:'2026-07', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260701', source:'工资核算', recordDate:'2026-07-31', status:'待核算', remark:'' },
+  { id:7,  month:'2026-06', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:8,  month:'2026-06', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:9,  month:'2026-06', item:'绩效奖金',   category:'绩效奖金', amount:2200,  batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:10, month:'2026-06', item:'加班费',     category:'加班费',   amount:900,   batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:11, month:'2026-06', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:12, month:'2026-06', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260601', source:'工资核算', recordDate:'2026-06-30', status:'已入账', remark:'' },
+  { id:13, month:'2026-06', item:'节日补贴',   category:'津贴补贴', amount:800,   batchNo:'JB20260620', source:'单独发放', recordDate:'2026-06-18', status:'已入账', remark:'端午节过节补贴' },
+  { id:14, month:'2026-05', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260501', source:'工资核算', recordDate:'2026-05-31', status:'已入账', remark:'' },
+  { id:15, month:'2026-05', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260501', source:'工资核算', recordDate:'2026-05-31', status:'已入账', remark:'' },
+  { id:16, month:'2026-05', item:'绩效奖金',   category:'绩效奖金', amount:2400,  batchNo:'GZ20260501', source:'工资核算', recordDate:'2026-05-31', status:'已入账', remark:'' },
+  { id:17, month:'2026-05', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260501', source:'工资核算', recordDate:'2026-05-31', status:'已入账', remark:'' },
+  { id:18, month:'2026-05', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260501', source:'工资核算', recordDate:'2026-05-31', status:'已入账', remark:'' },
+  { id:19, month:'2026-04', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:20, month:'2026-04', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:21, month:'2026-04', item:'绩效奖金',   category:'绩效奖金', amount:2100,  batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:22, month:'2026-04', item:'加班费',     category:'加班费',   amount:650,   batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:23, month:'2026-04', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:24, month:'2026-04', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260401', source:'工资核算', recordDate:'2026-04-30', status:'已入账', remark:'' },
+  { id:25, month:'2026-03', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:26, month:'2026-03', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:27, month:'2026-03', item:'绩效奖金',   category:'绩效奖金', amount:2500,  batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:28, month:'2026-03', item:'加班费',     category:'加班费',   amount:1100,  batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:29, month:'2026-03', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:30, month:'2026-03', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260301', source:'工资核算', recordDate:'2026-03-31', status:'已入账', remark:'' },
+  { id:31, month:'2026-03', item:'加班费结算', category:'加班费',   amount:2380,  batchNo:'JB20260315', source:'单独发放', recordDate:'2026-03-15', status:'已入账', remark:'2026年1-2月加班集中结算' },
+  { id:32, month:'2026-02', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260201', source:'工资核算', recordDate:'2026-02-28', status:'已入账', remark:'春节当月出勤天数不足按实际核算' },
+  { id:33, month:'2026-02', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260201', source:'工资核算', recordDate:'2026-02-28', status:'已入账', remark:'' },
+  { id:34, month:'2026-02', item:'绩效奖金',   category:'绩效奖金', amount:1800,  batchNo:'GZ20260201', source:'工资核算', recordDate:'2026-02-28', status:'已入账', remark:'' },
+  { id:35, month:'2026-02', item:'餐补',       category:'津贴补贴', amount:380,   batchNo:'GZ20260201', source:'工资核算', recordDate:'2026-02-28', status:'已入账', remark:'' },
+  { id:36, month:'2026-02', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260201', source:'工资核算', recordDate:'2026-02-28', status:'已入账', remark:'' },
+  { id:37, month:'2026-02', item:'年终奖金',   category:'绩效奖金', amount:30000, batchNo:'NJ20250210', source:'单独发放', recordDate:'2026-02-05', status:'已入账', remark:'2025年度年终奖金' },
+  { id:38, month:'2026-01', item:'基本工资',   category:'固定收入', amount:8500,  batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' },
+  { id:39, month:'2026-01', item:'岗位津贴',   category:'固定收入', amount:1200,  batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' },
+  { id:40, month:'2026-01', item:'绩效奖金',   category:'绩效奖金', amount:2300,  batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' },
+  { id:41, month:'2026-01', item:'加班费',     category:'加班费',   amount:780,   batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' },
+  { id:42, month:'2026-01', item:'餐补',       category:'津贴补贴', amount:500,   batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' },
+  { id:43, month:'2026-01', item:'交通补贴',   category:'津贴补贴', amount:300,   batchNo:'GZ20260101', source:'工资核算', recordDate:'2026-01-31', status:'已入账', remark:'' }
+];
+
+// ===== 金额格式化 =====
+function fmtMoney(n) {
+  return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+// ===== 分页状态 =====
+var pageSize = 20;
+var currentPage = 1;
+var filteredData = [];
+
+// ===== 列配置 =====
+var columns = [
+  { key:'checkbox', label:'', width:'40px' },
+  { key:'month', label:'收入月份' },
+  { key:'item', label:'收入项名称' },
+  { key:'category', label:'收入类别' },
+  { key:'amount', label:'金额（元）' },
+  { key:'batchNo', label:'关联批次号' },
+  { key:'source', label:'来源' },
+  { key:'recordDate', label:'入账日期' },
+  { key:'status', label:'状态' }
+];
+
+// ===== 搜索 =====
+function doSearch() {
+  var month = document.getElementById('searchMonth').value;
+  var item = document.getElementById('searchItem').value.trim().toLowerCase();
+  var category = document.getElementById('searchCategory').value;
+  var status = document.getElementById('searchStatus').value;
+
+  filteredData = [];
+  for (var i = 0; i < allRecords.length; i++) {
+    var r = allRecords[i];
+    if (month && r.month !== month) continue;
+    if (item && r.item.toLowerCase().indexOf(item) === -1) continue;
+    if (category && r.category !== category) continue;
+    if (status && r.status !== status) continue;
+    filteredData.push(r);
+  }
+  currentPage = 1;
+  renderTable();
+}
+
+function resetSearch() {
+  document.getElementById('searchMonth').value = '';
+  document.getElementById('searchItem').value = '';
+  document.getElementById('searchCategory').value = '';
+  document.getElementById('searchStatus').value = '已入账';
+  filteredData = [];
+  for (var i = 0; i < allRecords.length; i++) {
+    if (allRecords[i].status === '已入账') filteredData.push(allRecords[i]);
+  }
+  currentPage = 1;
+  renderTable();
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var thead = document.getElementById('tableHead');
+  var tbody = document.getElementById('tableBody');
+
+  // 表头
+  var thHtml = '<tr>';
+  for (var c = 0; c < columns.length; c++) {
+    var col = columns[c];
+    if (col.key === 'checkbox') {
+      thHtml += '<th class="checkbox-cell"><input type="checkbox" onclick="toggleAll(this)"></th>';
+    } else {
+      var style = col.width ? 'min-width:' + col.width + ';' : '';
+      thHtml += '<th style="' + style + '">' + col.label + '</th>';
+    }
+  }
+  thHtml += '</tr>';
+  thead.innerHTML = thHtml;
+
+  // 分页
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filteredData.slice(start, start + pageSize);
+
+  // 表体
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr><td colspan="' + columns.length + '" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+  } else {
+    for (var i = 0; i < pageData.length; i++) {
+      var r = pageData[i];
+      var statusHtml = r.status === '已入账' ? '<span class="tag-green">已入账</span>' : '<span class="tag-warning">待核算</span>';
+      html += '<tr>';
+      for (var c = 0; c < columns.length; c++) {
+        var col = columns[c];
+        if (col.key === 'checkbox') {
+          html += '<td class="checkbox-cell"><input type="checkbox"></td>';
+        } else if (col.key === 'item') {
+          html += '<td><span class="link" onclick="openDetail(' + r.id + ')">' + r.item + '</span></td>';
+        } else if (col.key === 'amount') {
+          html += '<td style="color:#000;font-weight:600;">' + fmtMoney(r.amount) + '</td>';
+        } else if (col.key === 'status') {
+          html += '<td style="text-align:center;">' + statusHtml + '</td>';
+        } else {
+          html += '<td>' + (r[col.key] || '—') + '</td>';
+        }
+      }
+      html += '</tr>';
+    }
+  }
+  tbody.innerHTML = html;
+
+  // 统计
+  var totalAmount = 0, maxAmount = 0;
+  var monthMap = {};
+  for (var i = 0; i < filteredData.length; i++) {
+    totalAmount += filteredData[i].amount;
+    if (filteredData[i].amount > maxAmount) maxAmount = filteredData[i].amount;
+    monthMap[filteredData[i].month] = true;
+  }
+  var monthCount = 0;
+  for (var m in monthMap) { if (monthMap.hasOwnProperty(m)) monthCount++; }
+  var avgAmount = monthCount > 0 ? totalAmount / monthCount : 0;
+  document.getElementById('statTotal').textContent = filteredData.length;
+  document.getElementById('statAmount').textContent = fmtMoney(totalAmount);
+  document.getElementById('statAvg').textContent = fmtMoney(avgAmount);
+  document.getElementById('statMax').textContent = fmtMoney(maxAmount);
+
+  // 分页按钮
+  document.getElementById('pagerInfo').textContent = '共 ' + filteredData.length + ' 条';
+  var pgHtml = '';
+  pgHtml += '<span class="pg-btn' + (currentPage <= 1 ? ' active' : '') + '" onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&lt;</span>';
+  for (var p = 1; p <= totalPages; p++) {
+    pgHtml += '<span class="pg-btn' + (p === currentPage ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</span>';
+  }
+  pgHtml += '<span class="pg-btn' + (currentPage >= totalPages ? ' active' : '') + '" onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= totalPages ? 'style="pointer-events:none;opacity:0.5;"' : '') + '>&gt;</span>';
+  document.getElementById('pagerBtns').innerHTML = pgHtml;
+}
+
+function goPage(p) {
+  var totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+// ===== 详情 =====
+function openDetail(id) {
+  var r = null;
+  for (var i = 0; i < allRecords.length; i++) {
+    if (allRecords[i].id === id) { r = allRecords[i]; break; }
+  }
+  if (!r) return;
+  var html = '';
+  html += drow('收入月份', r.month);
+  html += drow('收入项名称', r.item);
+  html += drow('收入类别', r.category);
+  html += drow('金额', '<span style="color:#52c41a;font-weight:600;font-size:15px;">￥' + fmtMoney(r.amount) + '</span>');
+  html += drow('关联批次号', r.batchNo);
+  html += drow('来源', r.source);
+  html += drow('入账日期', r.recordDate);
+  html += drow('发放单位', '大连中远海运重工有限公司');
+  html += drow('收款账户', '招商银行 **** **** **** 8888');
+  html += drow('状态', r.status === '已入账' ? '<span class="tag-green">已入账</span>' : '<span class="tag-warning">待核算</span>');
+  html += drow('备注', r.remark);
+  document.getElementById('detailTitle').textContent = r.month + ' ' + r.item + ' 台账详情';
+  document.getElementById('detailBody').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+function drow(label, val) {
+  return '<div class="drow"><div class="dlbl">' + label + '</div><div class="dval">' + (val || '--') + '</div></div>';
+}
+
+// ===== 导出（字段选择） =====
+var exportFields = [
+  { key: 'month', label: '收入月份' },
+  { key: 'item', label: '收入项名称' },
+  { key: 'category', label: '收入类别' },
+  { key: 'amount', label: '金额' },
+  { key: 'batchNo', label: '关联批次号' },
+  { key: 'source', label: '来源' },
+  { key: 'recordDate', label: '入账日期' },
+  { key: 'status', label: '状态' },
+  { key: 'remark', label: '备注' }
+];
+
+function openExportDialog() {
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;">';
+  for (var i = 0; i < exportFields.length; i++) {
+    html += '<label style="display:flex;align-items:center;gap:4px;width:140px;font-size:13px;cursor:pointer;"><input type="checkbox" class="export-cb" value="' + exportFields[i].key + '" checked>' + exportFields[i].label + '</label>';
+  }
+  html += '</div>';
+  html += '<div style="margin-top:12px;display:flex;gap:6px;">';
+  html += '<button class="btn" onclick="toggleExportAll(true)" style="font-size:12px;">全选</button>';
+  html += '<button class="btn" onclick="toggleExportAll(false)" style="font-size:12px;">取消全选</button>';
+  html += '</div>';
+  document.getElementById('formBody').innerHTML = html;
+  document.getElementById('formFooter').innerHTML = '<button class="btn" onclick="closeExportDialog()">取消</button><button class="btn btn-primary" onclick="confirmExport()">确定导出</button>';
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function closeExportDialog() { document.getElementById('formOverlay').classList.remove('show'); }
+
+function toggleExportAll(checked) {
+  var cbs = document.querySelectorAll('.export-cb');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = checked;
+}
+
+function confirmExport() {
+  var cbs = document.querySelectorAll('.export-cb:checked');
+  if (cbs.length === 0) { alert('请至少选择一个导出字段'); return; }
+  var selectedKeys = [];
+  for (var i = 0; i < cbs.length; i++) selectedKeys.push(cbs[i].value);
+  doExportWithFields(selectedKeys);
+}
+
+function doExportWithFields(selectedKeys) {
+  var headers = [];
+  for (var k = 0; k < selectedKeys.length; k++) {
+    for (var f = 0; f < exportFields.length; f++) {
+      if (exportFields[f].key === selectedKeys[k]) { headers.push(exportFields[f].label); break; }
+    }
+  }
+  var rows = [];
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    var row = [];
+    for (var j = 0; j < selectedKeys.length; j++) {
+      var key = selectedKeys[j];
+      if (key === 'amount') row.push(r.amount.toFixed(2));
+      else row.push(r[key] !== undefined ? r[key] : '');
+    }
+    rows.push(row);
+  }
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < rows.length; i++) {
+    csv += rows[i].map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = '收入台账.csv'; a.click();
+  URL.revokeObjectURL(url);
+  closeExportDialog();
+}
+
+// ===== 全选 =====
+function toggleAll(cb) {
+  var checks = document.querySelectorAll('#tableBody input[type=checkbox]');
+  for (var i = 0; i < checks.length; i++) checks[i].checked = cb.checked;
+}
+
+// ===== 初始化 =====
+doSearch();
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

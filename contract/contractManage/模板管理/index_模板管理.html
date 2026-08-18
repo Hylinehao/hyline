@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模板管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f0f2f5; }
+    .content-card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-row input, .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; width: 200px; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .filter-row select { color: #999; }
+    .btn-row { display: flex; gap: 8px; margin-left: auto; }
+    .btn { padding: 7px 18px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 34px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #4f6ef7; color: #fff; border-color: #4f6ef7; }
+    .btn-primary:hover { background: #3b5de7; border-color: #3b5de7; color: #fff; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #fafafa; }
+    .empty { text-align: center; color: #bbb; padding: 40px; font-size: 14px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 30px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 95%; max-width: 1100px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-header h3 { font-size: 18px; font-weight: 600; color: #333; }
+    .modal-header-actions { display: flex; gap: 12px; }
+    .modal-header-actions button { background: none; border: none; cursor: pointer; font-size: 18px; color: #999; padding: 4px; }
+    .modal-header-actions button:hover { color: #333; }
+    .modal-body { padding: 24px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-footer .btn { height: 36px; padding: 8px 24px; font-size: 14px; }
+    .modal-footer .btn-primary { background: #4f6ef7; border-color: #4f6ef7; }
+    .modal-footer .btn-primary:hover { background: #3b5de7; }
+    /* 模板名称弹窗 */
+    .name-modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1100; align-items: center; justify-content: center; }
+    .name-modal-overlay.show { display: flex; }
+    .name-modal { background: #fff; border-radius: 8px; width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .name-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; }
+    .name-modal-header h3 { font-size: 16px; font-weight: 600; color: #333; }
+    .name-modal-header .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+    .name-modal-header .close-btn:hover { color: #333; }
+    .name-modal-body { padding: 24px; }
+    .name-modal-body .form-group { margin-bottom: 16px; }
+    .name-modal-body .form-group label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; }
+    .name-modal-body .form-group label .req { color: #ff4d4f; margin-right: 2px; }
+    .name-modal-body .form-group input, .name-modal-body .form-group select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; box-sizing: border-box; }
+    .name-modal-body .form-group input:focus, .name-modal-body .form-group select:focus { border-color: #4f6ef7; }
+    .name-modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; }
+    .form-group { margin-bottom: 16px; flex-shrink: 0; }
+    .form-group .fg-label { font-size: 14px; color: #333; margin-bottom: 8px; }
+    .form-group .fg-label .required { color: #ff4d4f; margin-right: 2px; }
+    .form-group input, .form-group select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px 12px; font-size: 14px; outline: none; transition: border-color .2s; height: 42px; font-family: inherit; box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus { border-color: #4f6ef7; }
+    .form-group input::placeholder { color: #bbb; }
+    .form-group select { appearance: auto; color: #999; }
+    .form-row-inline { display: flex; gap: 16px; margin-bottom: 16px; flex-shrink: 0; }
+    .form-row-inline .form-group { flex: 1; margin-bottom: 0; }
+    /* 富文本编辑器 */
+    .editor-wrap { flex: 1; display: flex; flex-direction: column; border: 1px solid #d9d9d9; border-radius: 4px; overflow: hidden; min-height: 400px; }
+    .editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid #e8e8e8; background: #fafafa; }
+    .editor-toolbar .tb-sep { width: 1px; height: 20px; background: #d9d9d9; margin: 0 4px; }
+    .editor-toolbar button { width: 30px; height: 30px; border: none; background: none; cursor: pointer; border-radius: 4px; font-size: 14px; color: #555; display: inline-flex; align-items: center; justify-content: center; }
+    .editor-toolbar button:hover { background: #e8e8e8; color: #333; }
+    .editor-toolbar button.active { background: #d6e4ff; color: #4f6ef7; }
+    .editor-toolbar select { height: 28px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 4px; font-size: 12px; outline: none; background: #fff; cursor: pointer; }
+    .editor-toolbar input[type="color"] { width: 28px; height: 28px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 2px; cursor: pointer; background: #fff; }
+    .editor-content { flex: 1; padding: 20px 24px; outline: none; font-size: 14px; line-height: 1.8; color: #333; overflow-y: auto; min-height: 300px; }
+    .editor-content:empty::before { content: '请输入模板内容...'; color: #bbb; }
+    .editor-content table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    .editor-content table td, .editor-content table th { border: 1px solid #d9d9d9; padding: 6px 10px; }
+    .editor-content h1 { font-size: 24px; font-weight: 700; margin: 12px 0 8px; }
+    .editor-content h2 { font-size: 20px; font-weight: 700; margin: 10px 0 6px; }
+    .editor-content h3 { font-size: 16px; font-weight: 600; margin: 8px 0 4px; }
+    /* ===== Web模板设计器 ===== */
+    .designer-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; background: #fff; }
+    .designer-overlay.show { display: flex; flex-direction: column; }
+    .designer-header { height: 44px; background: #1a73e8; color: #fff; display: flex; align-items: center; padding: 0 16px; justify-content: space-between; flex-shrink: 0; }
+    .designer-header h3 { font-size: 16px; font-weight: 600; }
+    .designer-header .close-btn { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 4px 8px; line-height: 1; }
+    .designer-header .close-btn:hover { opacity: 0.8; }
+    .designer-body { flex: 1; display: flex; overflow: hidden; }
+    .designer-sidebar { width: 260px; border-right: 1px solid #e8e8e8; overflow-y: auto; flex-shrink: 0; background: #fafafa; }
+    .designer-sidebar .tree-group { border-bottom: 1px solid #e8e8e8; }
+    .designer-sidebar .tree-group-title { padding: 10px 12px; font-size: 13px; font-weight: 600; color: #333; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+    .designer-sidebar .tree-group-title:hover { background: #f0f0f0; }
+    .designer-sidebar .tree-group-title .arrow { font-size: 10px; transition: transform 0.2s; display: inline-block; width: 14px; text-align: center; }
+    .designer-sidebar .tree-group-title .arrow.open { transform: rotate(90deg); }
+    .designer-sidebar .tree-group-title .group-label { border: 1px solid #4f6ef7; border-radius: 3px; padding: 1px 6px; font-size: 12px; font-weight: 500; color: #4f6ef7; }
+    .designer-sidebar .tree-items { display: none; padding: 4px 0 8px 20px; }
+    .designer-sidebar .tree-items.open { display: block; }
+    .designer-sidebar .tree-item { padding: 4px 12px; font-size: 12px; color: #555; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .designer-sidebar .tree-item:hover { background: #e8f0fe; color: #1a73e8; }
+    .designer-sidebar .tree-sub-group { padding: 6px 12px 4px 20px; }
+    .designer-sidebar .tree-sub-title { font-size: 12px; color: #666; cursor: pointer; display: flex; align-items: center; gap: 4px; padding: 4px 0; user-select: none; }
+    .designer-sidebar .tree-sub-title .arrow { font-size: 9px; transition: transform 0.2s; display: inline-block; width: 12px; }
+    .designer-sidebar .tree-sub-title .arrow.open { transform: rotate(90deg); }
+    .designer-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .designer-toolbar-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 8px 16px; border-bottom: 1px solid #e8e8e8; background: #fff; flex-shrink: 0; }
+    .designer-toolbar-row .tpl-select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 12px; font-size: 13px; outline: none; cursor: pointer; background: #fff; }
+    .designer-toolbar-row .save-btn { background: #fff; border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 16px; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .designer-toolbar-row .save-btn:hover { border-color: #1a73e8; color: #1a73e8; }
+    .designer-editor-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .designer-editor-content { flex: 1; padding: 24px 32px; outline: none; font-size: 14px; line-height: 1.8; color: #333; overflow-y: auto; font-family: arial, sans-serif; }
+    .designer-editor-content h1 { font-size: 22px; font-weight: 700; text-align: center; margin: 16px 0 12px; }
+    .designer-editor-content h2 { font-size: 16px; font-weight: 700; margin: 14px 0 8px; }
+    .designer-editor-content p { margin: 4px 0; }
+    .designer-editor-content input[type="text"] { border: 1px solid #d9d9d9; padding: 2px 6px; font-size: 13px; outline: none; }
+    .designer-footer { height: 28px; border-top: 1px solid #e8e8e8; display: flex; align-items: center; justify-content: flex-end; padding: 0 16px; font-size: 12px; color: #999; flex-shrink: 0; background: #fff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>合同</b><i>/</i><b>合同管理</b><i>/</i><b>模板管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="content-card">
+      <div class="filter-row">
+        <input type="text" id="fName" placeholder="请输入模板名称">
+        <select id="fType">
+          <option value="">请选择模板类型</option>
+          <option>劳动合同</option>
+          <option>劳务协议</option>
+          <option>实习协议</option>
+          <option>保密协议</option>
+          <option>竞业限制协议</option>
+        </select>
+        <select id="fStatus">
+          <option value="">请选择状态</option>
+          <option>启用</option>
+          <option>停用</option>
+        </select>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="renderTable()">&#128269; 搜索</button>
+          <button class="btn" onclick="resetFilter()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openModal()">＋ 新建</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>模板名称</th>
+              <th>模板类型</th>
+              <th>法人单位</th>
+              <th>状态</th>
+              <th>创建人</th>
+              <th>创建时间</th>
+              <th>更新时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 模板名称输入弹窗 -->
+<div class="name-modal-overlay" id="nameModalOverlay">
+  <div class="name-modal">
+    <div class="name-modal-header">
+      <h3>新建模板</h3>
+      <button class="close-btn" onclick="closeNameModal()">&times;</button>
+    </div>
+    <div class="name-modal-body">
+      <div class="form-group">
+        <label><span class="req">*</span>模板名称</label>
+        <input type="text" id="mTemplateName" placeholder="请输入模板名称">
+      </div>
+      <div class="form-group">
+        <label>模板类型</label>
+        <select id="mTemplateType">
+          <option value="">请选择模板类型</option>
+          <option>劳动合同</option>
+          <option>劳务协议</option>
+          <option>实习协议</option>
+          <option>保密协议</option>
+          <option>竞业限制协议</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>法人单位</label>
+        <select id="mLegalUnit">
+          <option value="">请选择法人单位</option>
+          <option>大连中远海运重工有限公司</option>
+          <option>中远海运重工有限公司</option>
+          <option>同泽</option>
+        </select>
+      </div>
+    </div>
+    <div class="name-modal-footer">
+      <button class="btn" onclick="closeNameModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmNewTemplate()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Web模板设计器 -->
+<div class="designer-overlay" id="designerOverlay">
+  <div class="designer-header">
+    <h3>Web模板设计器</h3>
+    <button class="close-btn" onclick="closeDesigner()">&times;</button>
+  </div>
+  <div class="designer-body">
+    <!-- 左侧字段树 -->
+    <div class="designer-sidebar">
+      <div class="tree-group">
+        <div class="tree-group-title" onclick="toggleTreeGroup(this)">
+          <span class="arrow open">&#9654;</span>
+          <span class="group-label">1.字段信息</span>
+        </div>
+        <div class="tree-items open" id="fieldTree">
+          <div class="tree-item">1.合同编号(C41_CONTR...)</div>
+          <div class="tree-item">2.签订次数(C41_C412...)</div>
+          <div class="tree-item">3.审批状态(C41_SIGNED...)</div>
+          <div class="tree-item">4.人员姓名(C41_A0188...)</div>
+          <div class="tree-item">5.合同状态(C41_HT_STA...)</div>
+          <div class="tree-item">6.试用期限（月）(C41_T...)</div>
+          <div class="tree-item">7.合同期限（月）(C41_H...)</div>
+          <div class="tree-item">8.合同类型(C41_HT_TYP...)</div>
+          <div class="tree-item">9.合同签订单位(C41_C41...)</div>
+          <div class="tree-item">10.工时制度(C41_C4130...)</div>
+          <div class="tree-item">11.表内容分类(C41_HTB...)</div>
+          <div class="tree-item">12.试用开始日期(C41_C4...)</div>
+          <div class="tree-item">13.试用结束日期(C41_C4...)</div>
+          <div class="tree-item">14.合同签订日期(C41_SI...)</div>
+          <div class="tree-item">15.合同起始日期(C41_BE...)</div>
+          <div class="tree-item">16.合同终止日期(C41_EN...)</div>
+          <div class="tree-item">17.合同年限（年）(C41_...)</div>
+          <div class="tree-item">18.备注(C41_HT_MEMO...)</div>
+          <div class="tree-item">19.2008年后签订次数(C4...)</div>
+          <div class="tree-item">20.合同附件(C41_C4111...)</div>
+          <div class="tree-item">21.电子签签署状态(C41_...)</div>
+          <div class="tree-item">22.合同标志(C41_HT_SIG...)</div>
+          <div class="tree-item">23.员工编号(C41_A0190...)</div>
+          <div class="tree-item">24.报表名称(C41_RPTID...)</div>
+          <div class="tree-item">25.附件(C41_ATTACHME...)</div>
+          <div class="tree-item">26.合同文件(C41_GUIDC...)</div>
+        </div>
+      </div>
+      <div class="tree-group">
+        <div class="tree-group-title" onclick="toggleTreeGroup(this)">
+          <span class="arrow open">&#9654;</span>
+          <span>2.附表信息</span>
+        </div>
+        <div class="tree-items open">
+          <div class="tree-sub-group">
+            <div class="tree-sub-title" onclick="toggleTreeGroup(this)">
+              <span class="arrow open">&#9654;</span>
+              <span>1.人员基本信息视图</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 右侧编辑器 -->
+    <div class="designer-main">
+      <div class="designer-toolbar-row">
+        <select class="tpl-select"><option>设计模版</option><option>模版1</option><option>模版2</option></select>
+        <button class="save-btn" onclick="doDesignerSave()">&#128190; 保存</button>
+      </div>
+      <div class="designer-editor-wrap">
+        <div class="editor-toolbar" id="editorToolbar">
+          <button onclick="execCmd('bold')" title="加粗"><b>B</b></button>
+          <button onclick="execCmd('italic')" title="斜体"><i>I</i></button>
+          <button onclick="execCmd('underline')" title="下划线"><u>U</u></button>
+          <button onclick="execCmd('strikeThrough')" title="删除线"><s>S</s></button>
+          <div class="tb-sep"></div>
+          <select onchange="execCmd('fontName',this.value);this.value='';" title="字体" style="width:90px">
+            <option value="">字体</option>
+            <option value="宋体">宋体</option>
+            <option value="黑体">黑体</option>
+            <option value="楷体">楷体</option>
+            <option value="微软雅黑">微软雅黑</option>
+            <option value="Arial" selected>arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+          </select>
+          <select onchange="execCmd('fontSize',this.value);this.value='';" title="字号" style="width:70px">
+            <option value="">字号</option>
+            <option value="1">12px</option>
+            <option value="2">14px</option>
+            <option value="3" selected>16px</option>
+            <option value="4">18px</option>
+            <option value="5">24px</option>
+            <option value="6">32px</option>
+            <option value="7">48px</option>
+          </select>
+          <div class="tb-sep"></div>
+          <select onchange="execCmd('formatBlock',this.value);this.value='';" title="段落格式">
+            <option value="">段落格式</option>
+            <option value="p">正文</option>
+            <option value="h1">标题1</option>
+            <option value="h2">标题2</option>
+            <option value="h3">标题3</option>
+            <option value="h4">自定义标题</option>
+          </select>
+          <select onchange="execCmd('formatBlock',this.value);this.value='';" title="样式">
+            <option value="">段落</option>
+            <option value="p">正文</option>
+            <option value="blockquote">引用</option>
+            <option value="pre">预格式化</option>
+          </select>
+          <div class="tb-sep"></div>
+          <button onclick="execCmd('justifyLeft')" title="左对齐">&#8676;</button>
+          <button onclick="execCmd('justifyCenter')" title="居中">&#8596;</button>
+          <button onclick="execCmd('justifyRight')" title="右对齐">&#8677;</button>
+          <button onclick="execCmd('justifyFull')" title="两端对齐">&#8693;</button>
+          <div class="tb-sep"></div>
+          <button onclick="execCmd('insertUnorderedList')" title="无序列表">&#8226;</button>
+          <button onclick="execCmd('insertOrderedList')" title="有序列表">1.</button>
+          <div class="tb-sep"></div>
+          <button onclick="execCmd('indent')" title="增加缩进">&#8674;</button>
+          <button onclick="execCmd('outdent')" title="减少缩进">&#8672;</button>
+          <div class="tb-sep"></div>
+          <button onclick="insertTable()" title="插入表格">&#9638;</button>
+          <button onclick="insertLine()" title="插入横线">&mdash;</button>
+          <div class="tb-sep"></div>
+          <button onclick="execCmd('undo')" title="撤销">&#8617;</button>
+          <button onclick="execCmd('redo')" title="重做">&#8618;</button>
+          <button onclick="clearFormat()" title="清除格式">&#10005;</button>
+          <button onclick="printContent()" title="预览/打印">&#128438;</button>
+        </div>
+        <div class="designer-editor-content" id="designerEditor" contenteditable="true" oninput="updateCharCount()">
+          <h1>劳动合同</h1>
+          <p>甲方： 合同签订单位(C41_C4129)</p>
+          <p>法定代表人或委托代理人：</p>
+          <p>甲方地址：</p>
+          <p><br></p>
+          <p>乙方：<input type="text" value="人员姓名" style="width:120px;"></p>
+          <p>居民身份证号码：<input type="text" value="有效证件号" style="width:140px;"></p>
+          <p>家庭住址： 家庭地址(VIEW_A01_A01311)</p>
+          <p><br></p>
+          <p>根据《中华人民共和国劳动法》，甲乙双方经平等协商同意、自愿签订本合同，共向遵守本合同所列条款。</p>
+          <h2>一、劳动合同期限</h2>
+          <p>第一条 本合同期限类型为 合同期限（月）(C41_HT_TIME) 期限合同。本合同生效日期 合同起始日期(C41_BEGIN_DATE) ，其中试用期 试用期限（月）(C41_TRY_TIME) 个月本合同______终止。</p>
+          <h2>二、工作内容</h2>
+          <p>第二条 乙方同意根据甲方工作需要，担任 岗位(VIEW_A01_J01_E0101) 工作。</p>
+          <p>第三条 乙方应按照甲方的合法要求，按时完成规定的工作数量，达到规定的质量标准。</p>
+          <h2>三、劳动保护和劳动条件</h2>
+          <p>第四条 甲方安排乙方执行________工作制。</p>
+          <p>（一）执行定时工作制的，甲方安排乙方每日工作时间不超过八小时平均每周不超过四十四小时。甲方保证乙方每周至少休息一日，甲方由于工作需要，经与工会和乙方协商后可以延长工作时间，一般每日不得超过一小时，因特殊原因需要延长工作时间的，在保障乙方身体健康的条件下延长工作时间每日不得超过三小时，每月不得超过三十六小时。</p>
+          <p>（二）执行综合计算工时工作制的，平均日和平均周工作时间不超过法定标准工作时间。</p>
+          <p>（三）执行不定时工作制的，在保证完成甲方工作任务的情况下，工作和休息休假乙方自行安排。</p>
+          <p>第五条 甲方安排乙方加班的，应安排乙方同等时间补休或依法支付加班工资；加点的，甲方应支付加点工资。</p>
+          <p>第六条 甲方为乙方提供必要的劳动条件和劳动工具，建立健全生产工艺流程，制定操作规程、工作规范和劳动安全卫生制度及其标准。</p>
+          <p>甲方应按照国家或北京市有关部门的规定组织安排乙方进行健康检查。</p>
+          <p>第七条 甲方负责对乙方进行政治思想、职业道德、业务技术、劳动安全卫生及有关规章制度的教育和培训。</p>
+          <h2>四、劳动报酬</h2>
+          <p>第八条 甲方的工资分配应遵循按劳分配原则。</p>
+          <p>第九条 执行定时工作制或综合计算工时工作制的乙方为甲方工作，甲方每月____日以货币形式支付乙方工资，工资不低于____元，其中试用期间工资为____元。</p>
+          <p>执行不定时工作制的工资支付按________执行。</p>
+          <h2>九、劳动争议处理</h2>
+          <p>第三十八条 因履行本合同发生的劳动争议，当事人可以向本单位劳动争议调解委员会申请调解；调解不成，当事人一方要求仲裁的，应当自劳动争议发生之日起六十日内向____________劳动争议仲裁委员会申请仲裁。当事人一方也可以直接向劳动争议仲裁委员会申请仲裁。对裁决不服的，可以向人民法院提起诉讼。</p>
+          <h2>十、其他</h2>
+          <p>第三十九条 甲方以下规章制度</p>
+          <p>________________________________________________________________________。</p>
+          <p>第四十条本合同未尽事宜或与今后国家、北京市有关规定相悖的,按有关规定执行。</p>
+          <p>第四十一条 本合同一式两份，甲乙双方各执一份。</p>
+          <p><br></p>
+          <p>甲方（盖章）：</p>
+          <p>日期：__________年________月________日</p>
+          <p>乙方（签章）：__________年________月________日</p>
+        </div>
+      </div>
+      <div class="designer-footer">
+        <span>当前已输入<span id="charCount">3664</span>个字符</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentPage = 'index_模板管理.html';
+var data = [
+  { name: '劳动合同模板', type: '劳动合同', legalUnit: '大连中远海运重工有限公司', status: '启用', creator: '张三', createTime: '2025-01-15', updateTime: '2025-06-20', content: '<h1>劳动合同</h1>' },
+  { name: '劳务协议模板', type: '劳务协议', legalUnit: '大连中远海运重工有限公司', status: '启用', creator: '李四', createTime: '2025-02-10', updateTime: '2025-05-18', content: '<h1>劳务协议</h1>' },
+  { name: '实习协议模板', type: '实习协议', legalUnit: '同泽', status: '停用', creator: '王五', createTime: '2025-03-05', updateTime: '2025-04-22', content: '<h1>实习协议</h1>' },
+  { name: '保密协议模板', type: '劳动合同', legalUnit: '大连中远海运重工有限公司', status: '启用', creator: '赵六', createTime: '2025-04-12', updateTime: '2025-07-01', content: '<h1>保密协议</h1>' },
+  { name: '竞业限制协议', type: '劳务协议', legalUnit: '中远海运重工有限公司', status: '启用', creator: '张三', createTime: '2025-05-08', updateTime: '2025-08-15', content: '<h1>竞业限制协议</h1>' }
+];
+var editingIdx = -1;
+var originalTemplateContent = '';
+
+function renderTable() {
+  var fd = data.slice();
+  var n = document.getElementById('fName') ? document.getElementById('fName').value.trim() : '';
+  var t = document.getElementById('fType') ? document.getElementById('fType').value : '';
+  var s = document.getElementById('fStatus') ? document.getElementById('fStatus').value : '';
+  if (n) fd = fd.filter(function(r) { return (r.name || '').indexOf(n) !== -1; });
+  if (t) fd = fd.filter(function(r) { return r.type === t; });
+  if (s) fd = fd.filter(function(r) { return r.status === s; });
+  var tbody = document.getElementById('tbody');
+  if (fd.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无数据</td></tr>';
+  } else {
+    tbody.innerHTML = fd.map(function(r, i) {
+      var statusCls = r.status === '启用' ? 'tag-green' : 'tag-gray';
+      var origIdx = data.indexOf(r);
+      return '<tr><td>' + r.name + '</td><td>' + r.type + '</td><td>' + (r.legalUnit || '—') + '</td><td><span class="tag ' + statusCls + '">' + r.status + '</span></td><td>' + r.creator + '</td><td>' + r.createTime + '</td><td>' + r.updateTime + '</td><td><button style="color:#1890ff;border:none;background:none;cursor:pointer" onclick="editItem(' + origIdx + ')">编辑</button> <button style="color:#ff4d4f;border:none;background:none;cursor:pointer" onclick="deleteItem(' + origIdx + ')">删除</button> <button style="color:#fa8c16;border:none;background:none;cursor:pointer" onclick="toggleStatus(' + origIdx + ')">' + (r.status === '启用' ? '停用' : '启用') + '</button></td></tr>';
+    }).join('');
+  }
+}
+
+function resetFilter() {
+  document.getElementById('fName').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fStatus').value = '';
+  renderTable();
+}
+
+// 富文本编辑器
+function execCmd(cmd, val) {
+  document.execCommand(cmd, false, val || null);
+  document.getElementById('designerEditor').focus();
+}
+function clearFormat() {
+  document.execCommand('removeFormat', false, null);
+  document.getElementById('designerEditor').focus();
+}
+function insertTable() {
+  var rows = prompt('请输入行数', '3');
+  var cols = prompt('请输入列数', '3');
+  if (!rows || !cols) return;
+  rows = parseInt(rows); cols = parseInt(cols);
+  var html = '<table><tbody>';
+  for (var r = 0; r < rows; r++) {
+    html += '<tr>';
+    for (var c = 0; c < cols; c++) {
+      html += r === 0 ? '<th>&nbsp;</th>' : '<td>&nbsp;</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table><p><br></p>';
+  document.execCommand('insertHTML', false, html);
+}
+function insertLine() {
+  document.execCommand('insertHTML', false, '<hr><p><br></p>');
+}
+function printContent() {
+  var content = document.getElementById('designerEditor').innerHTML;
+  var win = window.open('', '_blank');
+  win.document.write('<html><head><title>预览</title><style>body{font-family:SimSun,serif;padding:40px;font-size:14px;line-height:1.8}table{border-collapse:collapse;width:100%}td,th{border:1px solid #333;padding:6px 10px}h1{font-size:24px;text-align:center}h2{font-size:20px}h3{font-size:16px}</style></head><body>' + content + '</body></html>');
+  win.document.close();
+  win.print();
+}
+
+function openModal() {
+  editingIdx = -1;
+  document.getElementById('mTemplateName').value = '';
+  document.getElementById('mTemplateType').value = '';
+  document.getElementById('mLegalUnit').value = '';
+  document.getElementById('nameModalOverlay').classList.add('show');
+}
+
+function closeNameModal() {
+  document.getElementById('nameModalOverlay').classList.remove('show');
+}
+
+function confirmNewTemplate() {
+  var name = document.getElementById('mTemplateName').value.trim();
+  var type = document.getElementById('mTemplateType').value;
+  if (!name) { alert('请输入模板名称'); return; }
+  if (!type) { alert('请选择模板类型'); return; }
+  closeNameModal();
+  // 保留原始模板示例内容，不做任何修改
+  document.getElementById('designerEditor').innerHTML = originalTemplateContent;
+  document.getElementById('designerOverlay').classList.add('show');
+  updateCharCount();
+}
+
+function editItem(idx) {
+  editingIdx = idx;
+  var r = data[idx];
+  document.getElementById('designerEditor').innerHTML = r.content || '';
+  document.getElementById('designerOverlay').classList.add('show');
+  updateCharCount();
+}
+
+function deleteItem(idx) {
+  if (confirm('确认删除模板：' + data[idx].name + '？')) {
+    data.splice(idx, 1);
+    renderTable();
+  }
+}
+
+function toggleStatus(idx) {
+  var r = data[idx];
+  var newStatus = r.status === '启用' ? '停用' : '启用';
+  if (confirm('确认' + newStatus + '模板：' + r.name + '？')) {
+    r.status = newStatus;
+    var now = new Date();
+    r.updateTime = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    renderTable();
+  }
+}
+
+function closeDesigner() {
+  document.getElementById('designerOverlay').classList.remove('show');
+  editingIdx = -1;
+}
+
+function doDesignerSave() {
+  var c = document.getElementById('designerEditor').innerHTML.trim();
+  if (!c || c === '<br>') { alert('请输入模板内容'); return; }
+  var now = new Date();
+  var dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  if (editingIdx >= 0) {
+    data[editingIdx].content = c;
+    data[editingIdx].updateTime = dateStr;
+    alert('更新成功');
+  } else {
+    data.push({
+      name: document.getElementById('mTemplateName').value.trim() || '劳动合同模板',
+      type: document.getElementById('mTemplateType').value || '劳动合同',
+      legalUnit: document.getElementById('mLegalUnit').value || '—',
+      content: c,
+      status: '启用',
+      creator: '管理员',
+      createTime: dateStr,
+      updateTime: dateStr
+    });
+    alert('保存成功');
+  }
+  closeDesigner();
+  renderTable();
+}
+
+function toggleTreeGroup(el) {
+  var arrow = el.querySelector('.arrow');
+  var items = el.nextElementSibling;
+  if (items && items.classList.contains('tree-items')) {
+    items.classList.toggle('open');
+    if (arrow) arrow.classList.toggle('open');
+  }
+}
+
+function updateCharCount() {
+  var editor = document.getElementById('designerEditor');
+  var text = editor.innerText || '';
+  document.getElementById('charCount').textContent = text.length;
+}
+
+renderTable();
+
+// 保存原始模板示例内容
+(function() {
+  var editor = document.getElementById('designerEditor');
+  if (editor) originalTemplateContent = editor.innerHTML;
+})();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>
+

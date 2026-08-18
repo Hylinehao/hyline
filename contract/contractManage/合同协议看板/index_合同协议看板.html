@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合同协议看板</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .summary-table { width: 100%; border-collapse: collapse; }
+    .summary-table th { background: #fafafa; padding: 12px 16px; text-align: left; font-weight: 500; color: #333; border-bottom: 1px solid #e8e8e8; font-size: 14px; }
+    .summary-table td { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; color: #555; font-size: 14px; }
+    .dashboard-row { display: flex; gap: 16px; }
+    .dashboard-card { background: #fff; border-radius: 4px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); flex: 1; min-width: 0; }
+    .dashboard-card:first-child { flex: 1; }
+    .dashboard-card:nth-child(2) { flex: 1.2; }
+    .dashboard-card:nth-child(3) { flex: 1; }
+    .card-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .card-title .icon { font-size: 18px; }
+    .card-title .badge { margin-left: auto; font-size: 13px; color: #999; font-weight: 400; }
+    .stat-cards { display: flex; flex-direction: column; gap: 16px; }
+    .stat-item { border: 1px solid #e8e8e8; border-radius: 8px; padding: 20px; display: flex; align-items: center; gap: 16px; }
+    .stat-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .stat-icon.green { background: #f0f9f0; color: #52c41a; }
+    .stat-icon.blue { background: #e6f7ff; color: #1890ff; }
+    .stat-icon.orange { background: #fff7e6; color: #fa8c16; }
+    .stat-info .stat-label { font-size: 13px; color: #666; margin-bottom: 4px; }
+    .stat-info .stat-value { font-size: 28px; font-weight: 600; color: #333; }
+    .chart-container { display: flex; flex-direction: column; align-items: center; }
+    .chart-container canvas { max-width: 100%; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; justify-content: center; }
+    .chart-legend .legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .chart-legend .legend-color { width: 14px; height: 14px; border-radius: 3px; }
+    .bar-chart-container { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 200px; }
+    .bar-chart-container canvas { max-width: 100%; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>合同</b><i>/</i><b>合同管理</b><i>/</i><b>合同协议看板</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <!-- 汇总表格 -->
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="summary-table">
+        <thead><tr><th>合同主体</th><th>合同即将到期</th><th>过期未续</th><th>在审批中</th><th>有效合同</th></tr></thead>
+        <tbody><tr><td>合计</td><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody>
+      </table>
+    </div>
+    <!-- 看板卡片 -->
+    <div class="dashboard-row">
+      <!-- 年度合同统计 -->
+      <div class="dashboard-card">
+        <div class="card-title"><span class="icon" style="color:#1890ff">&#128200;</span> 年度合同统计 <span class="badge">本年度</span></div>
+        <div class="stat-cards">
+          <div class="stat-item">
+            <div class="stat-icon green">&#128196;</div>
+            <div class="stat-info"><div class="stat-label">续签合同数</div><div class="stat-value">0</div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-icon blue">&#128195;</div>
+            <div class="stat-info"><div class="stat-label">新签合同数</div><div class="stat-value">0</div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-icon orange">&#128194;</div>
+            <div class="stat-info"><div class="stat-label">终止合同数</div><div class="stat-value">0</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- 合同状态分布 -->
+      <div class="dashboard-card">
+        <div class="card-title"><span class="icon" style="color:#1890ff">&#128202;</span> 合同状态分布</div>
+        <div class="chart-container">
+          <canvas id="donutChart" width="260" height="260"></canvas>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-color" style="background:#5b8ff9"></div>即将到期</div>
+            <div class="legend-item"><div class="legend-color" style="background:#5ad8a6"></div>有效合同</div>
+            <div class="legend-item"><div class="legend-color" style="background:#f6bd16"></div>过期未续</div>
+            <div class="legend-item"><div class="legend-color" style="background:#f4664a"></div>在审批中</div>
+            <div class="legend-item"><div class="legend-color" style="background:#73c0de"></div>入职待签</div>
+          </div>
+        </div>
+      </div>
+      <!-- 合同类型分布 -->
+      <div class="dashboard-card">
+        <div class="card-title"><span class="icon" style="color:#1890ff">&#128203;</span> 合同类型分布</div>
+        <div class="bar-chart-container">
+          <canvas id="barChart" width="300" height="220"></canvas>
+          <div class="chart-legend">
+            <div class="legend-item"><div class="legend-color" style="background:#5b8ff9"></div>上月</div>
+            <div class="legend-item"><div class="legend-color" style="background:#5ad8a6"></div>本月</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var currentPage = 'index_合同协议看板.html';
+// 绘制环形图
+function drawDonut() {
+  var canvas = document.getElementById('donutChart');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var cx = 130, cy = 130, r = 100, innerR = 60;
+  var colors = ['#5b8ff9','#5ad8a6','#f6bd16','#f4664a','#73c0de'];
+  var data = [0, 0, 0, 0, 100]; // 全部为入职待签
+  var total = data.reduce(function(a,b){return a+b;},0);
+  if (total === 0) total = 1;
+  var startAngle = -Math.PI / 2;
+  for (var i = 0; i < data.length; i++) {
+    var sliceAngle = (data[i] / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, startAngle, startAngle + sliceAngle);
+    ctx.arc(cx, cy, innerR, startAngle + sliceAngle, startAngle, true);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+    startAngle += sliceAngle;
+  }
+}
+// 绘制柱状图
+function drawBar() {
+  var canvas = document.getElementById('barChart');
+  if (!canvas) return;
+  var ctx = canvas.getContext('2d');
+  var w = canvas.width, h = canvas.height;
+  var padding = { top: 20, right: 20, bottom: 30, left: 40 };
+  var chartW = w - padding.left - padding.right;
+  var chartH = h - padding.top - padding.bottom;
+  // 坐标轴
+  ctx.strokeStyle = '#e8e8e8';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padding.left, padding.top);
+  ctx.lineTo(padding.left, h - padding.bottom);
+  ctx.lineTo(w - padding.right, h - padding.bottom);
+  ctx.stroke();
+  // 无数据提示
+  ctx.fillStyle = '#bbb';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('暂无数据', w / 2, h / 2);
+}
+drawDonut();
+drawBar();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>
