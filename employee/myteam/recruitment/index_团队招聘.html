@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>团队招聘</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 顶部按钮行 ===== */
+    .top-bar { background: #fff; display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+
+    /* ===== 按钮 ===== */
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #333; }
+    .btn:hover { border-color: #4f7df9; color: #4f7df9; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 顶部按钮行 -->
+  <div class="top-bar">
+    <button class="btn">⬇ 导出</button>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>部门</th>
+          <th>姓名</th>
+          <th>工号</th>
+          <th>职级</th>
+          <th>岗位</th>
+          <th>直属上级</th>
+          <th>汇报路径</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+var allData = [];
+
+function renderTable() {
+  var html = '';
+  if (allData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="7">暂无数据</td></tr>';
+  } else {
+    allData.forEach(function(r) {
+      html += '<tr>'
+        + '<td>' + (r.dept || '') + '</td>'
+        + '<td>' + (r.name || '') + '</td>'
+        + '<td>' + (r.no || '') + '</td>'
+        + '<td>' + (r.level || '') + '</td>'
+        + '<td>' + (r.post || '') + '</td>'
+        + '<td>' + (r.supervisor || '') + '</td>'
+        + '<td>' + (r.reportPath || '') + '</td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

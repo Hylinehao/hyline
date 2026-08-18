@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>团队档案</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+    .content { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+    /* ===== 顶部团队信息 ===== */
+    .team-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    .team-name { font-size: 20px; font-weight: 600; color: #333; }
+    .team-date { font-size: 13px; color: #999; margin-top: 4px; }
+    .admin-info { display: flex; align-items: center; gap: 10px; }
+    .admin-avatar { width: 40px; height: 40px; border-radius: 50%; background: #e8e8e8; overflow: hidden; }
+    .admin-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .admin-text { font-size: 13px; color: #333; line-height: 1.5; }
+    .admin-text .role { color: #999; font-size: 12px; }
+
+    /* ===== 待办事项 ===== */
+    .todo-section { margin-bottom: 20px; }
+    .todo-title { font-size: 15px; font-weight: 500; color: #333; margin-bottom: 12px; }
+    .todo-cards { display: flex; gap: 16px; }
+    .todo-card { flex: 1; border-radius: 6px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .todo-card.orange { background: #fff7f0; }
+    .todo-card.blue { background: #f0f5ff; }
+    .todo-card.green { background: #f0faf5; }
+    .todo-card-name { font-size: 14px; color: #333; font-weight: 500; }
+    .todo-card-desc { font-size: 12px; color: #999; margin-top: 6px; }
+    .todo-card-count { font-size: 22px; font-weight: 600; }
+    .todo-card.orange .todo-card-count { color: #fa8c16; }
+    .todo-card.blue .todo-card-count { color: #1890ff; }
+    .todo-card.green .todo-card-count { color: #52c41a; }
+
+    /* ===== 统计卡片 ===== */
+    .stat-cards { display: flex; gap: 16px; margin-bottom: 20px; }
+    .stat-card { flex: 1; border-radius: 6px; padding: 16px 20px; }
+    .stat-card .num { font-size: 28px; font-weight: 700; }
+    .stat-card .label { font-size: 13px; color: #666; margin-top: 4px; }
+    .stat-card.blue { background: #f0f5ff; }
+    .stat-card.blue .num { color: #1890ff; }
+    .stat-card.green { background: #f0faf5; }
+    .stat-card.green .num { color: #52c41a; }
+    .stat-card.purple { background: #f5f0ff; }
+    .stat-card.purple .num { color: #722ed1; }
+    .stat-card.peach { background: #fff7f0; }
+    .stat-card.peach .num { color: #fa8c16; }
+    .stat-card.pink { background: #fff0f6; }
+    .stat-card.pink .num { color: #eb2f96; }
+
+    /* ===== 图表区 ===== */
+    .charts-row { display: flex; gap: 16px; margin-bottom: 20px; }
+    .chart-card { flex: 1; background: #fff; border-radius: 6px; padding: 20px; min-height: 280px; }
+    .chart-card h4 { font-size: 14px; font-weight: 500; color: #333; margin-bottom: 16px; }
+    .chart-placeholder { display: flex; align-items: center; justify-content: center; height: 200px; }
+    .pie-circle { width: 160px; height: 160px; border-radius: 50%; background: #d9d9d9; }
+
+    /* 柱状图占位 */
+    .bar-chart { width: 100%; height: 200px; position: relative; }
+    .bar-chart .y-axis { position: absolute; left: 0; top: 0; bottom: 24px; width: 30px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: #999; text-align: right; padding-right: 6px; }
+    .bar-chart .x-axis { position: absolute; left: 30px; right: 0; bottom: 0; height: 24px; display: flex; justify-content: space-around; font-size: 11px; color: #999; }
+    .bar-chart .grid-lines { position: absolute; left: 30px; right: 0; top: 0; bottom: 24px; }
+    .bar-chart .grid-line { position: absolute; left: 0; right: 0; height: 1px; background: #f0f0f0; }
+
+    /* ===== 人员流动 ===== */
+    .flow-section { background: #fff; border-radius: 6px; padding: 20px 24px; }
+    .flow-title { font-size: 15px; font-weight: 500; color: #333; margin-bottom: 16px; }
+    .flow-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 32px; }
+    .flow-group h5 { font-size: 13px; color: #666; margin-bottom: 8px; font-weight: 500; }
+    .flow-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; }
+    .flow-item .flow-label { color: #666; }
+    .flow-item .flow-value { font-weight: 500; }
+    .flow-item .flow-value.blue { color: #1890ff; }
+    .flow-item .flow-value.red { color: #ff4d4f; }
+    .flow-item .flow-value.orange { color: #fa8c16; }
+    .flow-item .flow-value.green { color: #52c41a; }
+  </style>
+</head>
+<body>
+<div class="main">
+<div class="content">
+
+  <!-- 顶部团队信息 -->
+  <div class="team-header">
+    <div>
+      <div class="team-name">加工班</div>
+      <div class="team-date">成立日期：</div>
+    </div>
+    <div class="admin-info">
+      <div class="admin-avatar"><img src="" alt=""></div>
+      <div class="admin-text">
+        <div>超级管理员</div>
+        <div class="role">假勤管理员、</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 待办事项 -->
+  <div class="todo-section">
+    <div class="todo-title">待办事项</div>
+    <div class="todo-cards">
+      <div class="todo-card orange">
+        <div>
+          <div class="todo-card-name">试用期工作业绩考核</div>
+          <div class="todo-card-desc">待评分0人 · 待定目标0人</div>
+        </div>
+        <div class="todo-card-count">0</div>
+      </div>
+      <div class="todo-card blue">
+        <div>
+          <div class="todo-card-name">试用期能力价值观考核</div>
+          <div class="todo-card-desc">待评分0人</div>
+        </div>
+        <div class="todo-card-count">1</div>
+      </div>
+      <div class="todo-card green">
+        <div>
+          <div class="todo-card-name">见习期评审核核</div>
+          <div class="todo-card-desc">待评分3人</div>
+        </div>
+        <div class="todo-card-count">6</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 统计卡片 -->
+  <div class="stat-cards">
+    <div class="stat-card blue"><div class="num">0</div><div class="label">在职人数</div></div>
+    <div class="stat-card green"><div class="num">0</div><div class="label">正式人员</div></div>
+    <div class="stat-card purple"><div class="num">0</div><div class="label">兼职人员</div></div>
+    <div class="stat-card peach"><div class="num">0</div><div class="label">实习生</div></div>
+    <div class="stat-card pink"><div class="num">0</div><div class="label">外部人员</div></div>
+  </div>
+
+  <!-- 图表区 -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <h4>职级分布</h4>
+      <div class="chart-placeholder"><div class="pie-circle"></div></div>
+    </div>
+    <div class="chart-card">
+      <h4>工龄分布</h4>
+      <div class="bar-chart">
+        <div class="y-axis"><span>1</span><span>0.8</span><span>0.6</span><span>0.4</span><span>0.2</span><span>0</span></div>
+        <div class="grid-lines">
+          <div class="grid-line" style="top:0%"></div>
+          <div class="grid-line" style="top:20%"></div>
+          <div class="grid-line" style="top:40%"></div>
+          <div class="grid-line" style="top:60%"></div>
+          <div class="grid-line" style="top:80%"></div>
+          <div class="grid-line" style="top:100%"></div>
+        </div>
+        <div class="x-axis"><span>1年以下</span><span>1-3年</span><span>3-5年</span><span>5-10年</span><span>10年以上</span></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <h4>学历分布</h4>
+      <div class="chart-placeholder"><div class="pie-circle"></div></div>
+    </div>
+  </div>
+
+  <!-- 人员流动情况 -->
+  <div class="flow-section">
+    <div class="flow-title">人员流动情况</div>
+    <div class="flow-grid">
+      <div class="flow-group">
+        <h5>入职</h5>
+        <div class="flow-item"><span class="flow-label">已发 Offer</span><span class="flow-value blue">5</span></div>
+        <div class="flow-item"><span class="flow-label">待入职</span><span class="flow-value blue">0</span></div>
+      </div>
+      <div class="flow-group">
+        <h5>离职</h5>
+        <div class="flow-item"><span class="flow-label">离职中</span><span class="flow-value red">0</span></div>
+      </div>
+      <div class="flow-group">
+        <h5>试用期</h5>
+        <div class="flow-item"><span class="flow-label">试用中</span><span class="flow-value orange">0</span></div>
+      </div>
+      <div class="flow-group">
+        <h5>调配</h5>
+        <div class="flow-item"><span class="flow-label">即将调入</span><span class="flow-value green">0</span></div>
+        <div class="flow-item"><span class="flow-label">即将调出</span><span class="flow-value green">0</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="../../../menu.js"></script>
+</body>
+</html>

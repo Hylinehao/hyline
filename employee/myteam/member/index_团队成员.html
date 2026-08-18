@@ -1,0 +1,133 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>团队成员</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 顶部按钮行 ===== */
+    .top-bar { background: #fff; display: flex; align-items: center; justify-content: flex-end; padding: 10px 16px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #666; white-space: nowrap; }
+    .filter-row input[type="text"],
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; height: 32px; font-family: inherit; background: #fff; min-width: 160px; }
+    .filter-row input[type="text"]:focus,
+    .filter-row select:focus { border-color: #4f7df9; }
+    .filter-row input::placeholder { color: #bbb; }
+    .filter-row select { color: #bbb; }
+
+    /* ===== 按钮 ===== */
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #333; }
+    .btn:hover { border-color: #4f7df9; color: #4f7df9; }
+    .btn-primary { background: #4f7df9; color: #fff; border-color: #4f7df9; }
+    .btn-primary:hover { background: #6b93fb; border-color: #6b93fb; color: #fff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 顶部按钮行 -->
+  <div class="top-bar">
+    <button class="btn">⬇ 导出</button>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" placeholder="请输入姓名">
+      <label>岗位</label>
+      <select><option value="">请选择</option></select>
+      <label>用工形式</label>
+      <select><option value="">请选择</option></select>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary">＋ 新增实习生</button>
+        <button class="btn btn-primary" onclick="doSearch()">查询</button>
+        <button class="btn" onclick="doReset()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+          <th>姓名</th>
+          <th>工号</th>
+          <th>职级</th>
+          <th>岗位</th>
+          <th>任职类型</th>
+          <th>入职日期</th>
+          <th>人员状态</th>
+          <th>用工形式</th>
+          <th>合同类型</th>
+          <th>合同终止日期</th>
+          <th>集团内工龄</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+var allData = [];
+
+function renderTable() {
+  var html = '';
+  if (allData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="13">暂无数据</td></tr>';
+  } else {
+    allData.forEach(function(r) {
+      html += '<tr>'
+        + '<td><input type="checkbox"></td>'
+        + '<td><a href="#" style="color:#4f7df9;text-decoration:none;">' + (r.name || '') + '</a></td>'
+        + '<td>' + (r.no || '') + '</td>'
+        + '<td>' + (r.level || '') + '</td>'
+        + '<td>' + (r.post || '') + '</td>'
+        + '<td>' + (r.appointType || '') + '</td>'
+        + '<td>' + (r.entryDate || '') + '</td>'
+        + '<td>' + (r.status || '') + '</td>'
+        + '<td>' + (r.workType || '') + '</td>'
+        + '<td>' + (r.contractType || '') + '</td>'
+        + '<td>' + (r.contractEnd || '') + '</td>'
+        + '<td>' + (r.seniority || '') + '</td>'
+        + '<td><a href="#" style="color:#4f7df9;text-decoration:none;">查看</a></td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function doSearch() { renderTable(); }
+function doReset() { renderTable(); }
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

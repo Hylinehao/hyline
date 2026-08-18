@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>超龄申请</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 12px 16px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row input[type="text"]::placeholder { color: #bbb; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; background: #fff; color: #999; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 30px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #4f6ef7; color: #fff; border-color: #4f6ef7; }
+    .btn-primary:hover { background: #3b5de7; border-color: #3b5de7; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .name-link { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+    .status-badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+    .status-badge.passed { background: #f0f9eb; color: #52c41a; border: 1px solid #b7eb8f; }
+    .status-badge.pending { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+    .status-badge.unsubmitted { background: #f5f5f5; color: #999; border: 1px solid #d9d9d9; }
+    .current-node-badge { display: inline-block; padding: 4px 14px; border-radius: 4px; font-size: 12px; white-space: nowrap; color: #1890ff; border: 1px solid #91d5ff; background: #e6f7ff; }
+    .flow-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #1890ff; border: 1px solid #91d5ff; background: #e6f7ff; cursor: pointer; white-space: nowrap; }
+    .flow-btn:hover { background: #bae7ff; border-color: #1890ff; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 13px; color: #666; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    .pager-bar .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; color: #333; }
+    .pager-bar .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager-bar .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager-bar .pg-btn.disabled { color: #ccc; cursor: not-allowed; }
+    .pager-bar select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; text-align: center; outline: none; }
+
+    /* ===== 弹窗 ===== */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 20px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 95%; max-width: 900px; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-height: 95vh; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-header h3 { font-size: 18px; font-weight: 700; color: #333; }
+    .modal-header-actions { display: flex; gap: 12px; }
+    .modal-header-actions button { background: none; border: none; cursor: pointer; font-size: 18px; color: #999; padding: 4px; }
+    .modal-header-actions button:hover { color: #333; }
+    .modal-body { padding: 24px; flex: 1; overflow-y: auto; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-footer .btn { height: 36px; padding: 8px 24px; font-size: 14px; }
+    .modal-footer .btn-primary { background: #4f6ef7; border-color: #4f6ef7; color: #fff; }
+    .modal-footer .btn-primary:hover { background: #3b5de7; }
+
+    /* 表单分区 */
+    .form-section { border: 1px solid #e8e8e8; border-radius: 6px; padding: 20px 24px; margin-bottom: 16px; }
+    .form-section-title { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .form-row { display: flex; align-items: center; margin-bottom: 16px; }
+    .form-row .f-label { width: 120px; text-align: right; padding-right: 12px; font-size: 14px; color: #333; flex-shrink: 0; }
+    .form-row .f-label .req { color: #ff4d4f; margin-right: 2px; }
+    .form-row .f-input { flex: 1; }
+    .form-row .f-input input, .form-row .f-input select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px 12px; font-size: 14px; outline: none; transition: border-color .2s; height: 38px; font-family: inherit; box-sizing: border-box; background: #f5f7fa; }
+    .form-row .f-input input:focus, .form-row .f-input select:focus { border-color: #4f6ef7; background: #fff; }
+    .form-row .f-input input::placeholder, .form-row .f-input select::placeholder { color: #bbb; }
+    .form-row .f-input select { appearance: auto; color: #999; }
+    .form-row .f-input .date-input { position: relative; }
+    .form-row .f-input .date-input::before { content: '\1F4C5'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+    .form-row .f-input .date-input input { padding-left: 32px; }
+
+    /* 附件上传 */
+    .upload-area { border: 1px dashed #d9d9d9; border-radius: 6px; padding: 40px 20px; text-align: center; cursor: pointer; background: #fafafa; }
+    .upload-area:hover { border-color: #4f6ef7; }
+    .upload-area .upload-icon { font-size: 40px; color: #999; margin-bottom: 8px; }
+    .upload-area .upload-text { font-size: 14px; color: #666; margin-bottom: 4px; }
+    .upload-area .upload-hint { font-size: 12px; color: #999; }
+    .sec-notice { text-align: center; font-size: 12px; color: #ff4d4f; margin-top: 12px; }
+
+    /* 流程图弹窗 */
+    .flow-modal { background: #fff; border-radius: 8px; width: 90%; max-width: 800px; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-height: 90vh; }
+    .flow-modal .modal-header h3 { font-size: 18px; }
+    .flow-diagram { display: flex; align-items: center; justify-content: center; padding: 40px 20px; gap: 0; }
+    .flow-node { display: flex; flex-direction: column; align-items: center; min-width: 120px; }
+    .flow-node-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 8px; }
+    .flow-node-icon.start { background: #4f6ef7; color: #fff; }
+    .flow-node-icon.process { background: #4f6ef7; color: #fff; }
+    .flow-node-icon.end { background: #f0f0f0; color: #999; }
+    .flow-node-name { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 4px; }
+    .flow-node-person { font-size: 12px; color: #666; margin-bottom: 2px; }
+    .flow-node-date { font-size: 12px; color: #999; }
+    .flow-line { width: 60px; height: 3px; background: #4f6ef7; margin: 0 8px; flex-shrink: 0; }
+    .flow-line.inactive { background: #d9d9d9; }
+    .flow-reminder { padding: 16px 24px; border-top: 1px solid #f0f0f0; }
+    .flow-reminder .reminder-tip { font-size: 13px; color: #666; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .flow-reminder .reminder-tip .tip-icon { color: #1890ff; font-size: 16px; }
+    .flow-reminder .reminder-label { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 8px; }
+    .flow-reminder textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit; box-sizing: border-box; resize: vertical; height: 80px; }
+    .flow-reminder textarea:focus { border-color: #4f6ef7; }
+    .flow-modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; }
+    .flow-modal-footer .btn-urge { background: #fa8c16; color: #fff; border-color: #fa8c16; padding: 8px 24px; border-radius: 4px; font-size: 14px; cursor: pointer; height: 36px; display: inline-flex; align-items: center; gap: 4px; }
+    .flow-modal-footer .btn-urge:hover { background: #d46b08; }
+    .flow-modal-footer .btn-close2 { padding: 8px 24px; border-radius: 4px; font-size: 14px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; height: 36px; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>岗位</label>
+      <select id="selPost"><option value="">请选择</option><option>船舶装配工</option><option>打磨工（结构）</option><option>船舶电工</option><option>维修钳工</option><option>数控切割工</option><option>架子工</option><option>监护工</option><option>设计员</option><option>工资员</option><option>船舶钣金工</option><option>理料工</option><option>起重工</option><option>油漆工</option><option>岩棉工</option></select>
+      <label>用工形式</label>
+      <select id="selType"><option value="">请选择</option><option>全日制</option><option>劳务派遣</option><option>兼职</option><option>实习生</option></select>
+      <button class="btn btn-primary" onclick="doSearch()">查询</button>
+      <button class="btn btn-outline" onclick="doReset()">重置</button>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        
+        <button class="btn btn-primary" onclick="openOverAgeModal()">+ 发起超龄申请</button>
+        <button class="btn btn-primary" onclick="submitSelected()">提交</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr id="tableHeader">
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>工号</th>
+        <th>职级</th>
+        <th>岗位</th>
+        <th>任职类型</th>
+        <th>入职日期</th>
+        <th>人员状态</th>
+        <th>用工形式</th>
+        <th>合同类型</th>
+        <th>合同终止日期</th>
+        <th>集团内工龄</th>
+        <th>审批状态</th>
+        <th>当前节点</th>
+        <th>操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== 超龄申请弹窗 ===== -->
+<div class="modal-overlay" id="overAgeModal">
+  <div class="modal" id="overAgeModalBox">
+    <div class="modal-header">
+      <h3>超龄申请</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeModal('overAgeModal')" title="关闭">&#x2715;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-section">
+        <div class="form-section-title">员工信息</div>
+        <div class="form-row"><div class="f-label">姓名</div><div class="f-input"><input type="text" id="oName" placeholder="请输入姓名"></div><div style="width:20px"></div><div class="f-label">性别</div><div class="f-input"><select id="oGender"><option value="">请选择</option><option>男</option><option>女</option></select></div></div>
+        <div class="form-row"><div class="f-label">出生日期</div><div class="f-input"><input type="text" id="oBirthDate" placeholder="请输入"></div><div style="width:20px"></div><div class="f-label">入职日期</div><div class="f-input"><input type="text" id="oJoinDate" placeholder="请输入"></div></div>
+        <div class="form-row"><div class="f-label">部门</div><div class="f-input"><input type="text" id="oDept" placeholder="请输入"></div><div style="width:20px"></div><div class="f-label">岗位</div><div class="f-input"><input type="text" id="oPost" placeholder="请输入"></div></div>
+        <div class="form-row"><div class="f-label">职级</div><div class="f-input"><input type="text" id="oLevel" placeholder="请输入"></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+      </div>
+      <div class="form-section">
+        <div class="form-row"><div class="f-label"><span class="req">*</span>超龄员工</div><div class="f-input"><select id="oEmpName"><option value="">请选择</option><option>敢敢</option><option>李依依</option><option>张国庆</option><option>咔咔</option><option>宋豆苗</option><option>古雳侃</option><option>丁天振</option><option>陈明浩</option><option>张青兰</option><option>江美玲</option><option>沙诚心</option><option>傅曙义</option><option>苏康兵</option></select></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>超龄开始时间</div><div class="f-input"><div class="date-input"><input type="text" id="oStartDate" placeholder="请选择"></div></div></div>
+        <div class="form-row"><div class="f-label"><span class="req">*</span>超龄结束时间</div><div class="f-input"><div class="date-input"><input type="text" id="oEndDate" placeholder="请选择"></div></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>超龄原因</div><div class="f-input"><select id="oReason"><option value="">请选择</option><option>技术骨干需要留用</option><option>岗位特殊难以替代</option><option>项目未完成需要延续</option><option>身体条件允许继续工作</option><option>其他</option></select></div></div>
+        <div class="form-row"><div class="f-label">超龄说明</div><div class="f-input"><textarea id="oDescription" placeholder="请输入超龄详细说明" style="width:100%;border:1px solid #d9d9d9;border-radius:4px;padding:8px 12px;font-size:14px;outline:none;font-family:inherit;box-sizing:border-box;background:#f5f7fa;resize:vertical;height:80px;"></textarea></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+        <div class="form-row" style="align-items:flex-start;"><div class="f-label">超龄申请相关附件</div><div class="f-input"><div class="upload-area" onclick="alert('选取文件')"><div class="upload-icon">&#11014;</div><div class="upload-text">点击或拖拽文件上传</div><div class="upload-hint">支持 pdf, doc, xls, ppt, txt 格式，最大 15MB</div></div><div class="sec-notice">本平台为互联网非涉密平台，严禁处理、传输国家秘密</div></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+      </div>
+      
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="submitOverAge()">保存并提交</button>
+      <button class="btn btn-primary" onclick="submitOverAge()">保存</button>
+      <button class="btn" onclick="closeModal('overAgeModal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 审批流程图弹窗 ===== -->
+<div class="modal-overlay" id="flowModal">
+  <div class="flow-modal" id="flowModalBox">
+    <div class="modal-header">
+      <h3>&#128200; 审批流程图</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeFlowModal()" title="关闭">&#x2715;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="flow-diagram" id="flowDiagram">
+        <div class="flow-node">
+          <div class="flow-node-icon start">&#128100;</div>
+          <div class="flow-node-name">发起人</div>
+          <div class="flow-node-person" id="flowInitiator">高国平</div>
+          <div class="flow-node-date">2026-08-01</div>
+        </div>
+        <div class="flow-line"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name" id="flowNodeName">工段长审批</div>
+          <div class="flow-node-person">李明</div>
+          <div class="flow-node-date">2026-08-01</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon end">&#127937;</div>
+          <div class="flow-node-name">结束</div>
+        </div>
+      </div>
+      <div class="flow-reminder">
+        <div class="reminder-tip"><span class="tip-icon">&#8505;</span> 向当前审批节点处理人发送催办通知，提醒尽快处理。</div>
+        <div class="reminder-label">催办备注</div>
+        <textarea placeholder="请输入催办备注">你好，领导，审批已经到您这边了，麻烦尽快审批，谢谢！</textarea>
+      </div>
+    </div>
+    <div class="flow-modal-footer">
+      <button class="btn-urge" onclick="alert('催办通知已发送')">&#128276; 催办</button>
+      <button class="btn-close2" onclick="closeFlowModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var employeeData = [
+  { name:'敢敢', empNo:'0132', level:'P3', post:'船舶装配工', empType:'正式员工', joinDate:'2020-03-15', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2026-07-31', tenure:'6年5个月', approvalStatus:'已通过', currentNode:'工段长审批' },
+  { name:'李依依', empNo:'0134', level:'P2', post:'打磨工（结构）', empType:'正式员工', joinDate:'2019-07-20', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-07-19', tenure:'7年1个月', approvalStatus:'审批中', currentNode:'工段长审批' },
+  { name:'张国庆', empNo:'0138', level:'P3', post:'船舶电工', empType:'正式员工', joinDate:'2018-05-10', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-05-09', tenure:'8年3个月', approvalStatus:'未提交', currentNode:'—' },
+  { name:'咔咔', empNo:'0131', level:'P2', post:'架子工', empType:'正式员工', joinDate:'2019-11-05', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-11-04', tenure:'6年9个月', approvalStatus:'已通过', currentNode:'工段长审批' },
+  { name:'宋豆苗', empNo:'0049', level:'P4', post:'监护工', empType:'正式员工', joinDate:'2017-06-12', status:'在职', workType:'全日制', contractType:'无固定期限合同', contractEnd:'—', tenure:'9年2个月', approvalStatus:'审批中', currentNode:'工段长审批' },
+  { name:'古雳侃', empNo:'0059', level:'P5', post:'设计员', empType:'正式员工', joinDate:'2016-04-20', status:'在职', workType:'全日制', contractType:'无固定期限合同', contractEnd:'—', tenure:'10年4个月', approvalStatus:'未提交', currentNode:'—' },
+  { name:'丁天振', empNo:'0060', level:'P3', post:'工资员', empType:'正式员工', joinDate:'2018-09-01', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-08-31', tenure:'7年11个月', approvalStatus:'已通过', currentNode:'工段长审批' },
+  { name:'陈明浩', empNo:'0130', level:'P2', post:'学徒工（电焊）', empType:'实习生', joinDate:'2020-01-15', status:'在职', workType:'实习生', contractType:'实习协议', contractEnd:'2026-01-14', tenure:'6年7个月', approvalStatus:'未提交', currentNode:'—' },
+  { name:'张青兰', empNo:'0141', level:'P3', post:'船舶钣金工', empType:'正式员工', joinDate:'2019-03-25', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-03-24', tenure:'7年5个月', approvalStatus:'审批中', currentNode:'工段长审批' },
+  { name:'江美玲', empNo:'0140', level:'P2', post:'理料工', empType:'正式员工', joinDate:'2018-11-10', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-11-09', tenure:'7年9个月', approvalStatus:'已通过', currentNode:'工段长审批' },
+  { name:'沙诚心', empNo:'GY0001', level:'P4', post:'起重工', empType:'正式员工', joinDate:'2015-05-08', status:'在职', workType:'全日制', contractType:'无固定期限合同', contractEnd:'—', tenure:'11年3个月', approvalStatus:'未提交', currentNode:'—' },
+  { name:'傅曙义', empNo:'1702489', level:'P2', post:'油漆工', empType:'正式员工', joinDate:'2017-08-22', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-08-21', tenure:'9年', approvalStatus:'审批中', currentNode:'工段长审批' },
+  { name:'苏康兵', empNo:'1806154', level:'P2', post:'岩棉工', empType:'正式员工', joinDate:'2016-12-05', status:'在职', workType:'全日制', contractType:'固定期限合同', contractEnd:'2025-12-04', tenure:'9年8个月', approvalStatus:'已通过', currentNode:'工段长审批' },
+];
+
+var filteredData = employeeData.slice();
+var currentPage = 1;
+var pageSize = 20;
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox"></td>';
+    html += '<td><a class="name-link">' + r.name + '</a></td>';
+    html += '<td>' + r.empNo + '</td>';
+    html += '<td>' + r.level + '</td>';
+    html += '<td>' + r.post + '</td>';
+    html += '<td>' + r.empType + '</td>';
+    html += '<td>' + r.joinDate + '</td>';
+    html += '<td>' + r.status + '</td>';
+    html += '<td>' + r.workType + '</td>';
+    html += '<td>' + r.contractType + '</td>';
+    html += '<td>' + r.contractEnd + '</td>';
+    html += '<td>' + r.tenure + '</td>';
+    var sClass = r.approvalStatus === '已通过' ? 'passed' : r.approvalStatus === '审批中' ? 'pending' : 'unsubmitted';
+    html += '<td><span class="status-badge ' + sClass + '">' + r.approvalStatus + '</span></td>';
+    if (r.currentNode && r.currentNode !== '—') {
+      html += '<td><span class="current-node-badge">' + r.currentNode + '</span></td>';
+    } else {
+      html += '<td><span style="color:#ccc;">—</span></td>';
+    }
+    html += '<td><button class="flow-btn" onclick="openFlowModal(\'' + r.name + '\',\'' + r.currentNode + '\')">&#128200; 流程图</button> <a href="#" class="btn-link" onclick="viewOverAge(\'' + r.name + '\');return false;">查看</a> <a href="#" class="btn-link" onclick="editOverAge(\'' + r.name + '\');return false;">编辑</a> <a href="#" class="btn-link" style="color:#ff4d4f;" onclick="deleteOverAge(\'' + r.name + '\');return false;">删除</a></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var post = document.getElementById('selPost').value;
+  var workType = document.getElementById('selType').value;
+  filteredData = employeeData.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (post && r.post !== post) return false;
+    if (workType && r.workType !== workType) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selPost').value = '';
+  document.getElementById('selType').value = '';
+  filteredData = employeeData.slice();
+  currentPage = 1;
+  renderTable();
+}
+
+function submitSelected() {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]:checked');
+  if (cbs.length === 0) { alert('请先勾选需要提交的人员'); return; }
+  alert('已提交 ' + cbs.length + ' 条超龄申请');
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+// Modal functions
+function openOverAgeModal() {
+  document.getElementById('overAgeModal').classList.add('show');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+function viewOverAge(name) {
+  alert('查看超龄申请详情: ' + name);
+}
+function editOverAge(name) {
+  openOverAgeModal();
+}
+function deleteOverAge(name) {
+  if (confirm('确定要删除该记录吗？')) {
+    alert('已删除记录：' + name);
+  }
+}
+function submitOverAge() {
+  var empName = document.getElementById('oEmpName').value;
+  var startDate = document.getElementById('oStartDate').value;
+  var endDate = document.getElementById('oEndDate').value;
+  var reason = document.getElementById('oReason').value;
+  if (!empName) { alert('请选择超龄员工'); return; }
+  if (!startDate) { alert('请选择超龄开始时间'); return; }
+  if (!endDate) { alert('请选择超龄结束时间'); return; }
+  if (!reason) { alert('请选择超龄原因'); return; }
+  alert('超龄申请提交成功');
+  closeModal('overAgeModal');
+}
+
+// 初始化
+function openFlowModal(name, node) {
+  document.getElementById('flowInitiator').textContent = name;
+  document.getElementById('flowNodeName').textContent = node || '工段长审批';
+  document.getElementById('flowModal').classList.add('show');
+}
+function closeFlowModal() {
+  document.getElementById('flowModal').classList.remove('show');
+}
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

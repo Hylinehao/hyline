@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offer设置</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}.tabs{display:flex;border-bottom:1px solid #e8e8e8;margin-bottom:16px}.tab-item{padding:8px 20px;cursor:pointer;font-size:13px;color:#666;border-bottom:2px solid transparent;transition:all .2s;margin-bottom:-1px}.tab-item:hover{color:#1890ff}.tab-item.active{color:#1890ff;border-bottom-color:#1890ff;font-weight:500}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}.toolbar-left{display:flex;align-items:center;gap:12px}.toolbar-right{display:flex;gap:8px}select,input[type="text"],input[type="date"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus,input[type="date"]:focus{border-color:#1890ff}.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.btn:hover{border-color:#1890ff;color:#1890ff}.btn-primary{background:#1890ff;color:#fff;border-color:#1890ff}.btn-primary:hover{background:#40a9ff;border-color:#40a9ff;color:#fff}.btn-link{border:none;background:none;color:#1890ff;padding:2px 6px;cursor:pointer;font-size:13px}.btn-link:hover{color:#40a9ff;text-decoration:underline}.btn-link.danger{color:#ff4d4f}.btn-link.success{color:#52c41a}.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{background:#fafafa;padding:10px 12px;text-align:left;border:1px solid #e8e8e8;font-weight:500;color:#333;white-space:nowrap}.tbl td{padding:10px 12px;border:1px solid #e8e8e8;color:#555}.tbl tr:hover td{background:#f5f5f5}.pager{margin-top:16px;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;color:#666}.pager .pg-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;background:#fff}.pager .pg-btn:hover{border-color:#1890ff;color:#1890ff}.pager .pg-btn.active{background:#1890ff;color:#fff;border-color:#1890ff}.modal-mask{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center}.modal-mask.show{display:flex}.modal{background:#fff;border-radius:6px;padding:24px;width:420px;box-shadow:0 4px 12px rgba(0,0,0,.15)}.modal h3{font-size:16px;font-weight:500;margin-bottom:20px;color:#111827}.modal .form-item{margin-bottom:16px;display:flex;align-items:center;gap:12px}.modal .form-item label{width:80px;text-align:right;font-size:13px;color:#333}.modal .form-item input{flex:1}.modal .footer{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>设置</b><i>/</i><b>Offer设置</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab-item active" onclick="switchTab(this,'1')">启用中（28）</div>
+        <div class="tab-item" onclick="switchTab(this,'2')">已停用（38）</div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-left"><input type="text" id="txtName" placeholder="请输入名称" style="width:240px"></div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="alert('新增（样例）')">&#10133; 新增</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl"><thead><tr>
+          <th style="width:50px"><input type="checkbox" onclick="toggleAll(this)"></th>
+          <th>评价表名称</th><th>评价表类型</th><th>创建人</th><th>创建时间</th><th style="width:160px">操作</th>
+        </tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+<!-- 启用/停用弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3 id="modalTitle">停用</h3>
+    <div class="form-item">
+      <label id="modalLabel">停用日期</label>
+      <input type="date" id="modalDate" style="width:240px">
+    </div>
+    <div class="footer">
+      <button class="btn btn-primary" onclick="submitModal()">确 定</button>
+      <button class="btn" onclick="closeModal()">取 消</button>
+    </div>
+  </div>
+</div>
+<script>
+// ===== 演示数据 =====
+var offerSettingData = [
+  { id:1, name:'技术岗位Offer设置', type:'技术类', creator:'张三', date:'2026-06-15', status:1 },
+  { id:2, name:'管理岗位Offer设置', type:'管理类', creator:'李四', date:'2026-06-20', status:1 },
+  { id:3, name:'操作岗位Offer设置', type:'操作类', creator:'王五', date:'2026-07-01', status:1 },
+  { id:4, name:'综合岗位Offer设置', type:'综合类', creator:'赵六', date:'2026-07-05', status:1 },
+  { id:5, name:'设计岗位Offer设置', type:'技术类', creator:'孙七', date:'2026-05-10', status:2 },
+  { id:6, name:'安全岗位Offer设置', type:'操作类', creator:'周八', date:'2026-05-15', status:2 },
+  { id:7, name:'质量岗位Offer设置', type:'技术类', creator:'吴九', date:'2026-04-20', status:2 }
+];
+
+var currentTab = '1';
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data) data = offerSettingData.filter(function(r){ return r.status == currentTab; });
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+  } else {
+    var html = '';
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i];
+      html += '<tr>';
+      html += '<td><input type="checkbox"></td>';
+      html += '<td>' + r.name + '</td>';
+      html += '<td>' + r.type + '</td>';
+      html += '<td>' + r.creator + '</td>';
+      html += '<td>' + r.date + '</td>';
+      html += '<td>';
+      html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+      html += '<button class="btn-link success" onclick="alert(\'编辑设置\')">编辑</button>';
+      if (r.status === 1) html += '<button class="btn-link danger" onclick="alert(\'停用设置\')">停用</button>';
+      else html += '<button class="btn-link" style="color:#52c41a;" onclick="alert(\'启用设置\')">启用</button>';
+      html += '</td>';
+      html += '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+}
+
+function switchTab(el, tab) {
+  currentTab = tab;
+  var tabs = document.querySelectorAll('.tab-item');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  el.classList.add('active');
+  renderTable();
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var filtered = offerSettingData.filter(function(r){ 
+    return r.status == currentTab && (!name || r.name.toLowerCase().indexOf(name) >= 0);
+  });
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  renderTable();
+}
+
+function toggleAll(el) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = el.checked;
+}
+
+// 初始化
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

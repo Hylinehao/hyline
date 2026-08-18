@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的招聘</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto;display:flex;gap:16px}.left-panel{width:32%;min-width:300px}.right-panel{width:67%}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}.card h3{font-size:16px;font-weight:600;color:#111827;margin-bottom:16px}.pending-item{margin-bottom:20px}.pending-item h4{font-size:14px;color:#374151;margin-bottom:8px}.pending-box{background:#f9fafb;padding:20px;display:flex;align-items:center;justify-content:space-between;border-radius:6px}.pending-box .num{font-size:24px;font-weight:600;color:#111827}.pending-box .action{padding:8px 14px;background:#eff6ff;color:#2563eb;border-radius:5px;font-size:13px;cursor:pointer;border:none}.pending-box .action:hover{background:#dbeafe}select,input[type="text"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus{border-color:#1890ff}.cal-header{display:flex;align-items:center;gap:16px;margin-bottom:16px}.cal-header h3{margin-bottom:0}.cal-nav{display:flex;align-items:center;gap:12px}.cal-nav .arrow{cursor:pointer;font-size:18px;color:#6b7280;padding:4px 8px;border-radius:4px}.cal-nav .arrow:hover{background:#f3f4f6;color:#1890ff}.week-row{display:flex;justify-content:space-between;margin-bottom:20px}.week-day{width:13%;text-align:center;padding:10px;border-radius:6px;cursor:pointer}.week-day:hover{background:#eff6ff}.week-day.active{background:#dbeafe;color:#2563eb}.week-day .wd-name{font-size:12px;color:#6b7280;margin-bottom:4px}.week-day .wd-num{font-size:20px;font-weight:600;color:#111827}.week-day.active .wd-num{color:#2563eb}.week-day .wd-count{font-size:12px;color:#6b7280;margin-top:4px}.week-day.active .wd-count{color:#2563eb}.cal-item{border:1px solid #e5e7eb;border-radius:6px;padding:16px;margin-bottom:12px;position:relative}.cal-item h4{font-size:14px;color:#111827;margin-bottom:8px}.cal-item .time{font-size:13px;color:#6b7280}.cal-item .go-eval{position:absolute;right:12px;top:50%;transform:translateY(-50%);padding:6px 14px;background:#2563eb;color:#fff;border-radius:5px;font-size:13px;cursor:pointer;border:none}.cal-item .go-eval:hover{background:#1d4ed8}.toolbar-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>我的招聘</b><i>/</i><b>我的招聘</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <!-- 左侧待处理 -->
+    <div class="left-panel">
+      <div class="card">
+        <div class="toolbar-top">
+          <h3>待处理</h3>
+          <select id="selDate" style="width:200px" onchange="renderPending()">
+            <option value="1">近1个月</option>
+            <option value="2">近2个月</option>
+            <option value="3">近3个月</option>
+          </select>
+        </div>
+        <div id="pendingList"></div>
+      </div>
+    </div>
+    <!-- 右侧面试日历 -->
+    <div class="right-panel">
+      <div class="card">
+        <div class="cal-header">
+          <h3>面试日历</h3>
+          <input type="text" id="txtSearch" placeholder="请输入姓名" style="width:200px">
+          <div class="cal-nav">
+            <span class="arrow" onclick="prevWeek()">&#9664;</span>
+            <span class="arrow" onclick="nextWeek()">&#9654;</span>
+          </div>
+        </div>
+        <div class="week-row" id="weekRow"></div>
+        <div id="calList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ===== 演示数据 =====
+var pendingData = [
+  { id:1, title:'待筛选简历', count:12, action:'去筛选' },
+  { id:2, title:'待面试安排', count:6, action:'去安排' },
+  { id:3, title:'待面试评价', count:4, action:'去评价' },
+  { id:4, title:'待发Offer', count:8, action:'去发送' }
+];
+
+var calData = [
+  { id:1, title:'张三 - 船舶电工面试', time:'2026-08-07 09:00', type:'现场面试' },
+  { id:2, title:'李四 - 涂装工面试', time:'2026-08-07 10:30', type:'视频面试' },
+  { id:3, title:'王五 - 焊工面试', time:'2026-08-08 14:00', type:'电话面试' },
+  { id:4, title:'赵六 - 管工面试', time:'2026-08-09 15:30', type:'现场面试' },
+  { id:5, title:'孙七 - 质量检验员面试', time:'2026-08-10 09:30', type:'视频面试' }
+];
+
+var weekDays = ['周一','周二','周三','周四','周五','周六','周日'];
+var weekDates = ['08-04','08-05','08-06','08-07','08-08','08-09','08-10'];
+var weekCounts = [2,3,1,4,2,0,1];
+
+function renderPending() {
+  var html = '';
+  for (var i = 0; i < pendingData.length; i++) {
+    var r = pendingData[i];
+    html += '<div class="pending-item">';
+    html += '<h4>' + r.title + '</h4>';
+    html += '<div class="pending-box">';
+    html += '<span class="num">' + r.count + '</span>';
+    html += '<button class="action" onclick="alert(\'' + r.action + '\')">' + r.action + '</button>';
+    html += '</div>';
+    html += '</div>';
+  }
+  document.getElementById('pendingList').innerHTML = html;
+}
+
+function renderWeek() {
+  var html = '';
+  for (var i = 0; i < 7; i++) {
+    html += '<div class="week-day' + (i===3?' active':'') + '">';
+    html += '<div class="wd-name">' + weekDays[i] + '</div>';
+    html += '<div class="wd-num">' + weekDates[i].split('-')[1] + '</div>';
+    html += '<div class="wd-count">' + weekCounts[i] + '场面试</div>';
+    html += '</div>';
+  }
+  document.getElementById('weekRow').innerHTML = html;
+}
+
+function renderCal() {
+  var html = '';
+  for (var i = 0; i < calData.length; i++) {
+    var r = calData[i];
+    html += '<div class="cal-item">';
+    html += '<h4>' + r.title + '</h4>';
+    html += '<div class="time">' + r.time + ' | ' + r.type + '</div>';
+    html += '<button class="go-eval" onclick="alert(\'去评价\')">去评价</button>';
+    html += '</div>';
+  }
+  document.getElementById('calList').innerHTML = html;
+}
+
+function prevWeek() { alert('上一周（示例）'); }
+function nextWeek() { alert('下一周（示例）'); }
+
+// 初始化
+renderPending();
+renderWeek();
+renderCal();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

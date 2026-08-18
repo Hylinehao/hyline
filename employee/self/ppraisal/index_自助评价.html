@@ -1,0 +1,119 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自助评价</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 200px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 640px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 80px; font-family: inherit; }
+    .fg input[disabled], .fg select[disabled] { background: #f5f5f5; color: #999; }
+  </style>
+</head>
+<body>
+<div class="main"><div class="header"><div class="crumb"><b>员工</b><i>/</i><b>自助</b><i>/</i><b>自助评价</b></div><div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div></div>
+<div class="page"><div class="card">
+<div class="toolbar"><div class="toolbar-left"><div><label>筛选</label><br><select id="selPeriod"><option value="">全部</option><option>2026年Q2</option><option>2026年Q1</option></select></div></div><div class="toolbar-right"><button class="btn" onclick="doSearch()">&#128269; 搜索</button><button class="btn" onclick="doReset()">&#128260; 重置</button></div></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>考核周期</th><th>考核类型</th><th>自评得分</th><th>自评等级</th><th>自评说明</th><th width="80">状态</th><th width="120">操作</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="pager" id="pager"></div>
+</div></div></div>
+<div class="overlay" id="formOverlay"><div class="dialog"><div class="dialog-header"><h3>自评</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div><div class="dialog-body"><div class="fg"><label>考核周期</label><div class="fc"><input type="text" id="fPeriod" placeholder=""></div></div><div class="fg"><label><span class="req">*</span>自评得分</label><div class="fc"><input type="text" id="fScore" placeholder=""></div></div><div class="fg"><label>自评说明</label><div class="fc"><input type="text" id="fDesc" placeholder=""></div></div></div><div class="dialog-footer"><button class="btn btn-primary" onclick="submitForm()">确 定</button><button class="btn" onclick="closeForm()">取 消</button></div></div></div>
+<script>
+var evalData = [
+  {period:'2026年Q2',type:'季度考核',score:92,grade:'A',desc:'本季度完成3个重点项目，客户满意度高',status:'已提交'},
+  {period:'2026年Q2',type:'季度考核',score:85,grade:'B',desc:'工作稳定推进，部分任务延期完成',status:'已提交'},
+  {period:'2026年Q2',type:'半年度考核',score:78,grade:'C',desc:'部分指标未达标，需加强时间管理',status:'待提交'},
+  {period:'2026年Q1',type:'季度考核',score:88,grade:'B',desc:'完成部门交办的各项任务，协作良好',status:'已提交'},
+  {period:'2026年Q1',type:'季度考核',score:95,grade:'A',desc:'超额完成销售目标，获得客户好评',status:'已审核'}
+];
+var filtered = evalData.slice();
+var statusCls = {'已提交':'tag-blue','待提交':'tag-orange','已审核':'tag-green'};
+function renderTable(){
+  var tb = document.getElementById('tbody');
+  var html = '';
+  for(var i=0;i<filtered.length;i++){
+    var d = filtered[i];
+    var cls = statusCls[d.status]||'tag-gray';
+    html += '<tr><td>'+d.period+'</td><td>'+d.type+'</td><td>'+d.score+'</td><td>'+d.grade+'</td><td>'+d.desc+'</td><td><span class="tag '+cls+'">'+d.status+'</span></td><td><button class="btn-link" onclick="openForm('+i+')">自评</button><button class="btn-link" onclick="viewItem('+i+')">查看</button></td></tr>';
+  }
+  tb.innerHTML = html || '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px">暂无数据</td></tr>';
+}
+function doSearch(){
+  var p = document.getElementById('selPeriod').value;
+  filtered = evalData.filter(function(d){ return (!p||d.period===p); });
+  renderTable();
+}
+function doReset(){
+  document.getElementById('selPeriod').value='';
+  filtered = evalData.slice();
+  renderTable();
+}
+function openForm(idx){
+  var overlay = document.getElementById('formOverlay');
+  if(idx!==undefined){
+    var d = filtered[idx];
+    document.getElementById('fPeriod').value = d.period;
+    document.getElementById('fScore').value = d.score;
+    document.getElementById('fDesc').value = d.desc;
+  }
+  overlay.classList.add('show');
+}
+function closeForm(){ document.getElementById('formOverlay').classList.remove('show'); }
+function submitForm(){ closeForm(); }
+function viewItem(idx){ openForm(idx); }
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body></html>

@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>员工信息管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 页面标题头 ===== */
+    .page-header { background: #fff; padding: 16px 24px; border-bottom: 1px solid #e4e7ed; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .page-header h2 { font-size: 18px; font-weight: 600; color: #303133; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #409eff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 160px; font-family: inherit; background: #fff; }
+    .filter-row select:focus { border-color: #409eff; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #409eff; color: #409eff; }
+    .btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+    .btn-primary:hover { background: #66b1ff; border-color: #66b1ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #409eff; color: #409eff; }
+    .btn-link { display: inline-block; border: 1px solid #b3d8ff; background: #ecf5ff; color: #409eff; padding: 2px 8px; cursor: pointer; font-size: 13px; border-radius: 4px; text-decoration: none; line-height: 1.5; transition: all .3s; margin-right: 4px; white-space: nowrap; }
+    .btn-link:hover { background: #409eff; border-color: #409eff; color: #fff; text-decoration: none; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #f5f7fa; padding: 12px 16px; text-align: left; border-bottom: 1px solid #ebeef5; font-weight: 600; color: #909399; white-space: nowrap; position: sticky; top: 0; z-index: 1; font-size: 13px; }
+    .tbl td { padding: 12px 16px; border-bottom: 1px solid #ebeef5; color: #606266; white-space: nowrap; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .tbl .name-link { color: #409eff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #ebeef5; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 14px; color: #606266; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+    .pager-bar .pg-btn { padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 2px; cursor: pointer; background: #fff; color: #606266; font-size: 14px; transition: all .3s; }
+    .pager-bar .pg-btn:hover { border-color: #409eff; color: #409eff; }
+    .pager-bar .pg-btn.active { background: #409eff; color: #fff; border-color: #409eff; }
+    .pager-bar .pg-btn.disabled { color: #c0c4cc; cursor: not-allowed; border-color: #e4e7ed; }
+    .pager-bar select { border: 1px solid #dcdfe6; border-radius: 4px; padding: 4px 8px; font-size: 14px; outline: none; transition: all .3s; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 4px 8px; font-size: 14px; text-align: center; outline: none; transition: all .3s; }
+
+    /* ===== 弹窗 ===== */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 20px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 95%; max-width: 1100px; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-height: 95vh; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-header h3 { font-size: 18px; font-weight: 700; color: #333; }
+    .modal-header-actions { display: flex; gap: 12px; }
+    .modal-header-actions button { background: none; border: none; cursor: pointer; font-size: 18px; color: #999; padding: 4px; }
+    .modal-header-actions button:hover { color: #333; }
+    .modal-body { padding: 24px; flex: 1; overflow-y: auto; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; flex-shrink: 0; }
+    .modal-footer .btn { height: 36px; padding: 8px 24px; font-size: 14px; }
+    .modal-footer .btn-primary { background: #4f6ef7; border-color: #4f6ef7; color: #fff; }
+    .modal-footer .btn-primary:hover { background: #3b5de7; }
+
+    /* 表单分区 */
+    .form-section { border: 1px solid #e8e8e8; border-radius: 6px; padding: 20px 24px; margin-bottom: 16px; }
+    .form-section.readonly { background: #f5f5f5; opacity: 0.7; }
+    .form-section.readonly .form-section-title { color: #999; }
+    .form-section-title { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .form-row { display: flex; align-items: center; margin-bottom: 16px; }
+    .form-row .f-label { width: 130px; text-align: right; padding-right: 12px; font-size: 14px; color: #333; flex-shrink: 0; }
+    .form-row .f-label .req { color: #ff4d4f; margin-right: 2px; }
+    .form-row .f-input { flex: 1; }
+    .form-row .f-input input, .form-row .f-input select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px 12px; font-size: 14px; outline: none; transition: border-color .2s; height: 38px; font-family: inherit; box-sizing: border-box; }
+    .form-row .f-input input:focus, .form-row .f-input select:focus { border-color: #4f6ef7; }
+    .form-row .f-input input::placeholder, .form-row .f-input select::placeholder { color: #bbb; }
+    .form-row .f-input select { appearance: auto; color: #999; }
+    .form-row .f-input .date-input { position: relative; }
+    .form-row .f-input .date-input::before { content: '\1F4C5'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+    .form-row .f-input .date-input input { padding-left: 32px; }
+
+    /* 照片上传 */
+    .photo-upload { width: 100px; height: 120px; border: 1px dashed #d9d9d9; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fafafa; }
+    .photo-upload:hover { border-color: #4f6ef7; }
+
+    /* 电子签名 */
+    .esign-area { display: flex; align-items: center; gap: 12px; }
+    .esign-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; }
+    .esign-status:hover { border-color: #409eff; }
+    .esign-status.unsigned { color: #999; }
+    .esign-status.signed { color: #52c41a; border-color: #52c41a; background: #f6ffed; }
+    .esign-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+    .esign-status.signed .dot { background: #52c41a; }
+
+    /* 数据来源标签 */
+    .tag-source { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; line-height: 1.5; }
+    .tag-manual { color: #409eff; background: #ecf5ff; border: 1px solid #b3d8ff; }
+    .tag-system { color: #67c23a; background: #f0f9eb; border: 1px solid #c2e7b0; }
+    .tag-scan { color: #e6a23c; background: #fdf6ec; border: 1px solid #f5dab1; }
+
+    /* 树形选择器 */
+    .tree-select { position: relative; }
+    .tree-select-input { width: 100%; padding: 6px 10px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 14px; background: #fff; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .tree-select-input:hover { border-color: #c0c4cc; }
+    .tree-select-input::after { content: '\25BC'; font-size: 10px; color: #909399; }
+    .tree-select-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid #dcdfe6; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); max-height: 260px; overflow-y: auto; z-index: 1000; display: none; }
+    .tree-select-panel.show { display: block; }
+    .tree-node { padding: 6px 12px; cursor: pointer; display: flex; align-items: center; }
+    .tree-node:hover { background: #f5f7fa; }
+    .tree-node.selected { background: #ecf5ff; color: #409eff; }
+    .tree-node .tree-icon { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; margin-right: 6px; font-size: 10px; color: #909399; transition: transform 0.2s; }
+    .tree-node .tree-icon.expanded { transform: rotate(90deg); }
+    .tree-node .tree-icon.empty { visibility: hidden; }
+    .tree-node .tree-label { flex: 1; }
+
+    /* 附件上传 */
+    .attach-btn { background: #4f6ef7; color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+    .attach-btn:hover { background: #3b5de7; }
+    .sec-notice { text-align: center; font-size: 12px; color: #ff4d4f; margin-top: 12px; }
+
+    /* 签名弹窗 */
+    .esign-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 3000; align-items: center; justify-content: center; }
+    .esign-overlay.show { display: flex; }
+    .esign-dialog { background: #fff; border-radius: 8px; width: 520px; display: flex; flex-direction: column; box-shadow: 0 8px 32px rgba(0,0,0,0.15); overflow: hidden; }
+    .esign-dialog .dlg-header { padding: 14px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+    .esign-dialog .dlg-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .esign-dialog .dlg-header button { background: none; border: none; cursor: pointer; font-size: 18px; color: #999; padding: 4px; }
+    .esign-dialog .dlg-header button:hover { color: #333; }
+    .esign-dialog .dlg-body { padding: 20px; }
+    .esign-board { border: 1px dashed #d9d9d9; border-radius: 6px; height: 150px; display: flex; align-items: center; justify-content: center; background: #fafafa; cursor: crosshair; position: relative; overflow: hidden; }
+    .esign-board .board-placeholder { color: #bbb; font-size: 14px; pointer-events: none; }
+    .esign-board.has-sign .board-placeholder { display: none; }
+    .esign-board canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .esign-dialog .dlg-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; }
+    .esign-dialog .dlg-footer .btn { height: 34px; padding: 6px 20px; font-size: 14px; }
+
+    /* ===== 人员详情弹窗 ===== */
+    .person-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 2000; justify-content: center; align-items: center; }
+    .person-overlay.show { display: flex; }
+    .person-modal { background: #fff; border-radius: 8px; width: 1100px; height: 700px; max-height: 95vh; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; }
+    .person-modal-header { display: flex; align-items: flex-start; padding: 20px 24px 16px; border-bottom: 1px solid #f0f0f0; }
+    .person-modal-header .pm-avatar { width: 56px; height: 56px; border-radius: 50%; background: #f0f2f5; margin-right: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #999; overflow: hidden; }
+    .person-modal-header .pm-info { flex: 1; min-width: 0; }
+    .person-modal-header .pm-info .pm-name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .person-modal-header .pm-info .pm-name { font-size: 20px; font-weight: 600; color: #333; }
+    .person-modal-header .pm-info .pm-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .person-modal-header .pm-info .pm-company { font-size: 13px; color: #666; margin-bottom: 2px; }
+    .person-modal-header .pm-info .pm-dept { font-size: 13px; color: #999; margin-bottom: 2px; }
+    .person-modal-header .pm-info .pm-meta { font-size: 13px; color: #999; }
+    .person-modal-header .pm-info .pm-meta span { margin-right: 16px; }
+    .person-modal-header .pm-close { font-size: 24px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; margin-left: 16px; }
+    .person-modal-header .pm-close:hover { color: #333; }
+    .person-modal-tabs { display: flex; padding: 0 24px; border-bottom: 1px solid #f0f0f0; gap: 4px; }
+    .person-modal-tabs .pmt-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; display: flex; align-items: center; gap: 6px; }
+    .person-modal-tabs .pmt-item:hover { color: #1890ff; }
+    .person-modal-tabs .pmt-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .person-modal-tabs .pmt-item .pmt-icon { font-size: 14px; }
+    .person-modal-body { display: flex; flex: 1; overflow: hidden; }
+    .person-modal-main { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .person-modal-sidebar { width: 200px; border-left: 1px solid #f0f0f0; padding: 20px 16px; overflow-y: auto; }
+    .person-modal-sidebar .pms-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .person-modal-sidebar .pms-nav { list-style: none; padding: 0; margin: 0; }
+    .person-modal-sidebar .pms-nav li { padding: 8px 12px; font-size: 13px; color: #555; cursor: pointer; border-radius: 4px; margin-bottom: 2px; position: relative; }
+    .person-modal-sidebar .pms-nav li:hover { color: #1890ff; }
+    .person-modal-sidebar .pms-nav li.active { color: #1890ff; background: #e6f4ff; }
+    .person-modal-sidebar .pms-nav li::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: #d9d9d9; }
+    .person-modal-sidebar .pms-nav li.active::before { background: #1890ff; }
+    .pm-section-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+    .pm-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+    .pm-info-item { margin-bottom: 16px; }
+    .pm-info-item .pm-label { font-size: 13px; color: #999; margin-bottom: 4px; }
+    .pm-info-item .pm-value { font-size: 14px; color: #333; word-break: break-all; }
+    .pm-info-item .pm-value .eye-icon { cursor: pointer; color: #999; margin-left: 4px; }
+    .pm-info-item .pm-value .eye-icon:hover { color: #1890ff; }
+    .pm-tab-content { display: none; }
+    .pm-tab-content.active { display: block; }
+    .pm-record-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .pm-record-header .pm-record-title { font-size: 16px; font-weight: 600; color: #333; }
+    .pm-record-header .pm-record-actions { display: flex; gap: 8px; }
+    .pm-record-tabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }
+    .pm-record-tabs .pmr-tab { font-size: 13px; color: #555; cursor: pointer; padding: 4px 8px; }
+    .pm-record-tabs .pmr-tab.active { color: #1890ff; border-bottom: 2px solid #1890ff; font-weight: 500; }
+    .pm-record-card { border: 1px solid #f0f0f0; border-radius: 6px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .pm-record-card .pmrc-left { flex: 1; }
+    .pm-record-card .pmrc-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; margin-bottom: 8px; }
+    .pm-record-card .pmrc-info { font-size: 13px; color: #666; margin-bottom: 4px; }
+    .pm-record-card .pmrc-right { text-align: right; }
+    .pm-record-card .pmrc-date { font-size: 13px; color: #999; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 页面标题头 -->
+  <div class="page-header">
+    <h2>员工信息管理</h2>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+      <button class="btn btn-outline" onclick="doBatchEdit()" style="display:none">&#9998; 批量编辑</button>
+    </div>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>姓名</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>所属队伍</label>
+      <select id="selTeam">
+        <option value="">全部</option>
+        <option value="船体车间">船体车间</option>
+        <option value="电装车间">电装车间</option>
+        <option value="装配车间">装配车间</option>
+      </select>
+      <label>岗位</label>
+      <select id="selPost">
+        <option value="">全部</option>
+        <option value="电焊工">电焊工</option>
+        <option value="装配工">装配工</option>
+      </select>
+      <label>工种</label>
+      <select id="selJobType">
+        <option value="">全部</option>
+        <option value="高级电焊工">高级电焊工</option>
+        <option value="中级电焊工">中级电焊工</option>
+        <option value="高中装配工">高中装配工</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+        <button class="btn btn-outline" onclick="doReset()">&#8635; 重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>数据来源</th>
+        <th>性别</th>
+        <th>证件类型</th>
+        <th>证件号码</th>
+        <th>入职日期</th>
+        <th>手机号</th>
+        <th>岗位</th>
+        <th>所属队伍</th>
+        <th>所属班组</th>
+        <th>工种</th>
+        <th>工作地点</th>
+        <th>用工形式</th>
+        <th width="120">操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== 编辑员工信息弹窗 ===== -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal" id="editModalBox">
+    <div class="modal-header">
+      <h3>编辑员工信息</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeEditModal()" title="关闭">&#x2715;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <!-- 员工信息 -->
+      <div class="form-section" id="empInfoSection">
+        <div class="form-section-title">员工信息</div>
+        <div class="form-row"><div class="f-label"><span class="req">*</span>姓名</div><div class="f-input"><input type="text" placeholder="请输入员工姓名"></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>手机号</div><div class="f-input"><input type="text" placeholder="请输入手机号"></div></div>
+        <div class="form-row"><div class="f-label"><span class="req">*</span>证件类型</div><div class="f-input"><select><option value="">请选择</option><option>居民身份证</option><option>护照</option><option>港澳通行证</option><option>台湾通行证</option></select></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>证件号码</div><div class="f-input"><input type="text" placeholder="请输入证件号码"></div></div>
+        <div class="form-row"><div class="f-label"><span class="req">*</span>性别</div><div class="f-input"><select><option value="">请选择</option><option>男</option><option>女</option></select></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>是否有船舶工作经验</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div></div>
+        <div class="form-row"><div class="f-label">出生日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择出生日期"></div></div><div style="width:20px"></div><div class="f-label">个人邮箱</div><div class="f-input"><input type="text" placeholder="请输入个人邮箱"></div></div>
+        <div class="form-row"><div class="f-label">参加工作日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择参加工作日期"></div></div><div style="width:20px"></div><div class="f-label">民族</div><div class="f-input"><select><option value="">请选择</option><option>汉族</option><option>蒙古族</option><option>回族</option><option>藏族</option><option>维吾尔族</option><option>苗族</option><option>彝族</option><option>壮族</option><option>其他</option></select></div></div>
+        <div class="form-row"><div class="f-label">婚姻状况</div><div class="f-input"><select><option value="">请选择</option><option>未婚</option><option>已婚</option><option>离异</option><option>丧偶</option></select></div><div style="width:20px"></div><div class="f-label">政治面貌</div><div class="f-input"><select><option value="">请选择</option><option>群众</option><option>共青团员</option><option>中共党员</option><option>中共预备党员</option><option>民主党派</option></select></div></div>
+        <div class="form-row"><div class="f-label">户口性质</div><div class="f-input"><select><option value="">请选择</option><option>城镇户口</option><option>农村户口</option></select></div><div style="width:20px"></div><div class="f-label">户籍所在地</div><div class="f-input"><input type="text" placeholder="请输入户籍所在地"></div></div>
+        <div class="form-row"><div class="f-label">籍贯</div><div class="f-input"><input type="text" placeholder="请输入籍贯"></div><div style="width:20px"></div><div class="f-label">联系地址</div><div class="f-input"><input type="text" placeholder="请输入联系地址"></div></div>
+        <div class="form-row"><div class="f-label">邮政编码</div><div class="f-input"><input type="text" placeholder="请输入邮政编码"></div><div style="width:20px"></div><div class="f-label">最高学历</div><div class="f-input"><select><option value="">请选择</option><option>高中及以下</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select></div></div>
+        <div class="form-row"><div class="f-label">毕业院校</div><div class="f-input"><input type="text" placeholder="请输入毕业院校"></div><div style="width:20px"></div><div class="f-label">专业</div><div class="f-input"><input type="text" placeholder="请输入专业"></div></div>
+        <div class="form-row"><div class="f-label">紧急联系人</div><div class="f-input"><input type="text" placeholder="请输入紧急联系人"></div><div style="width:20px"></div><div class="f-label">与本人关系</div><div class="f-input"><select><option value="">请选择</option><option>父母</option><option>配偶</option><option>子女</option><option>兄弟姐妹</option><option>其他</option></select></div></div>
+        <div class="form-row"><div class="f-label">紧急联系电话</div><div class="f-input"><input type="text" placeholder="请输入紧急联系人电话"></div><div style="width:20px"></div><div class="f-label">照片</div><div class="f-input"><div class="photo-upload" onclick="alert('上传照片')"></div></div></div>
+        <div class="form-row"><div class="f-label">是否与原单位解除劳动关系</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div><div style="width:20px"></div><div class="f-label">是否有亲戚在本单位工作</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div></div>
+        <div class="form-row"><div class="f-label">电子签名</div><div class="f-input"><div class="esign-area"><span id="esignStatus" class="esign-status unsigned" onclick="openEsignModal()">&#128220; <span id="esignText">未签名</span></span></div></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+      </div>
+      <!-- 入职信息（只读） -->
+      <div class="form-section" id="entryInfoSection">
+        <div class="form-section-title">入职信息</div>
+        <div class="form-row"><div class="f-label">工号</div><div class="f-input"><input type="text" id="entryEmpNo" readonly style="color:#333;background:#f5f7fa;"></div><div style="width:20px"></div><div class="f-label">计划入职日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="请选择"></div></div></div>
+        <div class="form-row"><div class="f-label">实际入职日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="请选择"></div></div><div style="width:20px"></div><div class="f-label">工作地点</div><div class="f-input"><input type="text" placeholder="请输入工作地点所在市"></div></div>
+        <div class="form-row"><div class="f-label">用工形式</div><div class="f-input"><select><option value="">请选择</option><option>一类工程外包</option><option>二类外包</option><option>本工</option></select></div><div style="width:20px"></div><div class="f-label">入职队伍</div><div class="f-input"><input type="text" id="teamValue" readonly></div></div>
+        <div class="form-row"><div class="f-label">入职班组</div><div class="f-input"><input type="text" id="groupValue" readonly></div><div style="width:20px"></div><div class="f-label">岗位</div><div class="f-input"><select><option value="">请选择</option><option>电焊工</option><option>装配工</option></select></div></div>
+        <div class="form-row"><div class="f-label">职层</div><div class="f-input"><select><option value="">请选择</option><option>管理</option><option>技术</option></select></div><div style="width:20px"></div><div class="f-label">职务</div><div class="f-input"><select><option value="">请选择</option><option>工段长</option><option>副工段长</option><option>班组长</option><option>核心员工</option><option>骨干员工</option><option>基层员工</option><option>学徒工</option></select></div></div>
+        <div class="form-row"><div class="f-label">入职工种</div><div class="f-input"><select><option value="">请选择</option><option>高级电焊工</option><option>中级电焊工</option><option>高中装配工</option></select></div><div style="width:20px"></div><div class="f-label">技能等级</div><div class="f-input"><select><option value="">请选择</option><option>高级</option><option>中级</option><option>初级</option></select></div></div>
+        <div class="form-row"><div class="f-label">是否有试用期</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div><div style="width:20px"></div><div class="f-label">是否办卡</div><div class="f-input"><select><option value="">请选择</option><option>已办卡</option><option>未办卡</option></select></div></div>
+        <div class="form-row"><div class="f-label">录用通知材料附件</div><div class="f-input"><button class="attach-btn" onclick="alert('选取文件')">&#9729; 选取文件</button><div class="sec-notice">本平台为互联网非涉密平台，严禁处理、传输国家秘密</div></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+      </div>
+
+      <!-- 合同协议（只读） -->
+      <div class="form-section" id="contractSection">
+        <div class="form-section-title">合同协议</div>
+        <div class="form-row"><div class="f-label">合同公司</div><div class="f-input"><select><option value="">请选择</option><option>大连中远海运重工有限公司</option></select></div><div style="width:20px"></div><div class="f-label">合同期限类型</div><div class="f-input"><select><option value="">请选择</option><option>固定期限</option><option>无固定期限</option><option>以完成一定工作任务为期限</option></select></div></div>
+        <div class="form-row"><div class="f-label">合同形式</div><div class="f-input"><select><option value="">请选择</option><option>聘用协议</option><option>劳动合同</option><option>返聘协议</option><option>实习协议</option><option>保密协议</option></select></div><div style="width:20px"></div><div class="f-label">合同开始时间</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择开始日期"></div></div></div>
+        <div class="form-row"><div class="f-label">合同结束时间</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择结束日期"></div></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveEdit()">保存</button>
+      <button class="btn" onclick="closeEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 电子签名弹窗 ===== -->
+<div class="esign-overlay" id="esignOverlay">
+  <div class="esign-dialog">
+    <div class="dlg-header">
+      <h3>电子签名</h3>
+      <button onclick="closeEsignModal()">&#x2715;</button>
+    </div>
+    <div class="dlg-body">
+      <div class="esign-board" id="esignBoard">
+        <canvas id="esignCanvas"></canvas>
+        <span class="board-placeholder">在此区域手写签名</span>
+      </div>
+    </div>
+    <div class="dlg-footer">
+      <button class="btn" onclick="clearEsign()">清空</button>
+      <button class="btn btn-primary" onclick="confirmEsign()">确认</button>
+      <button class="btn" onclick="closeEsignModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 人员详情弹窗 -->
+<div class="person-overlay" id="personOverlay" onclick="closePersonModal(event)">
+  <div class="person-modal" onclick="event.stopPropagation()">
+    <div class="person-modal-header">
+      <div class="pm-avatar">&#128100;</div>
+      <div class="pm-info">
+        <div class="pm-name-row">
+          <span class="pm-name" id="pmName"></span>
+          <span class="pm-tag" id="pmTag">一类工程外包</span>
+        </div>
+        <div class="pm-company" id="pmCompany">大连中远海运重工有限公司</div>
+        <div class="pm-dept" id="pmDept"></div>
+        <div class="pm-meta">
+          <span>工号：<span id="pmNo"></span></span>
+          <span>邮箱：<span id="pmEmail"></span></span>
+        </div>
+      </div>
+      <button class="pm-close" onclick="closePersonModal()">&times;</button>
+    </div>
+    <div class="person-modal-tabs">
+      <div class="pmt-item active" data-tab="info" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128100;</span>人员信息</div>
+      <div class="pmt-item" data-tab="parttime" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128101;</span>兼职信息</div>
+      <div class="pmt-item" data-tab="contract" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128196;</span>合同协议</div>
+      <div class="pmt-item" data-tab="other" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128209;</span>其他协议</div>
+      <div class="pmt-item" data-tab="assess" onclick="switchPersonTab(this)"><span class="pmt-icon">&#9733;</span>考核结果</div>
+      <div class="pmt-item" data-tab="probation" onclick="switchPersonTab(this)"><span class="pmt-icon">&#10004;</span>试用期考核</div>
+      <div class="pmt-item" data-tab="record" onclick="switchPersonTab(this)"><span class="pmt-icon">&#8634;</span>任职记录</div>
+    </div>
+    <div class="person-modal-body">
+      <div class="person-modal-main" id="personMain">
+        <!-- 人员信息 -->
+        <div class="pm-tab-content active" data-content="info">
+          <div class="pm-section-title" id="info-base">员工信息</div>
+          <div class="pm-info-grid" id="pmInfoGrid"></div>
+          <div class="pm-section-title" id="info-edu">教育经历</div>
+          <div class="pm-info-grid" id="pmEduGrid"></div>
+          <div class="pm-section-title" id="info-work">工作履历</div>
+          <div id="pmWorkArea"></div>
+          <div class="pm-section-title" id="info-project">项目经历</div>
+          <div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>
+          <div class="pm-section-title" id="info-cert">证书执照</div>
+          <div style="margin-bottom:16px;">
+            <div class="pm-info-item"><div class="pm-label">技术职称</div><div class="pm-value">暂无数据</div></div>
+            <div class="pm-info-item"><div class="pm-label">职业资格</div><div class="pm-value">暂无数据</div></div>
+            <div class="pm-info-item"><div class="pm-label">执业资格</div><div class="pm-value">暂无数据</div></div>
+            <div class="pm-info-item"><div class="pm-label">从业资格</div><div class="pm-value">暂无数据</div></div>
+            <div class="pm-info-item"><div class="pm-label">其他证书</div><div class="pm-value">暂无数据</div></div>
+          </div>
+          <div class="pm-section-title" id="info-train">培训经历</div>
+          <div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>
+          <div class="pm-section-title" id="info-family">家庭成员</div>
+          <div class="pm-info-grid" id="pmFamilyGrid"></div>
+          <div class="pm-section-title" id="info-lang">语言能力</div>
+          <div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>
+          <div class="pm-section-title" id="info-skill">专业技能</div>
+          <div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>
+          <div class="pm-section-title" id="info-award">奖惩记录</div>
+          <div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>
+        </div>
+        <!-- 兼职信息 -->
+        <div class="pm-tab-content" data-content="parttime">
+          <div class="pm-section-title">兼职信息</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无兼职信息</div>
+        </div>
+        <!-- 合同协议 -->
+        <div class="pm-tab-content" data-content="contract">
+          <div class="pm-section-title">合同协议</div>
+          <div class="pm-info-grid" id="pmContractGrid"></div>
+        </div>
+        <!-- 其他协议 -->
+        <div class="pm-tab-content" data-content="other">
+          <div class="pm-section-title">其他协议</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无其他协议</div>
+        </div>
+        <!-- 考核结果 -->
+        <div class="pm-tab-content" data-content="assess">
+          <div class="pm-section-title">考核结果</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无考核结果</div>
+        </div>
+        <!-- 试用期考核 -->
+        <div class="pm-tab-content" data-content="probation">
+          <div class="pm-section-title">试用期考核</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无试用期考核</div>
+        </div>
+        <!-- 任职记录 -->
+        <div class="pm-tab-content" data-content="record">
+          <div class="pm-record-header">
+            <span class="pm-record-title">任职记录</span>
+            <div class="pm-record-actions">
+              <button class="btn btn-outline">按公司排序</button>
+              <button class="btn btn-primary">按时间排序</button>
+              <button class="btn btn-outline">+ 新增任职记录</button>
+            </div>
+          </div>
+          <div class="pm-record-tabs">
+            <span class="pmr-tab active">全部任职记录</span>
+            <span class="pmr-tab">主职任职记录</span>
+            <span class="pmr-tab">兼职任职记录</span>
+          </div>
+          <div class="pm-record-card" id="pmRecordCard">
+            <div class="pmrc-left">
+              <span class="pmrc-tag">入职</span>
+              <div class="pmrc-info">&#128197; 任职类型:主职</div>
+            </div>
+            <div class="pmrc-right">
+              <div class="pmrc-date" id="pmRecordDate"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="person-modal-sidebar">
+        <div class="pms-title">目录</div>
+        <ul class="pms-nav">
+          <li class="active" onclick="scrollToSection('info-base', this)">员工信息</li>
+          <li onclick="scrollToSection('info-edu', this)">教育经历</li>
+          <li onclick="scrollToSection('info-work', this)">工作履历</li>
+          <li onclick="scrollToSection('info-project', this)">项目经历</li>
+          <li onclick="scrollToSection('info-cert', this)">证书执照</li>
+          <li onclick="scrollToSection('info-train', this)">培训经历</li>
+          <li onclick="scrollToSection('info-family', this)">家庭成员</li>
+          <li onclick="scrollToSection('info-lang', this)">语言能力</li>
+          <li onclick="scrollToSection('info-skill', this)">专业技能</li>
+          <li onclick="scrollToSection('info-award', this)">奖惩记录</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 演示数据（复用入职管理页面已入职员工） =====
+var empList = [
+  { name:'梁帅', id:'40895', gender:'男', idType:'居民身份证', idNo:'110***112', entryDate:'2026-05-26', post:'电焊工', dataSource:'手动录入',
+    mobile:'138****1001', birthDate:'1988-02-15', email:'liangshuai@example.com', nationality:'中国', workDate:'2010-07-01', nation:'汉族',
+    marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'北京市朝阳区', native:'北京', address:'北京市朝阳区建国路', zipCode:'100020',
+    edu:'本科', school:'北京大学', major:'行政管理', emergency:'梁父', emergencyRel:'父亲', emergencyPhone:'139****1002',
+    employType:'在编', jobLevel:'高级', jobTitle:'经理', jobType:'高级电焊工', workPlace:'北京', probation:'否',
+    hasShipExp:'否', relievedOldUnit:'是', relativesInUnit:'否', team:'船体车间', group:'船体一班',
+    contractCompany:'大连中远海运重工有限公司', contractType:'固定期限', contractForm:'劳动合同', contractStart:'2026-05-26', contractEnd:'2029-05-25' },
+  { name:'李悦', id:'53340', gender:'男', idType:'居民身份证', idNo:'220***11X', entryDate:'2026-07-01', post:'电焊工', dataSource:'自助办证系统',
+    mobile:'136****1003', birthDate:'1990-09-20', email:'liyue@example.com', nationality:'中国', workDate:'2012-08-01', nation:'汉族',
+    marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'上海市静安区', native:'上海', address:'上海市静安区南京西路', zipCode:'200040',
+    edu:'硕士', school:'上海交通大学', major:'工商管理', emergency:'李妻', emergencyRel:'配偶', emergencyPhone:'137****1004',
+    employType:'在编', jobLevel:'经理', jobTitle:'部门经理', jobType:'中级电焊工', workPlace:'上海', probation:'否',
+    hasShipExp:'否', relievedOldUnit:'是', relativesInUnit:'否', team:'电装车间', group:'电装一班',
+    contractCompany:'大连中远海运重工有限公司', contractType:'固定期限', contractForm:'劳动合同', contractStart:'2026-07-01', contractEnd:'2029-06-30' },
+  { name:'张恒', id:'32013', gender:'男', idType:'居民身份证', idNo:'110***017', entryDate:'2026-06-21', post:'装配工', dataSource:'扫码录入',
+    mobile:'135****1005', birthDate:'1986-04-08', email:'zhangheng@example.com', nationality:'中国', workDate:'2009-09-01', nation:'汉族',
+    marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'广州市天河区', native:'广州', address:'广州市天河区珠江新城', zipCode:'510000',
+    edu:'本科', school:'华南理工大学', major:'安全工程', emergency:'张妻', emergencyRel:'配偶', emergencyPhone:'138****1006',
+    employType:'在编', jobLevel:'高级经理', jobTitle:'安全总监', jobType:'高中装配工', workPlace:'广州', probation:'否',
+    hasShipExp:'否', relievedOldUnit:'是', relativesInUnit:'否', team:'装配车间', group:'装配一班',
+    contractCompany:'大连中远海运重工有限公司', contractType:'固定期限', contractForm:'劳动合同', contractStart:'2026-06-21', contractEnd:'2029-06-20' },
+  { name:'伍景付', id:'53037', gender:'男', idType:'居民身份证', idNo:'410***035', entryDate:'2025-10-21', post:'电焊工', dataSource:'手动录入',
+    mobile:'139****1007', birthDate:'1984-11-25', email:'wujingfu@example.com', nationality:'中国', workDate:'2007-07-01', nation:'汉族',
+    marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'河南省郑州市', native:'郑州', address:'河南省郑州市金水区', zipCode:'450000',
+    edu:'大专', school:'郑州大学', major:'工程管理', emergency:'伍妻', emergencyRel:'配偶', emergencyPhone:'136****1008',
+    employType:'非在编', jobLevel:'中级', jobTitle:'项目主管', jobType:'中级电焊工', workPlace:'郑州', probation:'否',
+    hasShipExp:'否', relievedOldUnit:'是', relativesInUnit:'否', team:'船体车间', group:'船体二班',
+    contractCompany:'大连中远海运重工有限公司', contractType:'固定期限', contractForm:'聘用协议', contractStart:'2025-10-21', contractEnd:'2028-10-20' },
+  { name:'舒钰', id:'52889', gender:'男', idType:'居民身份证', idNo:'120***331', entryDate:'2025-10-21', post:'装配工', dataSource:'自助办证系统',
+    mobile:'137****1009', birthDate:'1992-07-18', email:'shuyu@example.com', nationality:'中国', workDate:'2014-09-01', nation:'汉族',
+    marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'天津市和平区', native:'天津', address:'天津市和平区滨江道', zipCode:'300000',
+    edu:'本科', school:'南开大学', major:'运营管理', emergency:'舒父', emergencyRel:'父亲', emergencyPhone:'138****1010',
+    employType:'在编', jobLevel:'初级', jobTitle:'运营专员', jobType:'高中装配工', workPlace:'天津', probation:'否',
+    hasShipExp:'否', relievedOldUnit:'是', relativesInUnit:'否', team:'装配车间', group:'装配二班',
+    contractCompany:'大连中远海运重工有限公司', contractType:'固定期限', contractForm:'聘用协议', contractStart:'2025-10-21', contractEnd:'2028-10-20' }
+];
+
+var currentPage = 1;
+var pageSize = 20;
+var filteredData = empList.slice();
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox" data-name="' + r.name + '"></td>';
+    html += '<td><a class="name-link" onclick="viewDetail(\'' + r.name + '\')">' + r.name + '</a></td>';
+    html += '<td>' + dataSourceTag(r.dataSource) + '</td>';
+    html += '<td>' + r.gender + '</td>';
+    html += '<td>' + (r.idType || '') + '</td>';
+    html += '<td>' + r.idNo + '</td>';
+    html += '<td>' + r.entryDate + '</td>';
+    html += '<td>' + (r.mobile || '') + '</td>';
+    html += '<td>' + (r.post || '') + '</td>';
+    html += '<td>' + (r.team || '') + '</td>';
+    html += '<td>' + (r.group || '') + '</td>';
+    html += '<td>' + (r.jobType || '') + '</td>';
+    html += '<td>' + (r.workPlace || '') + '</td>';
+    html += '<td>一类工程外包</td>';
+    html += '<td><a class="btn-link" onclick="editPerson(\'' + r.name + '\')">编辑</a></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var team = document.getElementById('selTeam').value;
+  var post = document.getElementById('selPost').value;
+  var jobType = document.getElementById('selJobType').value;
+  filteredData = empList.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (team && r.team !== team) return false;
+    if (post && r.post !== post) return false;
+    if (jobType && r.jobType !== jobType) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selTeam').value = '';
+  document.getElementById('selPost').value = '';
+  document.getElementById('selJobType').value = '';
+  filteredData = empList.slice();
+  currentPage = 1;
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+// 数据来源标签
+function dataSourceTag(source) {
+  if (!source || source === '—') return '<span style="color:#999">—</span>';
+  var tagClass = 'tag-source';
+  if (source === '手动录入') tagClass += ' tag-manual';
+  else if (source === '自助办证系统') tagClass += ' tag-system';
+  else if (source === '扫码录入') tagClass += ' tag-scan';
+  return '<span class="' + tagClass + '">' + source + '</span>';
+}
+
+// ===== 编辑功能 =====
+var editTargetName = '';
+
+function editPerson(name) {
+  editTargetName = name;
+  var person = null;
+  for (var i = 0; i < empList.length; i++) {
+    if (empList[i].name === name) { person = empList[i]; break; }
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  fillPersonData(person);
+  fillEntryData(person);
+  fillContractData(person);
+  // 入职信息和合同信息只读
+  setFormSectionDisabled('entryInfoSection', true);
+  setFormSectionDisabled('contractSection', true);
+  document.getElementById('editModal').classList.add('show');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('show');
+  // 重置禁用状态
+  setFormSectionDisabled('entryInfoSection', false);
+  setFormSectionDisabled('contractSection', false);
+}
+
+function saveEdit() {
+  alert('保存成功');
+  closeEditModal();
+}
+
+function viewDetail(name) {
+  var person = null;
+  for (var i = 0; i < empList.length; i++) {
+    if (empList[i].name === name) { person = empList[i]; break; }
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  fillPersonDetail(person);
+  document.getElementById('personOverlay').classList.add('show');
+}
+
+// 填充人员详情弹窗
+function fillPersonDetail(p) {
+  document.getElementById('pmName').textContent = p.name;
+  document.getElementById('pmNo').textContent = p.id;
+  document.getElementById('pmEmail').textContent = p.email || '';
+  document.getElementById('pmDept').textContent = (p.team || '') + (p.group ? ' / ' + p.group : '');
+  // 员工信息
+  var g = document.getElementById('pmInfoGrid');
+  var items = [
+    ['姓名',p.name],['性别',p.gender],['电子邮件',p.email],
+    ['参加工作日期',p.workDate],['入职日期',p.entryDate],['证件类型',p.idType],
+    ['证件号码',p.idNo + ' <span class="eye-icon">&#128065;</span>'],['出生日期',p.birthDate],['国籍(地区)',p.nationality],
+    ['民族',p.nation],['婚姻状况',p.marital],['政治面貌',p.politics],
+    ['籍贯',p.native],['户口性质',p.hukou],['户籍所在地',p.hukouAddr],
+    ['联系地址',p.address],['邮政编码',p.zipCode],['最高学历',p.edu],
+    ['手机',p.mobile],['毕业院校',p.school],['专业',p.major],
+    ['紧急联系人',p.emergency],['与本人关系',p.emergencyRel],['紧急联系人电话',p.emergencyPhone]
+  ];
+  var h = '';
+  for (var i = 0; i < items.length; i++) {
+    h += '<div class="pm-info-item"><div class="pm-label">' + items[i][0] + '</div><div class="pm-value">' + (items[i][1] || '-') + '</div></div>';
+  }
+  g.innerHTML = h;
+  // 教育经历
+  var eg = document.getElementById('pmEduGrid');
+  var eh = '';
+  if (p.edu && p.school) {
+    eh += '<div class="pm-info-item"><div class="pm-label">学历</div><div class="pm-value">' + p.edu + ' · ' + p.school + '</div></div>';
+  }
+  eg.innerHTML = eh || '<div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>';
+  // 工作履历
+  var wa = document.getElementById('pmWorkArea');
+  wa.innerHTML = '<div class="pm-record-card"><div class="pmrc-left"><span class="pmrc-tag">大连中远海运重工有限公司</span>'
+    + '<div class="pmrc-info">&#128197; ' + (p.entryDate || '') + ' - 至今</div>'
+    + '<div class="pmrc-info">工作岗位：' + (p.post || '') + '</div></div></div>';
+  // 家庭成员
+  var fg = document.getElementById('pmFamilyGrid');
+  if (p.emergency) {
+    fg.innerHTML = '<div class="pm-info-item"><div class="pm-label">与本人关系</div><div class="pm-value">' + (p.emergencyRel || '-') + '</div></div>'
+      + '<div class="pm-info-item"><div class="pm-label">成员姓名</div><div class="pm-value">' + p.emergency + '</div></div>'
+      + '<div class="pm-info-item"><div class="pm-label">成员联系电话</div><div class="pm-value">' + (p.emergencyPhone || '-') + '</div></div>'
+      + '<div class="pm-info-item"><div class="pm-label">是否紧急联系人</div><div class="pm-value">是</div></div>';
+  } else { fg.innerHTML = '<div style="text-align:center;color:#999;padding:20px 0;">暂无数据</div>'; }
+  // 合同协议
+  var cg = document.getElementById('pmContractGrid');
+  var cItems = [['合同公司',p.contractCompany],['合同期限类型',p.contractType],['合同形式',p.contractForm],['合同开始时间',p.contractStart],['合同结束时间',p.contractEnd]];
+  var ch = '';
+  for (var j = 0; j < cItems.length; j++) {
+    ch += '<div class="pm-info-item"><div class="pm-label">' + cItems[j][0] + '</div><div class="pm-value">' + (cItems[j][1] || '-') + '</div></div>';
+  }
+  cg.innerHTML = ch;
+  // 任职记录
+  document.getElementById('pmRecordDate').textContent = (p.entryDate || '') + ' 至今';
+  // 重置Tab到人员信息
+  var tabs = document.querySelectorAll('.person-modal-tabs .pmt-item');
+  for (var k = 0; k < tabs.length; k++) tabs[k].classList.remove('active');
+  tabs[0].classList.add('active');
+  var contents = document.querySelectorAll('.pm-tab-content');
+  for (var m = 0; m < contents.length; m++) contents[m].classList.remove('active');
+  var first = document.querySelector('.pm-tab-content[data-content="info"]');
+  if (first) first.classList.add('active');
+  // 重置滚动
+  var main = document.getElementById('personMain');
+  if (main) main.scrollTop = 0;
+  var navItems = document.querySelectorAll('.pms-nav li');
+  for (var n = 0; n < navItems.length; n++) navItems[n].classList.remove('active');
+  if (navItems.length > 0) navItems[0].classList.add('active');
+}
+
+function closePersonModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('personOverlay').classList.remove('show');
+}
+
+function switchPersonTab(el) {
+  var tab = el.getAttribute('data-tab');
+  var tabs = document.querySelectorAll('.person-modal-tabs .pmt-item');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  el.classList.add('active');
+  var contents = document.querySelectorAll('.pm-tab-content');
+  for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  var target = document.querySelector('.pm-tab-content[data-content="' + tab + '"]');
+  if (target) target.classList.add('active');
+}
+
+function scrollToSection(id, el) {
+  var container = document.getElementById('personMain');
+  var target = document.getElementById(id);
+  if (container && target) {
+    container.scrollTop = target.offsetTop - 20;
+  }
+  var navItems = document.querySelectorAll('.pms-nav li');
+  for (var i = 0; i < navItems.length; i++) navItems[i].classList.remove('active');
+  if (el) el.classList.add('active');
+}
+
+// 辅助函数：根据标签文字设置表单字段值
+function setFieldValue(section, label, value) {
+  if (value === undefined || value === null || value === '') return;
+  var rows = section.querySelectorAll('.form-row');
+  for (var i = 0; i < rows.length; i++) {
+    var labels = rows[i].querySelectorAll('.f-label');
+    for (var j = 0; j < labels.length; j++) {
+      var txt = labels[j].textContent.replace('*', '').trim();
+      if (txt === label) {
+        var fInput = labels[j].nextElementSibling;
+        if (!fInput) return;
+        var input = fInput.querySelector('input');
+        if (input) { input.value = value; return; }
+        var select = fInput.querySelector('select');
+        if (select) {
+          for (var k = 0; k < select.options.length; k++) {
+            if (select.options[k].value === value || select.options[k].text === value) {
+              select.selectedIndex = k; return;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// 填充员工信息
+function fillPersonData(person) {
+  var section = document.getElementById('empInfoSection');
+  if (!section) return;
+  setFieldValue(section, '姓名', person.name);
+  setFieldValue(section, '手机号', person.mobile);
+  setFieldValue(section, '证件类型', person.idType);
+  setFieldValue(section, '证件号码', person.idNo);
+  setFieldValue(section, '性别', person.gender);
+  setFieldValue(section, '是否有船舶工作经验', person.hasShipExp);
+  setFieldValue(section, '出生日期', person.birthDate);
+  setFieldValue(section, '个人邮箱', person.email);
+  setFieldValue(section, '参加工作日期', person.workDate);
+  setFieldValue(section, '民族', person.nation);
+  setFieldValue(section, '婚姻状况', person.marital);
+  setFieldValue(section, '政治面貌', person.politics);
+  setFieldValue(section, '户口性质', person.hukou);
+  setFieldValue(section, '户籍所在地', person.hukouAddr);
+  setFieldValue(section, '籍贯', person.native);
+  setFieldValue(section, '联系地址', person.address);
+  setFieldValue(section, '邮政编码', person.zipCode);
+  setFieldValue(section, '最高学历', person.edu);
+  setFieldValue(section, '毕业院校', person.school);
+  setFieldValue(section, '专业', person.major);
+  setFieldValue(section, '紧急联系人', person.emergency);
+  setFieldValue(section, '与本人关系', person.emergencyRel);
+  setFieldValue(section, '紧急联系电话', person.emergencyPhone);
+  setFieldValue(section, '是否与原单位解除劳动关系', person.relievedOldUnit);
+  setFieldValue(section, '是否有亲戚在本单位工作', person.relativesInUnit);
+}
+
+// 填充入职信息
+function fillEntryData(person) {
+  var section = document.getElementById('entryInfoSection');
+  if (!section) return;
+  // 工号
+  var empNoInput = document.getElementById('entryEmpNo');
+  if (empNoInput) { empNoInput.value = person.id || ''; }
+  setFieldValue(section, '计划入职日期', person.entryDate);
+  var today = new Date();
+  var todayStr = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+  setFieldValue(section, '实际入职日期', person.actualEntryDate || todayStr);
+  setFieldValue(section, '工作地点', person.workPlace);
+  setFieldValue(section, '用工形式', person.employType);
+  // 队伍/班组
+  var teamInput = document.getElementById('teamValue');
+  if (teamInput) teamInput.value = person.team || '';
+  var groupInput = document.getElementById('groupValue');
+  if (groupInput) groupInput.value = person.group || '';
+  setFieldValue(section, '岗位', person.post);
+  setFieldValue(section, '职层', person.jobType);
+  setFieldValue(section, '职务', person.jobTitle);
+  setFieldValue(section, '技能等级', person.jobLevel);
+  setFieldValue(section, '是否有试用期', person.probation);
+  setFieldValue(section, '是否办卡', '已办卡');
+}
+
+// 填充合同信息
+function fillContractData(person) {
+  var section = document.getElementById('contractSection');
+  if (!section) return;
+  setFieldValue(section, '合同公司', person.contractCompany);
+  setFieldValue(section, '合同期限类型', person.contractType);
+  setFieldValue(section, '合同形式', person.contractForm);
+  setFieldValue(section, '合同开始时间', person.contractStart);
+  setFieldValue(section, '合同结束时间', person.contractEnd);
+}
+
+// 设置表单区域只读/可编辑
+function setFormSectionDisabled(sectionId, disabled) {
+  var section = document.getElementById(sectionId);
+  if (!section) return;
+  var inputs = section.querySelectorAll('input, select, button');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].disabled = disabled;
+  }
+  if (disabled) {
+    section.classList.add('readonly');
+  } else {
+    section.classList.remove('readonly');
+  }
+}
+
+// ===== 电子签名 =====
+var esignSigned = false;
+function openEsignModal() {
+  document.getElementById('esignOverlay').classList.add('show');
+  initEsignCanvas();
+}
+function closeEsignModal() {
+  document.getElementById('esignOverlay').classList.remove('show');
+}
+function clearEsign() {
+  var canvas = document.getElementById('esignCanvas');
+  if (canvas) {
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  document.getElementById('esignBoard').classList.remove('has-sign');
+}
+function confirmEsign() {
+  esignSigned = true;
+  var status = document.getElementById('esignStatus');
+  var text = document.getElementById('esignText');
+  status.classList.remove('unsigned');
+  status.classList.add('signed');
+  text.textContent = '已签名';
+  closeEsignModal();
+}
+function initEsignCanvas() {
+  var canvas = document.getElementById('esignCanvas');
+  if (!canvas) return;
+  var rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  var ctx = canvas.getContext('2d');
+  var drawing = false;
+  function getPos(e) {
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX || (e.touches && e.touches[0].clientX)) - r.left;
+    var y = (e.clientY || (e.touches && e.touches[0].clientY)) - r.top;
+    return { x: x, y: y };
+  }
+  function startDraw(e) {
+    drawing = true;
+    var p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    e.preventDefault();
+  }
+  function moveDraw(e) {
+    if (!drawing) return;
+    var p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    document.getElementById('esignBoard').classList.add('has-sign');
+    e.preventDefault();
+  }
+  function endDraw() { drawing = false; }
+  canvas.onmousedown = startDraw;
+  canvas.onmousemove = moveDraw;
+  canvas.onmouseup = endDraw;
+  canvas.onmouseleave = endDraw;
+  canvas.ontouchstart = startDraw;
+  canvas.ontouchmove = moveDraw;
+  canvas.ontouchend = endDraw;
+}
+
+function doExport() {
+  alert('导出功能开发中...');
+}
+
+function doBatchEdit() {
+  var checked = document.querySelectorAll('#tbody input[type="checkbox"]:checked');
+  if (checked.length === 0) { alert('请先选择要编辑的员工'); return; }
+  alert('已选择 ' + checked.length + ' 名员工，批量编辑功能开发中...');
+}
+
+// 人员详情弹窗滚动联动
+(function() {
+  var container = document.getElementById('personMain');
+  if (!container) return;
+  var sectionIds = ['info-base','info-edu','info-work','info-project','info-cert','info-train','info-family','info-lang','info-skill','info-award'];
+  container.addEventListener('scroll', function() {
+    var scrollTop = container.scrollTop;
+    var currentId = sectionIds[0];
+    for (var i = sectionIds.length - 1; i >= 0; i--) {
+      var el = document.getElementById(sectionIds[i]);
+      if (el && el.offsetTop <= scrollTop + 60) {
+        currentId = sectionIds[i];
+        break;
+      }
+    }
+    var navItems = document.querySelectorAll('.pms-nav li');
+    var indexMap = { 'info-base':0, 'info-edu':1, 'info-work':2, 'info-project':3, 'info-cert':4, 'info-train':5, 'info-family':6, 'info-lang':7, 'info-skill':8, 'info-award':9 };
+    var idx = indexMap[currentId];
+    if (idx !== undefined) {
+      for (var j = 0; j < navItems.length; j++) navItems[j].classList.remove('active');
+      navItems[idx].classList.add('active');
+    }
+  });
+})();
+
+// 初始化
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

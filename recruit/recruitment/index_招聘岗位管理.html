@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>招聘岗位管理</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}.tabs{display:flex;border-bottom:1px solid #e8e8e8;margin-bottom:16px}.tab-item{padding:8px 20px;cursor:pointer;font-size:13px;color:#666;border-bottom:2px solid transparent;transition:all .2s;margin-bottom:-1px}.tab-item:hover{color:#1890ff}.tab-item.active{color:#1890ff;border-bottom-color:#1890ff;font-weight:500}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}.toolbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.toolbar-right{display:flex;gap:8px;flex-wrap:wrap}.toolbar label{font-size:13px;color:#333;white-space:nowrap}select,input[type="text"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus{border-color:#1890ff}select{width:240px}.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.btn:hover{border-color:#1890ff;color:#1890ff}.btn-primary{background:#1890ff;color:#fff;border-color:#1890ff}.btn-primary:hover{background:#40a9ff;border-color:#40a9ff;color:#fff}.btn-link{border:none;background:none;color:#1890ff;padding:2px 6px;cursor:pointer;font-size:13px}.btn-link:hover{color:#40a9ff;text-decoration:underline}.btn-link.danger{color:#ff4d4f}.btn-link.danger:hover{color:#ff7875}.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{background:#fafafa;padding:10px 12px;text-align:left;border:1px solid #e8e8e8;font-weight:500;color:#333;white-space:nowrap}.tbl td{padding:10px 12px;border:1px solid #e8e8e8;color:#555}.tbl tr:hover td{background:#f5f5f5}.pager{margin-top:16px;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;color:#666}.pager .pg-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;background:#fff}.pager .pg-btn:hover{border-color:#1890ff;color:#1890ff}.pager .pg-btn.active{background:#1890ff;color:#fff;border-color:#1890ff}.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}.tag-green{background:#f6ffed;color:#52c41a}.tag-red{background:#fff2f0;color:#ff4d4f}.tag-blue{background:#e6f7ff;color:#1890ff}.dropdown{position:relative;display:inline-block}.dropdown-content{display:none;position:absolute;right:0;top:100%;background:#fff;border:1px solid #e8e8e8;border-radius:4px;box-shadow:0 4px 12px rgba(0,0,0,.1);z-index:100;min-width:120px}.dropdown:hover .dropdown-content{display:block}.dropdown-content a{display:block;padding:6px 12px;color:#333;font-size:13px;text-decoration:none;cursor:pointer}.dropdown-content a:hover{background:#f5f5f5;color:#1890ff}.overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:1000;justify-content:center;align-items:center}.overlay.show{display:flex}.dialog{background:#fff;border-radius:6px;width:640px;max-height:90vh;overflow-y:auto;box-shadow:0 6px 30px rgba(0,0,0,.15)}.dialog-header{padding:16px 20px;border-bottom:1px solid #e8e8e8;display:flex;justify-content:space-between;align-items:center}.dialog-header h3{font-size:15px;font-weight:500;color:#333}.dialog-close{cursor:pointer;font-size:18px;color:#999;border:none;background:none}.dialog-close:hover{color:#333}.dialog-body{padding:20px}.dialog-footer{padding:12px 20px;border-top:1px solid #e8e8e8;display:flex;justify-content:flex-end;gap:8px}.fg{margin-bottom:16px;display:flex;align-items:flex-start}.fg label{width:100px;min-width:100px;text-align:right;padding-right:12px;font-size:13px;color:#333;line-height:32px}.fg label .req{color:#ff4d4f;margin-right:2px}.fg .fc{flex:1}.fg input,.fg select,.fg textarea{width:100%}.fg textarea{border:1px solid #d9d9d9;border-radius:4px;padding:6px 10px;font-size:13px;outline:none;resize:vertical;min-height:80px;font-family:inherit}.fg textarea:focus,.fg input:focus,.fg select:focus{border-color:#1890ff}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>招聘管理</b><i>/</i><b>招聘岗位管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="tabs">
+        <div class="tab-item active" onclick="switchTab(this,'0')">我负责的</div>
+        <div class="tab-item" onclick="switchTab(this,'1')">所有职位</div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <select id="selPost"><option value="">岗位筛选</option><option>船舶电工</option><option>涂装工</option><option>焊工</option><option>管工</option><option>质量检验员</option></select>
+          <select id="selType"><option value="">用工形式</option><option value="1">全日制</option><option value="2">劳务派遣</option></select>
+          <input type="text" id="txtSearch" placeholder="搜索岗位" style="width:240px">
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openForm()">&#10133; 新增</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl"><thead><tr>
+          <th style="width:160px">岗位名称</th><th>工作地点</th><th style="width:150px">需求部门</th><th>招聘人数</th><th style="width:120px">所有应聘者</th><th>用工类型</th><th style="width:100px">状态</th><th style="width:140px">招聘开始时间</th><th style="width:140px">招聘结束时间</th><th style="width:140px">期望到岗时间</th><th style="width:120px">招聘负责人</th><th style="width:240px">操作</th>
+        </tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header"><h3 id="formTitle">新增招聘岗位</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="fg"><label><span class="req">*</span>岗位名称</label><div class="fc"><input type="text" id="fName" placeholder="请输入岗位名称"></div></div>
+      <div class="fg"><label><span class="req">*</span>工作地点</label><div class="fc"><input type="text" id="fAddr" placeholder="请输入工作地点"></div></div>
+      <div class="fg"><label><span class="req">*</span>需求部门</label><div class="fc"><select id="fDept"><option value="">请选择</option><option>船体车间</option><option>轮机车间</option><option>涂装车间</option><option>管加工车间</option><option>质量检验部</option></select></div></div>
+      <div class="fg"><label><span class="req">*</span>招聘人数</label><div class="fc"><input type="text" id="fCount" placeholder="请输入招聘人数"></div></div>
+      <div class="fg"><label>用工类型</label><div class="fc"><select id="fType"><option value="1">全日制</option><option value="2">劳务派遣</option></select></div></div>
+      <div class="fg"><label>招聘开始时间</label><div class="fc"><input type="text" id="fStart" placeholder="YYYY-MM-DD"></div></div>
+      <div class="fg"><label>招聘结束时间</label><div class="fc"><input type="text" id="fEnd" placeholder="YYYY-MM-DD"></div></div>
+      <div class="fg"><label>期望到岗时间</label><div class="fc"><input type="text" id="fArrival" placeholder="YYYY-MM-DD"></div></div>
+      <div class="fg"><label>招聘负责人</label><div class="fc"><input type="text" id="fPerson" placeholder="请输入负责人"></div></div>
+    </div>
+    <div class="dialog-footer"><button class="btn btn-primary" onclick="submitForm()">确 定</button><button class="btn" onclick="closeForm()">取 消</button></div>
+  </div>
+</div>
+
+<script>
+// ===== 演示数据 =====
+var postData = [
+  { id:1, name:'船舶电工', addr:'大连市甘井子区', dept:'船体车间', count:5, applicant:12, type:'全日制', start:'2026-08-01', end:'2026-09-30', arrival:'2026-10-15', person:'张三', status:'招聘中' },
+  { id:2, name:'涂装工', addr:'大连市旅顺口区', dept:'涂装车间', count:8, applicant:15, type:'全日制', start:'2026-07-15', end:'2026-08-31', arrival:'2026-09-15', person:'李四', status:'招聘中' },
+  { id:3, name:'焊工', addr:'大连市金州区', dept:'船体车间', count:10, applicant:20, type:'劳务派遣', start:'2026-08-05', end:'2026-10-05', arrival:'2026-10-20', person:'王五', status:'招聘中' },
+  { id:4, name:'管工', addr:'大连市甘井子区', dept:'管加工车间', count:6, applicant:8, type:'全日制', start:'2026-07-01', end:'2026-08-15', arrival:'2026-09-01', person:'赵六', status:'已结束' },
+  { id:5, name:'质量检验员', addr:'大连市西岗区', dept:'质量检验部', count:3, applicant:10, type:'全日制', start:'2026-08-10', end:'2026-09-30', arrival:'2026-10-15', person:'孙七', status:'招聘中' },
+  { id:6, name:'船舶设计师', addr:'大连市沙河口区', dept:'技术部', count:2, applicant:5, type:'全日制', start:'2026-08-01', end:'2026-09-15', arrival:'2026-10-01', person:'周八', status:'招聘中' },
+  { id:7, name:'安全员', addr:'大连市甘井子区', dept:'安全环保部', count:4, applicant:6, type:'劳务派遣', start:'2026-07-20', end:'2026-08-31', arrival:'2026-09-15', person:'吴九', status:'已结束' },
+  { id:8, name:'起重工', addr:'大连市旅顺口区', dept:'船体车间', count:6, applicant:9, type:'全日制', start:'2026-08-15', end:'2026-10-15', arrival:'2026-11-01', person:'郑十', status:'待发布' }
+];
+
+var statusCls = {'招聘中':'tag-green','已结束':'tag-gray','待发布':'tag-blue'};
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data) data = postData;
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>';
+    html += '<td>' + r.name + '</td>';
+    html += '<td>' + r.addr + '</td>';
+    html += '<td>' + r.dept + '</td>';
+    html += '<td>' + r.count + '人</td>';
+    html += '<td><span style="color:#1890ff;cursor:pointer;">' + r.applicant + '人</span></td>';
+    html += '<td>' + r.type + '</td>';
+    html += '<td><span class="tag ' + (statusCls[r.status]||'') + '">' + r.status + '</span></td>';
+    html += '<td>' + r.start + '</td>';
+    html += '<td>' + r.end + '</td>';
+    html += '<td>' + r.arrival + '</td>';
+    html += '<td>' + r.person + '</td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+    html += '<button class="btn-link" onclick="alert(\'编辑岗位\')">编辑</button>';
+    if (r.status === '待发布') html += '<button class="btn-link success" onclick="alert(\'发布岗位\')">发布</button>';
+    if (r.status === '招聘中') html += '<button class="btn-link danger" onclick="alert(\'结束招聘\')">结束</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function switchTab(el, type) {
+  var tabs = document.querySelectorAll('.tab-item');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  el.classList.add('active');
+  if (type === '0') renderTable(postData.filter(function(r){ return r.person === '张三' || r.person === '李四'; }));
+  else renderTable(postData);
+}
+
+function doSearch() {
+  var post = document.getElementById('selPost').value;
+  var type = document.getElementById('selType').value;
+  var search = document.getElementById('txtSearch').value.trim().toLowerCase();
+  var filtered = postData.filter(function(r) {
+    if (post && r.name !== post) return false;
+    if (type === '1' && r.type !== '全日制') return false;
+    if (type === '2' && r.type !== '劳务派遣') return false;
+    if (search && r.name.toLowerCase().indexOf(search) === -1 && r.dept.toLowerCase().indexOf(search) === -1) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('selPost').value = '';
+  document.getElementById('selType').value = '';
+  document.getElementById('txtSearch').value = '';
+  renderTable();
+}
+
+function openForm() {
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('show');
+}
+
+function submitForm() {
+  var name = document.getElementById('fName').value.trim();
+  if (!name) { alert('请输入岗位名称'); return; }
+  alert('新增岗位成功（示例）');
+  closeForm();
+}
+
+// 初始化
+renderTable();
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

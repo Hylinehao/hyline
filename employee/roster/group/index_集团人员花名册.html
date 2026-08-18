@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>集团人员花名册</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; background: #fff; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-tags { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 8px; min-height: 30px; cursor: pointer; background: #fff; }
+    .filter-tags .ft-tag { background: #e6f7ff; color: #1890ff; border-radius: 3px; padding: 1px 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; }
+    .filter-tags .ft-tag .ft-close { cursor: pointer; font-size: 10px; margin-left: 2px; }
+    .filter-tags .ft-add { color: #1890ff; font-size: 12px; cursor: pointer; }
+    .filter-tags .ft-arrow { color: #999; margin-left: 4px; font-size: 10px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    /* ===== 列设置弹窗 ===== */
+    .colset-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1001; }
+    .colset-overlay.show { display: block; }
+    .colset-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; background: #fff; box-shadow: -4px 0 16px rgba(0,0,0,0.12); display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.3s ease; z-index: 1002; }
+    .colset-overlay.show .colset-panel { transform: translateX(0); }
+    .colset-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f0f0f0; }
+    .colset-header h3 { font-size: 16px; font-weight: 600; color: #333; margin: 0; }
+    .colset-header-actions { display: flex; gap: 12px; }
+    .colset-header-actions .colset-action { font-size: 13px; color: #1890ff; cursor: pointer; background: none; border: none; padding: 0; }
+    .colset-header-actions .colset-action:hover { color: #40a9ff; }
+    .colset-close { font-size: 20px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; }
+    .colset-close:hover { color: #333; }
+    .colset-body { flex: 1; padding: 12px 20px; overflow-y: auto; }
+    .colset-item { display: flex; align-items: center; padding: 8px 0; font-size: 14px; color: #333; }
+    .colset-item input[type="checkbox"] { margin-right: 8px; width: 16px; height: 16px; cursor: pointer; }
+    .colset-item label { cursor: pointer; flex: 1; user-select: none; }
+    .colset-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #f0f0f0; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>用工形式</label>
+      <select id="selType"><option value="">请选择</option><option>全日制</option><option>劳务派遣</option><option>兼职</option></select>
+      <label>人员状态</label>
+      <div class="filter-tags" id="statusFilter" onclick="toggleStatusDropdown()">
+        <span class="ft-tag">试用 <span class="ft-close" onclick="event.stopPropagation();removeStatusTag(this)">&#10005;</span></span>
+        <span class="ft-add" id="statusCount">+2</span>
+        <span class="ft-arrow">&#9660;</span>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">查询</button>
+        <button class="btn btn-outline" onclick="doReset()">重置</button>
+        <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+        <button class="btn btn-outline" onclick="doAdvancedFilter()">&#10010; 高级筛选</button>
+        <button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>工号</th>
+        <th>部门</th>
+        <th>岗位名称</th>
+        <th>职务</th>
+        <th>工种</th>
+        <th>技能等级</th>
+        <th>考核档位</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+var groupData = [
+  { id:'G10001', name:'张伟', dept:'人力资源部', post:'人事主管', duty:'班组长', jobType:'船舶电焊工', skillLevel:'高级', assessLevel:'G1' },
+  { id:'G10002', name:'李芳', dept:'财务部', post:'财务经理', duty:'基层工人', jobType:'打磨工', skillLevel:'中级', assessLevel:'Z1' },
+  { id:'G10003', name:'王强', dept:'生产制造部', post:'生产主管', duty:'工段长', jobType:'船舶电焊工', skillLevel:'高级', assessLevel:'G1' },
+  { id:'G10004', name:'刘敏', dept:'质量管理部', post:'质量工程师', duty:'副工段长', jobType:'打磨工', skillLevel:'中级', assessLevel:'Z1' }
+];
+var filteredData = groupData.slice();
+
+// ===== 列配置 =====
+var colConfig = [
+  { key: 'name', label: '姓名', show: true },
+  { key: 'id', label: '工号', show: true },
+  { key: 'dept', label: '部门', show: true },
+  { key: 'post', label: '岗位名称', show: true },
+  { key: 'duty', label: '职务', show: true },
+  { key: 'jobType', label: '工种', show: true },
+  { key: 'skillLevel', label: '技能等级', show: true },
+  { key: 'assessLevel', label: '考核档位', show: true }
+];
+
+// 根据列key渲染单个单元格
+function renderCol(key, r) {
+  switch(key) {
+    case 'name': return '<td>' + r.name + '</td>';
+    case 'id': return '<td>' + r.id + '</td>';
+    case 'dept': return '<td>' + r.dept + '</td>';
+    case 'post': return '<td>' + (r.post || '') + '</td>';
+    case 'duty': return '<td>' + (r.duty || '') + '</td>';
+    case 'jobType': return '<td>' + (r.jobType || '') + '</td>';
+    case 'skillLevel': return '<td>' + (r.skillLevel || '') + '</td>';
+    case 'assessLevel': return '<td>' + (r.assessLevel || '') + '</td>';
+    default: return '<td></td>';
+  }
+}
+
+// 渲染表头
+function renderTableHeader() {
+  var thead = document.querySelector('.tbl thead tr');
+  var html = '<th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>';
+  for (var c = 0; c < colConfig.length; c++) {
+    if (colConfig[c].show) {
+      html += '<th>' + colConfig[c].label + '</th>';
+    }
+  }
+  thead.innerHTML = html;
+}
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  if (filteredData.length === 0) {
+    var visibleCols = 1;
+    for (var c = 0; c < colConfig.length; c++) if (colConfig[c].show) visibleCols++;
+    tbody.innerHTML = '<tr><td colspan="' + visibleCols + '" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox"></td>';
+    for (var c = 0; c < colConfig.length; c++) {
+      if (colConfig[c].show) {
+        html += renderCol(colConfig[c].key, r);
+      }
+    }
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var type = document.getElementById('selType').value;
+  filteredData = groupData.filter(function(r) {
+    if (name && r.name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (type && r.type !== type) return false;
+    return true;
+  });
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selType').value = '';
+  filteredData = groupData.slice();
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function removeStatusTag(el) {
+  el.parentElement.remove();
+  updateStatusCount();
+}
+
+function updateStatusCount() {
+  var tags = document.querySelectorAll('#statusFilter .ft-tag');
+  var countEl = document.getElementById('statusCount');
+  if (tags.length === 0) { countEl.textContent = ''; }
+  else if (tags.length <= 1) { countEl.style.display = 'none'; }
+  else { countEl.textContent = '+' + (tags.length - 1); countEl.style.display = ''; }
+}
+
+function toggleStatusDropdown() { alert('状态下拉筛选（示例）'); }
+function doExport() { alert('导出功能（示例）'); }
+function doAdvancedFilter() { alert('高级筛选（示例）'); }
+function doColSettings() { openColsetModal(); }
+
+function openColsetModal() {
+  var body = document.getElementById('colsetBody');
+  var html = '';
+  for (var c = 0; c < colConfig.length; c++) {
+    html += '<div class="colset-item">';
+    html += '<input type="checkbox" id="colchk_' + c + '" ' + (colConfig[c].show ? 'checked' : '') + '>';
+    html += '<label for="colchk_' + c + '">' + colConfig[c].label + '</label>';
+    html += '</div>';
+  }
+  body.innerHTML = html;
+  document.getElementById('colsetOverlay').classList.add('show');
+}
+
+function closeColsetModal() {
+  document.getElementById('colsetOverlay').classList.remove('show');
+}
+
+function saveColSettings() {
+  for (var c = 0; c < colConfig.length; c++) {
+    colConfig[c].show = document.getElementById('colchk_' + c).checked;
+  }
+  renderTableHeader();
+  renderTable();
+  closeColsetModal();
+}
+
+function selectAllCols() {
+  var checkboxes = document.querySelectorAll('#colsetBody input[type="checkbox"]');
+  for (var i = 0; i < checkboxes.length; i++) checkboxes[i].checked = true;
+}
+
+function resetColSettings() {
+  for (var i = 0; i < colConfig.length; i++) {
+    colConfig[i].show = true;
+  }
+  openColsetModal();
+  renderTableHeader();
+  renderTable();
+}
+
+renderTableHeader();
+renderTable();
+
+// 绑定列设置弹窗遮罩点击事件
+document.getElementById('colsetOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeColsetModal();
+});
+</script>
+
+<!-- 列设置弹窗 -->
+<div class="colset-overlay" id="colsetOverlay">
+  <div class="colset-panel">
+    <div class="colset-header">
+      <h3>列设置</h3>
+      <div class="colset-header-actions">
+        <button class="colset-action" onclick="selectAllCols()">全选</button>
+        <button class="colset-action" onclick="resetColSettings()">重置</button>
+      </div>
+      <button class="colset-close" onclick="closeColsetModal()">&times;</button>
+    </div>
+    <div class="colset-body" id="colsetBody">
+      <!-- 复选框列表 -->
+    </div>
+    <div class="colset-footer">
+      <button class="btn btn-primary" onclick="saveColSettings()">确定</button>
+      <button class="btn btn-outline" onclick="closeColsetModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../../menu.js"></script>
+</body>
+</html>

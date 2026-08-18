@@ -1,0 +1,618 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实习生花名册</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 子Tab ===== */
+    .sub-tabs { background: #fff; display: flex; align-items: center; padding: 0 16px; height: 44px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .sub-tabs .st-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; }
+    .sub-tabs .st-item:hover { color: #1890ff; }
+    .sub-tabs .st-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .sub-tabs .st-right { margin-left: auto; display: flex; gap: 8px; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; background: #fff; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-tags { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 8px; min-height: 30px; cursor: pointer; background: #fff; }
+    .filter-tags .ft-tag { background: #e6f7ff; color: #1890ff; border-radius: 3px; padding: 1px 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; }
+    .filter-tags .ft-tag .ft-close { cursor: pointer; font-size: 10px; margin-left: 2px; }
+    .filter-tags .ft-add { color: #1890ff; font-size: 12px; cursor: pointer; }
+    .filter-tags .ft-arrow { color: #999; margin-left: 4px; font-size: 10px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    /* ===== 列设置弹窗 ===== */
+    .colset-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1001; }
+    .colset-overlay.show { display: block; }
+    .colset-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; background: #fff; box-shadow: -4px 0 16px rgba(0,0,0,0.12); display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.3s ease; z-index: 1002; }
+    .colset-overlay.show .colset-panel { transform: translateX(0); }
+    .colset-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f0f0f0; }
+    .colset-header h3 { font-size: 16px; font-weight: 600; color: #333; margin: 0; }
+    .colset-header-actions { display: flex; gap: 12px; }
+    .colset-header-actions .colset-action { font-size: 13px; color: #1890ff; cursor: pointer; background: none; border: none; padding: 0; }
+    .colset-header-actions .colset-action:hover { color: #40a9ff; }
+    .colset-close { font-size: 20px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; }
+    .colset-close:hover { color: #333; }
+    .colset-body { flex: 1; padding: 12px 20px; overflow-y: auto; }
+    .colset-item { display: flex; align-items: center; padding: 8px 0; font-size: 14px; color: #333; }
+    .colset-item input[type="checkbox"] { margin-right: 8px; width: 16px; height: 16px; cursor: pointer; }
+    .colset-item label { cursor: pointer; flex: 1; user-select: none; }
+    .colset-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #f0f0f0; }
+    .tbl .name-link { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+    .tag-gray { background: #f5f5f5; color: #999; border: 1px solid #d9d9d9; }
+
+    /* ===== 人员详情弹窗 ===== */
+    .person-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 2000; justify-content: center; align-items: center; }
+    .person-overlay.show { display: flex; }
+    .person-modal { background: #fff; border-radius: 8px; width: 1100px; height: 700px; max-height: 95vh; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; }
+    .person-modal-header { display: flex; align-items: flex-start; padding: 20px 24px 16px; border-bottom: 1px solid #f0f0f0; }
+    .person-modal-header .pm-avatar { width: 56px; height: 56px; border-radius: 50%; background: #f0f2f5; margin-right: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #999; overflow: hidden; }
+    .person-modal-header .pm-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .person-modal-header .pm-info { flex: 1; min-width: 0; }
+    .person-modal-header .pm-info .pm-name-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .person-modal-header .pm-info .pm-name { font-size: 20px; font-weight: 600; color: #333; }
+    .person-modal-header .pm-info .pm-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .person-modal-header .pm-info .pm-company { font-size: 13px; color: #666; margin-bottom: 2px; }
+    .person-modal-header .pm-info .pm-dept { font-size: 13px; color: #999; margin-bottom: 2px; }
+    .person-modal-header .pm-info .pm-meta { font-size: 13px; color: #999; }
+    .person-modal-header .pm-info .pm-meta span { margin-right: 16px; }
+    .person-modal-header .pm-close { font-size: 24px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; margin-left: 16px; }
+    .person-modal-header .pm-close:hover { color: #333; }
+    .person-modal-tabs { display: flex; padding: 0 24px; border-bottom: 1px solid #f0f0f0; gap: 4px; }
+    .person-modal-tabs .pmt-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; display: flex; align-items: center; gap: 6px; }
+    .person-modal-tabs .pmt-item:hover { color: #1890ff; }
+    .person-modal-tabs .pmt-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .person-modal-tabs .pmt-item .pmt-icon { font-size: 14px; }
+    .person-modal-body { display: flex; flex: 1; overflow: hidden; }
+    .person-modal-main { flex: 1; overflow-y: auto; padding: 20px 24px; }
+    .person-modal-sidebar { width: 200px; border-left: 1px solid #f0f0f0; padding: 20px 16px; overflow-y: auto; }
+    .person-modal-sidebar .pms-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .person-modal-sidebar .pms-nav { list-style: none; padding: 0; margin: 0; }
+    .person-modal-sidebar .pms-nav li { padding: 8px 12px; font-size: 13px; color: #555; cursor: pointer; border-radius: 4px; margin-bottom: 2px; position: relative; }
+    .person-modal-sidebar .pms-nav li:hover { color: #1890ff; }
+    .person-modal-sidebar .pms-nav li.active { color: #1890ff; background: #e6f4ff; }
+    .person-modal-sidebar .pms-nav li::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: #d9d9d9; }
+    .person-modal-sidebar .pms-nav li.active::before { background: #1890ff; }
+    .pm-section-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+    .pm-info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+    .pm-info-item { margin-bottom: 16px; }
+    .pm-info-item .pm-label { font-size: 13px; color: #999; margin-bottom: 4px; }
+    .pm-info-item .pm-value { font-size: 14px; color: #333; word-break: break-all; }
+    .pm-info-item .pm-value .eye-icon { cursor: pointer; color: #999; margin-left: 4px; }
+    .pm-info-item .pm-value .eye-icon:hover { color: #1890ff; }
+    .pm-tab-content { display: none; }
+    .pm-tab-content.active { display: block; }
+    .pm-record-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .pm-record-header .pm-record-title { font-size: 16px; font-weight: 600; color: #333; }
+    .pm-record-header .pm-record-actions { display: flex; gap: 8px; }
+    .pm-record-tabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }
+    .pm-record-tabs .pmr-tab { font-size: 13px; color: #555; cursor: pointer; padding: 4px 8px; }
+    .pm-record-tabs .pmr-tab.active { color: #1890ff; border-bottom: 2px solid #1890ff; font-weight: 500; }
+    .pm-record-card { border: 1px solid #f0f0f0; border-radius: 6px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .pm-record-card .pmrc-left { flex: 1; }
+    .pm-record-card .pmrc-tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; margin-bottom: 8px; }
+    .pm-record-card .pmrc-info { font-size: 13px; color: #666; margin-bottom: 4px; }
+    .pm-record-card .pmrc-right { text-align: right; }
+    .pm-record-card .pmrc-date { font-size: 13px; color: #999; }
+    .pm-timeline { padding-left: 20px; border-left: 2px solid #f0f0f0; margin-left: 8px; }
+    .pm-timeline-item { position: relative; padding-bottom: 16px; }
+    .pm-timeline-item::before { content: ''; position: absolute; left: -24px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #fa8c16; }
+    .pm-timeline-item .pmti-title { font-size: 13px; color: #fa8c16; margin-bottom: 4px; }
+    .pm-timeline-item .pmti-date { font-size: 12px; color: #999; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 13px; color: #666; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    .pager-bar .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; color: #333; }
+    .pager-bar .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager-bar .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager-bar .pg-btn.disabled { color: #ccc; cursor: not-allowed; }
+    .pager-bar select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; text-align: center; outline: none; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 子Tab -->
+  <div class="sub-tabs">
+    <div class="st-item active" data-sub="interning">实习中</div>
+    <div class="st-item" data-sub="ended">结束实习</div>
+    <div class="st-right">
+      <button class="btn btn-primary" onclick="doAddIntern()">&#10133; 新增实习生</button>
+      <button class="btn btn-outline" onclick="doBatchEnd()">&#128100; 批量结束实习</button>
+      <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+      <button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>
+    </div>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>实习部门</label>
+      <select id="selDept"><option value="">请选择</option><option>物流科技</option><option>冷链央厨</option><option>法律事务</option><option>经理层</option><option>公司正副职</option></select>
+      <label>人员状态</label>
+      <div class="filter-tags" id="statusFilter" onclick="toggleStatusDropdown()">
+        <span class="ft-tag">试用 <span class="ft-close" onclick="event.stopPropagation();removeStatusTag(this)">&#10005;</span></span>
+        <span class="ft-add" id="statusCount">+2</span>
+        <span class="ft-arrow">&#9660;</span>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">查询</button>
+        <button class="btn btn-outline" onclick="doReset()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>工号</th>
+        <th>实习部门</th>
+        <th>实习岗位</th>
+        <th>职务</th>
+        <th>工种</th>
+        <th>技能等级</th>
+        <th>考核档位</th>
+        <th>审批状态</th>
+        <th>实习开始日期</th>
+        <th>直属上级</th>
+        <th>银行</th>
+        <th>银行账号</th>
+        <th>签署状态</th>
+        <th>实习协议电子签附件</th>
+        <th width="140">操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">7</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== 演示数据 =====
+var internData = [
+  { id:'SX55674', name:'张鹏飞', dept:'物流科技...', post:'', approval:'已通过', startDate:'2026-05-07', supervisor:'吴丛祥', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55673', name:'马亮', dept:'冷链央厨...', post:'', approval:'已通过', startDate:'2026-05-07', supervisor:'陈纪颖', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55668', name:'刘嘉奇', dept:'法律事务...', post:'', approval:'已通过', startDate:'2025-12-16', supervisor:'曾琴', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55677', name:'罗清泉', dept:'经理层', post:'', approval:'审批中', startDate:'2026-07-13', supervisor:'王坤', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55676', name:'王长清', dept:'经理层', post:'', approval:'已通过', startDate:'2026-06-09', supervisor:'高国平', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55675', name:'宋佳琦', dept:'经理层', post:'', approval:'已通过', startDate:'2026-05-18', supervisor:'王亮', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' },
+  { id:'SX55670', name:'冯学硕', dept:'公司正副职', post:'', approval:'已通过', startDate:'2026-02-24', supervisor:'董晨阳', bank:'工商银行', bankNo:'', duty:'', jobType:'', skillLevel:'', assessLevel:'', signStatus:'未签署' }
+];
+
+var currentPage = 1;
+var pageSize = 20;
+var filteredData = internData.slice();
+
+// ===== 列配置 =====
+var colConfig = [
+  { key: 'name', label: '姓名', show: true },
+  { key: 'id', label: '工号', show: true },
+  { key: 'dept', label: '实习部门', show: true },
+  { key: 'post', label: '实习岗位', show: true },
+  { key: 'duty', label: '职务', show: true },
+  { key: 'jobType', label: '工种', show: true },
+  { key: 'skillLevel', label: '技能等级', show: true },
+  { key: 'assessLevel', label: '考核档位', show: true },
+  { key: 'approval', label: '审批状态', show: true },
+  { key: 'startDate', label: '实习开始日期', show: true },
+  { key: 'supervisor', label: '直属上级', show: true },
+  { key: 'bank', label: '银行', show: true },
+  { key: 'bankNo', label: '银行账号', show: true },
+  { key: 'signStatus', label: '签署状态', show: true },
+  { key: 'attachment', label: '实习协议电子签附件', show: true }
+];
+
+// 根据列key渲染单个单元格
+function renderCol(key, r) {
+  switch(key) {
+    case 'name': return '<td><a class="name-link" onclick="viewDetail(\'' + r.id + '\')">' + r.name + '</a></td>';
+    case 'id': return '<td>' + r.id + '</td>';
+    case 'dept': return '<td>' + r.dept + '</td>';
+    case 'post': return '<td>' + (r.post || '') + '</td>';
+    case 'duty': return '<td>' + (r.duty || '') + '</td>';
+    case 'jobType': return '<td>' + (r.jobType || '') + '</td>';
+    case 'skillLevel': return '<td>' + (r.skillLevel || '') + '</td>';
+    case 'assessLevel': return '<td>' + (r.assessLevel || '') + '</td>';
+    case 'approval':
+      var approvalCls = r.approval === '已通过' ? 'tag-green' : (r.approval === '审批中' ? 'tag-gray' : 'tag-orange');
+      return '<td><span class="tag ' + approvalCls + '">' + r.approval + '</span></td>';
+    case 'startDate': return '<td>' + r.startDate + '</td>';
+    case 'supervisor': return '<td>' + r.supervisor + '</td>';
+    case 'bank': return '<td>' + r.bank + '</td>';
+    case 'bankNo': return '<td>' + (r.bankNo || '') + '</td>';
+    case 'signStatus':
+      var signCls = r.signStatus === '未签署' ? 'tag-blue' : 'tag-green';
+      return '<td><span class="tag ' + signCls + '">' + r.signStatus + '</span></td>';
+    case 'attachment': return '<td></td>';
+    default: return '<td></td>';
+  }
+}
+
+// 渲染表头
+function renderTableHeader() {
+  var thead = document.querySelector('.tbl thead tr');
+  var html = '<th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>';
+  for (var c = 0; c < colConfig.length; c++) {
+    if (colConfig[c].show) {
+      html += '<th>' + colConfig[c].label + '</th>';
+    }
+  }
+  html += '<th width="140">操作</th>';
+  thead.innerHTML = html;
+}
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    var visibleCols = 1;
+    for (var c = 0; c < colConfig.length; c++) if (colConfig[c].show) visibleCols++;
+    visibleCols++; // 操作列
+    tbody.innerHTML = '<tr><td colspan="' + visibleCols + '" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox"></td>';
+    for (var c = 0; c < colConfig.length; c++) {
+      if (colConfig[c].show) {
+        html += renderCol(colConfig[c].key, r);
+      }
+    }
+    html += '<td><a class="btn-link" onclick="editPerson(\'' + r.id + '\')">编辑人员</a> <a class="btn-link" onclick="doMore(\'' + r.id + '\')">更多</a></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var dept = document.getElementById('selDept').value;
+  filteredData = internData.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (dept && r.dept.indexOf(dept) === -1) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selDept').value = '';
+  filteredData = internData.slice();
+  currentPage = 1;
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+function removeStatusTag(el) {
+  el.parentElement.remove();
+  updateStatusCount();
+}
+
+function updateStatusCount() {
+  var tags = document.querySelectorAll('#statusFilter .ft-tag');
+  var countEl = document.getElementById('statusCount');
+  if (tags.length === 0) { countEl.textContent = ''; }
+  else if (tags.length <= 1) { countEl.style.display = 'none'; }
+  else { countEl.textContent = '+' + (tags.length - 1); countEl.style.display = ''; }
+}
+
+function toggleStatusDropdown() { alert('状态下拉筛选（示例）'); }
+function doAddIntern() { alert('新增实习生（示例）'); }
+function doBatchEnd() { alert('批量结束实习（示例）'); }
+function doExport() { alert('导出功能（示例）'); }
+function doColSettings() { openColsetModal(); }
+
+function openColsetModal() {
+  var body = document.getElementById('colsetBody');
+  var html = '';
+  for (var c = 0; c < colConfig.length; c++) {
+    html += '<div class="colset-item">';
+    html += '<input type="checkbox" id="colchk_' + c + '" ' + (colConfig[c].show ? 'checked' : '') + '>';
+    html += '<label for="colchk_' + c + '">' + colConfig[c].label + '</label>';
+    html += '</div>';
+  }
+  body.innerHTML = html;
+  document.getElementById('colsetOverlay').classList.add('show');
+}
+
+function closeColsetModal() {
+  document.getElementById('colsetOverlay').classList.remove('show');
+}
+
+function saveColSettings() {
+  for (var c = 0; c < colConfig.length; c++) {
+    colConfig[c].show = document.getElementById('colchk_' + c).checked;
+  }
+  renderTableHeader();
+  renderTable();
+  closeColsetModal();
+}
+
+function selectAllCols() {
+  var checkboxes = document.querySelectorAll('#colsetBody input[type="checkbox"]');
+  for (var i = 0; i < checkboxes.length; i++) checkboxes[i].checked = true;
+}
+
+function resetColSettings() {
+  for (var i = 0; i < colConfig.length; i++) {
+    colConfig[i].show = true;
+  }
+  openColsetModal();
+  renderTableHeader();
+  renderTable();
+}
+function viewDetail(id) {
+  document.getElementById('personOverlay').classList.add('show');
+}
+function closePersonModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('personOverlay').classList.remove('show');
+}
+function switchPersonTab(el) {
+  var tab = el.getAttribute('data-tab');
+  var tabs = document.querySelectorAll('.person-modal-tabs .pmt-item');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+  el.classList.add('active');
+  var contents = document.querySelectorAll('.pm-tab-content');
+  for (var i = 0; i < contents.length; i++) contents[i].classList.remove('active');
+  var target = document.querySelector('.pm-tab-content[data-content="' + tab + '"]');
+  if (target) target.classList.add('active');
+}
+function editPerson(id) { alert('编辑人员: ' + id); }
+function doMore(id) { alert('更多操作: ' + id); }
+
+// Tab切换
+var stItems = document.querySelectorAll('.st-item');
+for (var i = 0; i < stItems.length; i++) {
+  stItems[i].addEventListener('click', function() {
+    for (var j = 0; j < stItems.length; j++) stItems[j].classList.remove('active');
+    this.classList.add('active');
+  });
+}
+
+renderTableHeader();
+renderTable();
+
+// 绑定列设置弹窗遮罩点击事件
+document.getElementById('colsetOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeColsetModal();
+});
+</script>
+
+<!-- 列设置弹窗 -->
+<div class="colset-overlay" id="colsetOverlay">
+  <div class="colset-panel">
+    <div class="colset-header">
+      <h3>列设置</h3>
+      <div class="colset-header-actions">
+        <button class="colset-action" onclick="selectAllCols()">全选</button>
+        <button class="colset-action" onclick="resetColSettings()">重置</button>
+      </div>
+      <button class="colset-close" onclick="closeColsetModal()">&times;</button>
+    </div>
+    <div class="colset-body" id="colsetBody">
+      <!-- 复选框列表 -->
+    </div>
+    <div class="colset-footer">
+      <button class="btn btn-primary" onclick="saveColSettings()">确定</button>
+      <button class="btn btn-outline" onclick="closeColsetModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 人员详情弹窗 -->
+<div class="person-overlay" id="personOverlay" onclick="closePersonModal(event)">
+  <div class="person-modal" onclick="event.stopPropagation()">
+    <div class="person-modal-header">
+      <div class="pm-avatar">&#128100;</div>
+      <div class="pm-info">
+        <div class="pm-name-row">
+          <span class="pm-name" id="pmName">柯宇辰</span>
+          <span class="pm-tag" id="pmTag">在编</span>
+        </div>
+        <div class="pm-company" id="pmCompany">邦道科技有限公司</div>
+        <div class="pm-dept" id="pmDept">审计管理/成果运用室 ···</div>
+        <div class="pm-meta">
+          <span>工号：<span id="pmNo">27494</span></span>
+          <span>邮箱：<span id="pmEmail">195***com</span></span>
+        </div>
+      </div>
+      <button class="pm-close" onclick="closePersonModal()">&times;</button>
+    </div>
+    <div class="person-modal-tabs">
+      <div class="pmt-item active" data-tab="info" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128100;</span>人员信息</div>
+      <div class="pmt-item" data-tab="parttime" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128101;</span>兼职信息</div>
+      <div class="pmt-item" data-tab="contract" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128196;</span>合同协议</div>
+      <div class="pmt-item" data-tab="other" onclick="switchPersonTab(this)"><span class="pmt-icon">&#128209;</span>其他协议</div>
+      <div class="pmt-item" data-tab="assess" onclick="switchPersonTab(this)"><span class="pmt-icon">&#9733;</span>考核结果</div>
+      <div class="pmt-item" data-tab="probation" onclick="switchPersonTab(this)"><span class="pmt-icon">&#10004;</span>试用期考核</div>
+      <div class="pmt-item" data-tab="record" onclick="switchPersonTab(this)"><span class="pmt-icon">&#8634;</span>任职记录</div>
+    </div>
+    <div class="person-modal-body">
+      <div class="person-modal-main" id="personMain">
+        <!-- 人员信息 -->
+        <div class="pm-tab-content active" data-content="info">
+          <div class="pm-section-title">员工信息</div>
+          <div class="pm-info-grid">
+            <div class="pm-info-item"><div class="pm-label">姓名</div><div class="pm-value">柯宇辰</div></div>
+            <div class="pm-info-item"><div class="pm-label">性别</div><div class="pm-value">女</div></div>
+            <div class="pm-info-item"><div class="pm-label">电子邮件</div><div class="pm-value">195***com</div></div>
+            <div class="pm-info-item"><div class="pm-label">参加工作日期</div><div class="pm-value">2003-05-31</div></div>
+            <div class="pm-info-item"><div class="pm-label">入职日期</div><div class="pm-value">2010-04-11</div></div>
+            <div class="pm-info-item"><div class="pm-label">证件类型</div><div class="pm-value">居民身份证</div></div>
+            <div class="pm-info-item"><div class="pm-label">证件号码</div><div class="pm-value">130***********621 <span class="eye-icon">&#128065;</span></div></div>
+            <div class="pm-info-item"><div class="pm-label">出生日期</div><div class="pm-value">1983-11-11</div></div>
+            <div class="pm-info-item"><div class="pm-label">国籍(地区)</div><div class="pm-value">中国</div></div>
+            <div class="pm-info-item"><div class="pm-label">民族</div><div class="pm-value">汉族</div></div>
+            <div class="pm-info-item"><div class="pm-label">婚姻状况</div><div class="pm-value">已婚</div></div>
+            <div class="pm-info-item"><div class="pm-label">政治面貌</div><div class="pm-value">群众</div></div>
+            <div class="pm-info-item"><div class="pm-label">籍贯</div><div class="pm-value">河北省</div></div>
+            <div class="pm-info-item"><div class="pm-label">户口性质</div><div class="pm-value">农业</div></div>
+            <div class="pm-info-item"><div class="pm-label">户口类别</div><div class="pm-value">非集体户口</div></div>
+            <div class="pm-info-item"><div class="pm-label">户籍所在地</div><div class="pm-value">河北省保定市涿州市</div></div>
+            <div class="pm-info-item"><div class="pm-label">联系地址</div><div class="pm-value">涿州市***门小区</div></div>
+            <div class="pm-info-item"><div class="pm-label">最高学历</div><div class="pm-value">中技（中专/技校/职高）</div></div>
+          </div>
+        </div>
+        <!-- 兼职信息 -->
+        <div class="pm-tab-content" data-content="parttime">
+          <div class="pm-section-title">兼职信息</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无兼职信息</div>
+        </div>
+        <!-- 合同协议 -->
+        <div class="pm-tab-content" data-content="contract">
+          <div class="pm-section-title">合同协议</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无合同协议</div>
+        </div>
+        <!-- 其他协议 -->
+        <div class="pm-tab-content" data-content="other">
+          <div class="pm-section-title">其他协议</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无其他协议</div>
+        </div>
+        <!-- 考核结果 -->
+        <div class="pm-tab-content" data-content="assess">
+          <div class="pm-section-title">考核结果</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无考核结果</div>
+        </div>
+        <!-- 试用期考核 -->
+        <div class="pm-tab-content" data-content="probation">
+          <div class="pm-section-title">试用期考核</div>
+          <div style="text-align:center;color:#999;padding:40px;">暂无试用期考核</div>
+        </div>
+        <!-- 任职记录 -->
+        <div class="pm-tab-content" data-content="record">
+          <div class="pm-record-header">
+            <span class="pm-record-title">任职记录</span>
+            <div class="pm-record-actions">
+              <button class="btn btn-outline">按公司排序</button>
+              <button class="btn btn-primary">按时间排序</button>
+              <button class="btn btn-outline">+ 新增任职记录</button>
+            </div>
+          </div>
+          <div class="pm-record-tabs">
+            <span class="pmr-tab active">全部任职记录</span>
+            <span class="pmr-tab">主职任职记录</span>
+            <span class="pmr-tab">兼职任职记录</span>
+          </div>
+          <div class="pm-record-card">
+            <div class="pmrc-left">
+              <span class="pmrc-tag">试用转正</span>
+              <div class="pmrc-info">&#128197; 任职类型:主职</div>
+            </div>
+            <div class="pmrc-right">
+              <div class="pmrc-date">2010-07-11 至今</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="person-modal-sidebar">
+        <div class="pms-title">目录</div>
+        <ul class="pms-nav">
+          <li class="active">员工信息</li>
+          <li>教育经历</li>
+          <li>工作履历</li>
+          <li>项目经历</li>
+          <li>证书执照</li>
+          <li>培训经历</li>
+          <li>家庭成员</li>
+          <li>语言能力</li>
+          <li>专业技能</li>
+          <li>表彰与奖励</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../../menu.js"></script>
+</body>
+</html>

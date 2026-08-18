@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>试用期花名册</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 子Tab ===== */
+    .sub-tabs { background: #fff; display: flex; align-items: center; padding: 0 16px; height: 44px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .sub-tabs .st-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; }
+    .sub-tabs .st-item:hover { color: #1890ff; }
+    .sub-tabs .st-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .sub-tabs .st-right { margin-left: auto; display: flex; gap: 8px; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 200px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 200px; background: #fff; font-family: inherit; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-ghost { border: none; background: none; color: #555; }
+    .btn-ghost:hover { color: #1890ff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .name-link { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-blue { background: #1890ff; color: #fff; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 13px; color: #666; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    .pager-bar .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; color: #333; }
+    .pager-bar .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager-bar .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager-bar .pg-btn.disabled { color: #ccc; cursor: not-allowed; }
+    .pager-bar select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; text-align: center; outline: none; }
+
+    /* ===== 标签管理弹窗 ===== */
+    .tag-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .tag-overlay.show { display: flex; }
+    .tag-modal { background: #fff; border-radius: 8px; width: 900px; max-height: 90vh; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; }
+    .tag-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f0f0f0; }
+    .tag-modal-header h3 { font-size: 16px; font-weight: 600; color: #333; margin: 0; }
+    .tag-modal-close { font-size: 20px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; }
+    .tag-modal-close:hover { color: #333; }
+    .tag-modal-body { display: flex; flex: 1; overflow: hidden; }
+    .tag-sidebar { width: 220px; border-right: 1px solid #f0f0f0; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+    .tag-sidebar-tabs { display: flex; border-bottom: 1px solid #f0f0f0; }
+    .tag-sidebar-tabs .tst-item { flex: 1; text-align: center; padding: 10px 0; font-size: 13px; color: #555; cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; }
+    .tag-sidebar-tabs .tst-item:hover { color: #1890ff; }
+    .tag-sidebar-tabs .tst-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .tag-cat-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; font-size: 13px; color: #333; font-weight: 500; }
+    .tag-cat-header .tch-add { color: #1890ff; cursor: pointer; font-size: 12px; border: none; background: none; }
+    .tag-cat-header .tch-add:hover { text-decoration: underline; }
+    .tag-cat-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+    .tag-cat-item { display: flex; align-items: center; padding: 7px 10px; border-radius: 4px; cursor: pointer; font-size: 13px; color: #555; transition: all .15s; margin-bottom: 2px; }
+    .tag-cat-item:hover { background: #f5f5f5; }
+    .tag-cat-item.active { background: #e6f4ff; color: #1890ff; }
+    .tag-cat-item .tci-name { flex: 1; }
+    .tag-cat-item .tci-actions { display: none; gap: 4px; }
+    .tag-cat-item:hover .tci-actions { display: flex; }
+    .tag-cat-item .tci-btn { border: none; background: none; cursor: pointer; font-size: 13px; padding: 0 2px; line-height: 1; }
+    .tag-cat-item .tci-btn:hover { opacity: 0.7; }
+    .tag-cat-item .tci-btn.tci-add { color: #1890ff; }
+    .tag-cat-item .tci-btn.tci-edit { color: #1890ff; }
+    .tag-cat-item .tci-btn.tci-del { color: #ff4d4f; }
+    .tag-main { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .tag-add-section { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; }
+    .tag-add-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 12px; }
+    .tag-add-form { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .tag-add-form .taf-label { font-size: 13px; color: #333; white-space: nowrap; }
+    .tag-add-form .taf-label .required { color: #ff4d4f; margin-right: 2px; }
+    .tag-add-form input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 160px; }
+    .tag-add-form input[type="text"]:focus { border-color: #1890ff; }
+    .tag-add-form select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 130px; background: #fff; }
+    .tag-add-form select:focus { border-color: #1890ff; }
+    .tag-color-picker { width: 30px; height: 30px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; padding: 2px; }
+    .tag-add-form .btn-add-tag { background: #1890ff; color: #fff; border: none; border-radius: 4px; padding: 6px 18px; font-size: 13px; cursor: pointer; }
+    .tag-add-form .btn-add-tag:hover { background: #40a9ff; }
+    .tag-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tag-table th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; }
+    .tag-table td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tag-table tr:hover td { background: #f5f5f5; }
+    .tag-preview { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+    .tag-table .tag-action { color: #1890ff; cursor: pointer; border: none; background: none; font-size: 13px; margin-right: 8px; }
+    .tag-table .tag-action:hover { text-decoration: underline; }
+    .tag-table .tag-action-del { color: #ff4d4f; }
+    .tag-table .tag-action-del:hover { text-decoration: underline; }
+    .tag-empty { text-align: center; color: #999; padding: 40px 0; font-size: 13px; }
+
+    /* ===== 批量贴签弹窗 ===== */
+    .batch-tag-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1003; justify-content: center; align-items: center; }
+    .batch-tag-overlay.show { display: flex; }
+    .batch-tag-modal { background: #fff; border-radius: 8px; width: 480px; box-shadow: 0 8px 40px rgba(0,0,0,0.18); display: flex; flex-direction: column; overflow: hidden; }
+    .batch-tag-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f0f0f0; }
+    .batch-tag-header h3 { font-size: 16px; font-weight: 600; color: #333; margin: 0; }
+    .batch-tag-close { font-size: 20px; color: #999; cursor: pointer; border: none; background: none; line-height: 1; }
+    .batch-tag-close:hover { color: #333; }
+    .batch-tag-body { padding: 20px; }
+    .batch-tag-row { margin-bottom: 16px; }
+    .batch-tag-row .bt-label { font-size: 13px; color: #333; margin-bottom: 8px; }
+    .batch-tag-row .bt-label .required { color: #ff4d4f; margin-right: 2px; }
+    .batch-tag-row .bt-count { font-size: 13px; color: #1890ff; font-weight: 500; }
+    .batch-tag-options { display: flex; gap: 24px; margin-bottom: 8px; }
+    .batch-tag-options label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer; }
+    .batch-tag-options input[type="radio"] { cursor: pointer; }
+    .batch-tag-hint { font-size: 12px; color: #999; margin-bottom: 16px; padding-left: 2px; }
+    .batch-tag-select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; height: 34px; background: #fff; }
+    .batch-tag-select:focus { border-color: #1890ff; }
+    .batch-tag-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid #f0f0f0; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 子Tab -->
+  <div class="sub-tabs">
+    <div class="st-item active" data-sub="probation">试用中</div>
+    <div class="st-item" data-sub="converted">已转正</div>
+    <div class="st-item" data-sub="terminated">试用终止</div>
+    <div class="st-right">
+      <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+      <button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>
+    </div>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>所属部门</label>
+      <select id="selDept">
+        <option value="">全部部门</option>
+        <option value="人力资源部">人力资源部</option>
+        <option value="财务部">财务部</option>
+        <option value="技术研发部">技术研发部</option>
+        <option value="市场营销部">市场营销部</option>
+        <option value="生产制造部">生产制造部</option>
+        <option value="质量管理部">质量管理部</option>
+        <option value="信息技术部">信息技术部</option>
+        <option value="行政办公室">行政办公室</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="doBatchTag()">&#128203; 批量贴签</button>
+        <button class="btn btn-primary" onclick="doTagManage()">&#9881; 标签管理</button>
+        <button class="btn btn-primary" onclick="doSearch()">查询</button>
+        <button class="btn btn-outline" onclick="doReset()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>工号</th>
+        <th>部门</th>
+        <th>岗位名称</th>
+        <th>试用期开始</th>
+        <th>试用期结束</th>
+        <th>剩余天数</th>
+        <th>带教导师</th>
+        <th>试用状态</th>
+        <th>标签</th>
+        <th width="140">操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- 标签管理弹窗 -->
+<div class="tag-overlay" id="tagOverlay">
+  <div class="tag-modal">
+    <div class="tag-modal-header">
+      <h3>标签库管理</h3>
+      <button class="tag-modal-close" onclick="closeTagModal()">&times;</button>
+    </div>
+    <div class="tag-modal-body">
+      <div class="tag-sidebar">
+        <div class="tag-sidebar-tabs">
+          <div class="tst-item active" data-type="public" onclick="switchTagType(this)">公共标签</div>
+          <div class="tst-item" data-type="personal" onclick="switchTagType(this)">个人标签</div>
+        </div>
+        <div class="tag-cat-header">
+          <span>分类层级</span>
+          <button class="tch-add" onclick="addCategory()">＋ 新建分类</button>
+        </div>
+        <div class="tag-cat-list" id="tagCatList"></div>
+      </div>
+      <div class="tag-main">
+        <div class="tag-add-section">
+          <div class="tag-add-title">新增标签</div>
+          <div class="tag-add-form">
+            <span class="taf-label"><span class="required">*</span> 标签名称</span>
+            <input type="text" id="tagInputName" placeholder="请输入标签名称">
+            <span class="taf-label">所属分类</span>
+            <select id="tagSelectCat"><option value="">选择分类</option></select>
+            <span class="taf-label"><span class="required">*</span> 标签颜色</span>
+            <input type="color" class="tag-color-picker" id="tagInputColor" value="#1890ff">
+            <button class="btn-add-tag" onclick="addTag()">添加</button>
+          </div>
+        </div>
+        <table class="tag-table">
+          <thead><tr>
+            <th style="width:100px;">预览</th>
+            <th>标签名称</th>
+            <th>所属分类</th>
+            <th>颜色值</th>
+            <th style="width:100px;">操作</th>
+          </tr></thead>
+          <tbody id="tagTableBody"></tbody>
+        </table>
+        <div class="tag-empty" id="tagEmpty" style="display:none;">暂无标签数据</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 当前Tab =====
+var currentTab = 'probation';
+
+// ===== 演示数据 =====
+var allData = [
+  // —— 试用中 ——
+  { id:'PR001', name:'林浩宇', dept:'人力资源部', post:'招聘专员', startDate:'2026-06-01', endDate:'2026-09-01', mentor:'李晓明', status:'probation', tags:['重点关注'], category:'正式员工' },
+  { id:'PR002', name:'王思远', dept:'财务部', post:'成本会计', startDate:'2026-05-15', endDate:'2026-08-15', mentor:'赵文静', status:'probation', tags:[], category:'正式员工' },
+  { id:'PR003', name:'张雨萱', dept:'技术研发部', post:'前端开发工程师', startDate:'2026-07-01', endDate:'2026-10-01', mentor:'孙志强', status:'probation', tags:['重点关注'], category:'正式员工' },
+  { id:'PR004', name:'刘子轩', dept:'市场营销部', post:'市场专员', startDate:'2026-06-15', endDate:'2026-09-15', mentor:'周丽华', status:'probation', tags:[], category:'正式员工' },
+  { id:'PR005', name:'陈佳怡', dept:'生产制造部', post:'生产主管', startDate:'2026-04-01', endDate:'2026-07-01', mentor:'吴建国', status:'probation', tags:['延期转正'], category:'正式员工' },
+  { id:'PR006', name:'杨明辉', dept:'质量管理部', post:'质量工程师', startDate:'2026-07-10', endDate:'2026-10-10', mentor:'郑秀英', status:'probation', tags:[], category:'正式员工' },
+  { id:'PR007', name:'赵文博', dept:'信息技术部', post:'系统运维工程师', startDate:'2026-06-20', endDate:'2026-09-20', mentor:'陈小明', status:'probation', tags:[], category:'正式员工' },
+  { id:'PR008', name:'孙雅琪', dept:'行政办公室', post:'行政助理', startDate:'2026-05-01', endDate:'2026-08-01', mentor:'褚海燕', status:'probation', tags:[], category:'正式员工' },
+  { id:'PR009', name:'周俊杰', dept:'技术研发部', post:'后端开发工程师', startDate:'2026-07-15', endDate:'2026-10-15', mentor:'孙志强', status:'probation', tags:['重点关注'], category:'正式员工' },
+  { id:'PR010', name:'吴晓婷', dept:'人力资源部', post:'培训专员', startDate:'2026-06-10', endDate:'2026-09-10', mentor:'李晓明', status:'probation', tags:[], category:'正式员工' },
+  // —— 已转正 ——
+  { id:'CV001', name:'马志远', dept:'技术研发部', post:'测试工程师', startDate:'2026-01-10', endDate:'2026-04-10', mentor:'孙志强', status:'converted', tags:[], category:'正式员工', convertDate:'2026-04-10' },
+  { id:'CV002', name:'黄丽华', dept:'财务部', post:'出纳', startDate:'2026-02-01', endDate:'2026-05-01', mentor:'赵文静', status:'converted', tags:[], category:'正式员工', convertDate:'2026-05-01' },
+  { id:'CV003', name:'徐建国', dept:'生产制造部', post:'车间主任', startDate:'2026-01-15', endDate:'2026-04-15', mentor:'吴建国', status:'converted', tags:['优秀转正'], category:'正式员工', convertDate:'2026-04-15' },
+  { id:'CV004', name:'郑秀敏', dept:'市场营销部', post:'品牌专员', startDate:'2026-03-01', endDate:'2026-06-01', mentor:'周丽华', status:'converted', tags:[], category:'正式员工', convertDate:'2026-06-01' },
+  { id:'CV005', name:'冯大伟', dept:'信息技术部', post:'数据库管理员', startDate:'2026-02-15', endDate:'2026-05-15', mentor:'陈小明', status:'converted', tags:['优秀转正'], category:'正式员工', convertDate:'2026-05-15' },
+  // —— 试用终止 ——
+  { id:'TM001', name:'韩雪松', dept:'质量管理部', post:'质量主管', startDate:'2026-03-01', endDate:'2026-06-01', mentor:'郑秀英', status:'terminated', tags:['不胜任'], category:'正式员工', termDate:'2026-05-15', termReason:'试用期考核不合格' },
+  { id:'TM002', name:'邓丽君', dept:'行政办公室', post:'文秘', startDate:'2026-04-01', endDate:'2026-07-01', mentor:'褚海燕', status:'terminated', tags:['主动离职'], category:'正式员工', termDate:'2026-06-01', termReason:'个人原因离职' }
+];
+
+var currentPage = 1;
+var pageSize = 20;
+var filteredData = [];
+
+// ===== 按当前Tab筛选数据 =====
+function getTabData() {
+  return allData.filter(function(r) { return r.status === currentTab; });
+}
+
+// ===== 计算剩余天数 =====
+function calcRemainDays(endDate) {
+  var end = new Date(endDate);
+  var now = new Date();
+  var diff = Math.ceil((end - now) / (1000 * 60 * 60 * 24));
+  return diff;
+}
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    var tagsHtml = '';
+    for (var t = 0; t < r.tags.length; t++) {
+      tagsHtml += '<span class="tag tag-blue">' + r.tags[t] + '</span> ';
+    }
+    var remainDays = calcRemainDays(r.endDate);
+    var remainHtml = '';
+    if (r.status === 'probation') {
+      if (remainDays > 0) remainHtml = '<span style="color:#fa8c16;font-weight:500;">' + remainDays + ' 天</span>';
+      else if (remainDays === 0) remainHtml = '<span style="color:#ff4d4f;font-weight:600;">到期</span>';
+      else remainHtml = '<span style="color:#ff4d4f;">已超期 ' + Math.abs(remainDays) + ' 天</span>';
+    } else if (r.status === 'converted') {
+      remainHtml = '<span style="color:#52c41a;">已转正</span>';
+    } else {
+      remainHtml = '<span style="color:#999;">—</span>';
+    }
+    var statusHtml = '';
+    if (r.status === 'probation') statusHtml = '<span class="tag tag-orange">试用中</span>';
+    else if (r.status === 'converted') statusHtml = '<span class="tag tag-green">已转正</span>';
+    else statusHtml = '<span class="tag tag-red">试用终止</span>';
+
+    html += '<tr>';
+    html += '<td><input type="checkbox"></td>';
+    html += '<td><a class="name-link" onclick="viewDetail(\'' + r.id + '\')">' + r.name + '</a></td>';
+    html += '<td>' + r.id + '</td>';
+    html += '<td>' + r.dept + '</td>';
+    html += '<td>' + r.post + '</td>';
+    html += '<td>' + r.startDate + '</td>';
+    html += '<td>' + r.endDate + '</td>';
+    html += '<td>' + remainHtml + '</td>';
+    html += '<td>' + r.mentor + '</td>';
+    html += '<td>' + statusHtml + '</td>';
+    html += '<td>' + tagsHtml + '</td>';
+    html += '<td>';
+    if (r.status === 'probation') {
+      html += '<a class="btn-link" onclick="convertPerson(\'' + r.id + '\')">转正</a>';
+      html += '<a class="btn-link" onclick="editPerson(\'' + r.id + '\')">编辑</a>';
+    } else if (r.status === 'converted') {
+      html += '<a class="btn-link" onclick="viewDetail(\'' + r.id + '\')">详情</a>';
+    } else {
+      html += '<a class="btn-link" onclick="viewDetail(\'' + r.id + '\')">详情</a>';
+    }
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var dept = document.getElementById('selDept').value;
+  var tabData = getTabData();
+  filteredData = tabData.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (dept && r.dept !== dept) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selDept').value = '';
+  filteredData = getTabData();
+  currentPage = 1;
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+function doExport() { alert('导出功能（示例）'); }
+function doColSettings() { alert('列设置功能（示例）'); }
+function doBatchTag() { alert('批量贴签功能（示例）'); }
+function doTagManage() { openTagModal(); }
+
+// ===== 标签库管理 =====
+var tagCategories = [
+  { id: 'uncategorized', name: '未分类', type: 'public' },
+  { id: 'general', name: '通用', type: 'public' },
+  { id: 'probation', name: '试用期', type: 'public' }
+];
+var tagLibrary = [
+  { id: 1, name: '重点关注', category: 'probation', color: '#1890ff', type: 'public' },
+  { id: 2, name: '延期转正', category: 'probation', color: '#fa8c16', type: 'public' },
+  { id: 3, name: '优秀转正', category: 'probation', color: '#52c41a', type: 'public' },
+  { id: 4, name: '不胜任', category: 'probation', color: '#ff4d4f', type: 'public' },
+  { id: 5, name: '主动离职', category: 'probation', color: '#999', type: 'public' }
+];
+var currentTagType = 'public';
+var currentCategory = 'all';
+var tagIdCounter = 6;
+var catIdCounter = 4;
+
+function openTagModal() {
+  document.getElementById('tagOverlay').classList.add('show');
+  renderTagCategories();
+  renderTagTable();
+  updateTagCategorySelect();
+}
+
+function closeTagModal() {
+  document.getElementById('tagOverlay').classList.remove('show');
+}
+
+function switchTagType(el) {
+  var items = el.parentElement.querySelectorAll('.tst-item');
+  for (var i = 0; i < items.length; i++) items[i].classList.remove('active');
+  el.classList.add('active');
+  currentTagType = el.getAttribute('data-type');
+  currentCategory = 'all';
+  renderTagCategories();
+  renderTagTable();
+  updateTagCategorySelect();
+}
+
+function renderTagCategories() {
+  var list = document.getElementById('tagCatList');
+  var cats = tagCategories.filter(function(c) { return c.type === currentTagType; });
+  var html = '<div class="tag-cat-item' + (currentCategory === 'all' ? ' active' : '') + '" onclick="selectCategory(\'all\')">';
+  html += '<span class="tci-name">全部标签</span></div>';
+  for (var i = 0; i < cats.length; i++) {
+    var c = cats[i];
+    var isActive = currentCategory === c.id ? ' active' : '';
+    html += '<div class="tag-cat-item' + isActive + '" onclick="selectCategory(\'' + c.id + '\')">';
+    html += '<span class="tci-name">' + c.name + '</span>';
+    html += '<span class="tci-actions">';
+    html += '<button class="tci-btn tci-add" title="添加子分类" onclick="event.stopPropagation();addSubCategory(\'' + c.id + '\')">＋</button>';
+    html += '<button class="tci-btn tci-edit" title="编辑" onclick="event.stopPropagation();editCategory(\'' + c.id + '\')">&#9998;</button>';
+    html += '<button class="tci-btn tci-del" title="删除" onclick="event.stopPropagation();deleteCategory(\'' + c.id + '\')">&#128465;</button>';
+    html += '</span></div>';
+  }
+  list.innerHTML = html;
+}
+
+function selectCategory(catId) {
+  currentCategory = catId;
+  renderTagCategories();
+  renderTagTable();
+}
+
+function addCategory() {
+  var name = prompt('请输入分类名称：');
+  if (name && name.trim()) {
+    tagCategories.push({ id: 'cat_' + catIdCounter++, name: name.trim(), type: currentTagType });
+    renderTagCategories();
+    updateTagCategorySelect();
+  }
+}
+
+function addSubCategory(parentId) { addCategory(); }
+
+function editCategory(catId) {
+  var cat = null;
+  for (var i = 0; i < tagCategories.length; i++) {
+    if (tagCategories[i].id === catId) { cat = tagCategories[i]; break; }
+  }
+  if (!cat) return;
+  var name = prompt('修改分类名称：', cat.name);
+  if (name && name.trim()) {
+    cat.name = name.trim();
+    renderTagCategories();
+    updateTagCategorySelect();
+    renderTagTable();
+  }
+}
+
+function deleteCategory(catId) {
+  var hasTags = false;
+  for (var i = 0; i < tagLibrary.length; i++) {
+    if (tagLibrary[i].category === catId) { hasTags = true; break; }
+  }
+  if (hasTags) { alert('该分类下还有标签，无法删除'); return; }
+  if (!confirm('确定删除该分类？')) return;
+  for (var i = tagCategories.length - 1; i >= 0; i--) {
+    if (tagCategories[i].id === catId) { tagCategories.splice(i, 1); break; }
+  }
+  if (currentCategory === catId) currentCategory = 'all';
+  renderTagCategories();
+  updateTagCategorySelect();
+  renderTagTable();
+}
+
+function updateTagCategorySelect() {
+  var sel = document.getElementById('tagSelectCat');
+  var cats = tagCategories.filter(function(c) { return c.type === currentTagType; });
+  var html = '<option value="">选择分类</option>';
+  for (var i = 0; i < cats.length; i++) {
+    html += '<option value="' + cats[i].id + '">' + cats[i].name + '</option>';
+  }
+  sel.innerHTML = html;
+}
+
+function addTag() {
+  var name = document.getElementById('tagInputName').value.trim();
+  var category = document.getElementById('tagSelectCat').value;
+  var color = document.getElementById('tagInputColor').value;
+  if (!name) { alert('请输入标签名称'); return; }
+  for (var i = 0; i < tagLibrary.length; i++) {
+    if (tagLibrary[i].name === name && tagLibrary[i].type === currentTagType) { alert('标签名称已存在'); return; }
+  }
+  tagLibrary.push({ id: tagIdCounter++, name: name, category: category || 'uncategorized', color: color, type: currentTagType });
+  document.getElementById('tagInputName').value = '';
+  document.getElementById('tagSelectCat').value = '';
+  document.getElementById('tagInputColor').value = '#1890ff';
+  renderTagTable();
+}
+
+function editTag(tagId) {
+  var tag = null;
+  for (var i = 0; i < tagLibrary.length; i++) {
+    if (tagLibrary[i].id === tagId) { tag = tagLibrary[i]; break; }
+  }
+  if (!tag) return;
+  var name = prompt('修改标签名称：', tag.name);
+  if (name && name.trim()) { tag.name = name.trim(); renderTagTable(); }
+}
+
+function deleteTag(tagId) {
+  if (!confirm('确定删除该标签？')) return;
+  for (var i = tagLibrary.length - 1; i >= 0; i--) {
+    if (tagLibrary[i].id === tagId) { tagLibrary.splice(i, 1); break; }
+  }
+  renderTagTable();
+}
+
+function renderTagTable() {
+  var tbody = document.getElementById('tagTableBody');
+  var emptyEl = document.getElementById('tagEmpty');
+  var tags = tagLibrary.filter(function(t) {
+    if (t.type !== currentTagType) return false;
+    if (currentCategory !== 'all' && t.category !== currentCategory) return false;
+    return true;
+  });
+  if (tags.length === 0) {
+    tbody.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  var html = '';
+  for (var i = 0; i < tags.length; i++) {
+    var t = tags[i];
+    var catName = '未分类';
+    for (var j = 0; j < tagCategories.length; j++) {
+      if (tagCategories[j].id === t.category) { catName = tagCategories[j].name; break; }
+    }
+    html += '<tr>';
+    html += '<td><span class="tag-preview" style="background:' + t.color + ';color:#fff;">' + t.name + '</span></td>';
+    html += '<td>' + t.name + '</td>';
+    html += '<td>' + catName + '</td>';
+    html += '<td style="color:#999;font-size:12px;">' + t.color + '</td>';
+    html += '<td><button class="tag-action" onclick="editTag(' + t.id + ')">编辑</button><button class="tag-action tag-action-del" onclick="deleteTag(' + t.id + ')">删除</button></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+document.getElementById('tagOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeTagModal();
+});
+
+function viewDetail(id) { alert('查看人员详情: ' + id); }
+function editPerson(id) { alert('编辑人员: ' + id); }
+function convertPerson(id) { alert('办理转正: ' + id); }
+
+// ===== Tab切换联动 =====
+var stItems = document.querySelectorAll('.st-item');
+for (var i = 0; i < stItems.length; i++) {
+  stItems[i].addEventListener('click', function() {
+    for (var j = 0; j < stItems.length; j++) stItems[j].classList.remove('active');
+    this.classList.add('active');
+    currentTab = this.getAttribute('data-sub');
+    document.getElementById('txtName').value = '';
+    document.getElementById('selDept').value = '';
+    filteredData = getTabData();
+    currentPage = 1;
+    renderTable();
+  });
+}
+
+// 初始化
+filteredData = getTabData();
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

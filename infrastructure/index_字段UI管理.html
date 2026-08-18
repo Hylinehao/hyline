@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字段UI管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f5f6f9; }
+    .content-card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* Filter */
+    .filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input, .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 32px; font-family: inherit; }
+    .filter-row input { width: 200px; }
+    .filter-row select { width: 220px; color: #999; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 32px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-export { color: #52c41a; border-color: #52c41a; }
+    .btn-export:hover { background: #f6ffed; color: #52c41a; }
+    .btn-row { display: flex; gap: 8px; margin-left: auto; }
+    /* Table */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1300px; }
+    .tbl th { background: #fafafa; padding: 10px 8px; text-align: center; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 8px; border-bottom: 1px solid #f0f0f0; color: #555; text-align: center; }
+    .tbl tr:hover td { background: #fafafa; }
+    .tbl td.left { text-align: left; }
+    .empty { text-align: center; color: #bbb; padding: 40px; font-size: 14px; }
+    .link-blue { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .link-blue:hover { text-decoration: underline; }
+    .tag-blue { display: inline-block; padding: 2px 10px; border-radius: 3px; font-size: 12px; color: #1890ff; background: #e6f7ff; border: 1px solid #91d5ff; }
+    .tag-gray { display: inline-block; padding: 2px 10px; border-radius: 3px; font-size: 12px; color: #666; background: #f5f5f5; border: 1px solid #d9d9d9; }
+    .tag-green { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; color: #52c41a; background: #f6ffed; border: 1px solid #b7eb8f; }
+    .config-text { color: #999; font-size: 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; text-align: left; }
+    /* Pagination */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; }
+    .pager input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; text-align: center; }
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 60px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 90%; max-width: 700px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; }
+    .modal-header h3 { font-size: 16px; font-weight: 600; color: #333; }
+    .modal-header .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+    .modal-header .close-btn:hover { color: #333; }
+    .modal-body { padding: 24px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; }
+    .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+    .form-group { flex: 1; }
+    .form-group label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; }
+    .form-group label .req { color: #ff4d4f; margin-right: 2px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1890ff; }
+    .form-group textarea { height: 80px; resize: vertical; }
+    .form-check { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .form-check input[type="checkbox"] { width: auto; height: auto; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>基础设施</b><i>/</i><b>元数据管理</b><i>/</i><b>字段UI管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="content-card">
+      <!-- Filter -->
+      <div class="filter-row">
+        <label>字段名</label>
+        <input type="text" id="fFieldName" placeholder="请输入字段名称">
+        <label>组件类型</label>
+        <select id="fComponentType">
+          <option value="">请选择前端组件类型</option>
+          <option>普通文本框</option>
+          <option>多行文本</option>
+          <option>人员选择</option>
+          <option>日期选择</option>
+          <option>下拉选择</option>
+          <option>数字输入</option>
+          <option>单选按钮</option>
+          <option>复选框</option>
+          <option>文件上传</option>
+        </select>
+        <label>是否只读</label>
+        <input type="text" id="fReadOnly" placeholder="请输入前端组件级是否呈现禁用/置灰">
+        <div class="btn-row">
+          <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="resetFilter()">&#128260; 重置</button>
+          <button class="btn btn-export" onclick="doExport()">&#8681; 导出</button>
+        </div>
+      </div>
+      <!-- Table -->
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>字段名</th>
+              <th>显示名称</th>
+              <th>组件类型</th>
+              <th>组件配置</th>
+              <th>默认值</th>
+              <th>只读</th>
+              <th>占位符文案</th>
+              <th>引导提示</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">编辑字段UI</h3>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>字段名</label>
+          <input type="text" id="mFieldName" readonly style="background:#f5f5f5;">
+        </div>
+        <div class="form-group">
+          <label>显示名称</label>
+          <input type="text" id="mDisplayName" readonly style="background:#f5f5f5;">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>组件类型</label>
+          <select id="mComponentType">
+            <option>普通文本框</option>
+            <option>多行文本</option>
+            <option>人员选择</option>
+            <option>日期选择</option>
+            <option>下拉选择</option>
+            <option>数字输入</option>
+            <option>单选按钮</option>
+            <option>复选框</option>
+            <option>文件上传</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>默认值</label>
+          <input type="text" id="mDefaultValue" placeholder="请输入默认值">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>组件配置(JSON)</label>
+          <textarea id="mConfig" placeholder='例如: {"maxLength":50}'></textarea>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>占位符文案</label>
+          <input type="text" id="mPlaceholder" placeholder="请输入占位符文案">
+        </div>
+        <div class="form-group">
+          <label>引导提示</label>
+          <input type="text" id="mTooltip" placeholder="请输入引导提示">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-check">
+            <input type="checkbox" id="mReadOnly">
+            <label for="mReadOnly" style="margin:0;display:inline;">是否只读</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="doSave()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentPage = 'index_字段UI管理.html';
+
+// ===== 样例数据 =====
+var uiData = [
+  { id:1, fieldName:'duty', displayName:'职责概述', componentType:'多行文本', config:'{"rows":4,"maxLength":500,"showCount":true}', defaultValue:'', readOnly:false, placeholder:'请输入职...', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:2, fieldName:'intro', displayName:'简介', componentType:'多行文本', config:'{"rows":4,"maxLength":500,"showCount":true}', defaultValue:'', readOnly:false, placeholder:'请输入简介', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:3, fieldName:'org_address', displayName:'地址', componentType:'普通文本框', config:'{"maxLength":50}', defaultValue:'', readOnly:false, placeholder:'请输入地址', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:4, fieldName:'phone', displayName:'电话', componentType:'普通文本框', config:'{"maxLength":11}', defaultValue:'', readOnly:false, placeholder:'请输入电话', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:5, fieldName:'website', displayName:'网址', componentType:'普通文本框', config:'{"maxLength":100}', defaultValue:'', readOnly:false, placeholder:'请输入网址', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:6, fieldName:'assistant_id', displayName:'协管领导', componentType:'人员选择', config:'{}', defaultValue:'', readOnly:false, placeholder:'请选择协...', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:7, fieldName:'recruit_id', displayName:'招聘负责人', componentType:'人员选择', config:'{}', defaultValue:'', readOnly:false, placeholder:'请选择招...', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:8, fieldName:'time_attendant', displayName:'考勤员', componentType:'人员选择', config:'{}', defaultValue:'', readOnly:false, placeholder:'请选择考...', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:9, fieldName:'hr_id', displayName:'人力', componentType:'人员选择', config:'{}', defaultValue:'', readOnly:false, placeholder:'请选择人力', tooltip:'', createTime:'2026-07-26 16:37:58' },
+  { id:10, fieldName:'hrbp', displayName:'人力负责人', componentType:'人员选择', config:'{}', defaultValue:'', readOnly:false, placeholder:'请选择人...', tooltip:'', createTime:'2026-07-26 16:37:58' },
+];
+
+// 生成更多模拟数据以达到5529条
+(function(){
+  var fieldNames = ['name','code','status','type','level','grade','dept','position','salary','bonus','allowance','deduction','tax','insurance','fund','leave_days','overtime_hours','perf_score','kpi_target','kpi_result','feedback','comment','remark','note','description','summary','title','subject','category','tag','label','flag','mark','score','rating','rank','order','priority','weight','percent','ratio','rate','amount','total','count','avg','max','min','sum','diff'];
+  var displayNames = ['姓名','编码','状态','类型','层级','等级','部门','岗位','薪资','奖金','津贴','扣款','税费','社保','公积金','请假天数','加班时长','绩效分数','KPI目标','KPI结果','反馈意见','评论','备注','说明','描述','摘要','标题','主题','类别','标签','标识','标记','评分','评级','排名','排序','优先级','权重','百分比','比例','费率','金额','总计','数量','平均','最大','最小','合计','差值'];
+  var compTypes = ['普通文本框','多行文本','人员选择','日期选择','下拉选择','数字输入','单选按钮','复选框','文件上传'];
+  var placeholders = ['请输入','请选择','请输入{0}','请选择{0}'];
+  for (var i = uiData.length; i < 5529; i++) {
+    var fi = i % fieldNames.length;
+    var di = i % displayNames.length;
+    var ci = i % compTypes.length;
+    var ct = compTypes[ci];
+    var cfg = '{}';
+    if (ct === '普通文本框') cfg = '{"maxLength":' + (50 + (i % 100)) + '}';
+    else if (ct === '多行文本') cfg = '{"rows":' + (2 + (i % 5)) + ',"maxLength":' + (200 + (i % 500)) + '}';
+    var ph = '请输入' + displayNames[di].substring(0, 2);
+    uiData.push({
+      id: i + 1,
+      fieldName: fieldNames[fi] + '_' + i,
+      displayName: displayNames[di] + (i >= 50 ? '_' + i : ''),
+      componentType: ct,
+      config: cfg,
+      defaultValue: '',
+      readOnly: false,
+      placeholder: ph,
+      tooltip: '',
+      createTime: '2026-07-26 16:37:58'
+    });
+  }
+})();
+
+var editingIdx = -1;
+var pageSize = 10;
+var currentPageNum = 1;
+
+function getFilteredData() {
+  var data = uiData.slice();
+  var fn = document.getElementById('fFieldName').value.trim().toLowerCase();
+  var ct = document.getElementById('fComponentType').value;
+  var ro = document.getElementById('fReadOnly').value.trim().toLowerCase();
+  if (fn) data = data.filter(function(r) { return r.fieldName.toLowerCase().indexOf(fn) !== -1 || r.displayName.toLowerCase().indexOf(fn) !== -1; });
+  if (ct) data = data.filter(function(r) { return r.componentType === ct; });
+  if (ro) {
+    var roVal = ro.indexOf('是') !== -1 || ro.indexOf('true') !== -1 || ro.indexOf('1') !== -1;
+    data = data.filter(function(r) { return r.readOnly === roVal; });
+  }
+  return data;
+}
+
+function renderTable() {
+  var data = getFilteredData();
+  var tbody = document.getElementById('tbody');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" class="empty">暂无数据</td></tr>';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+  var total = data.length;
+  var totalPages = Math.ceil(total / pageSize);
+  if (currentPageNum > totalPages) currentPageNum = totalPages;
+  var start = (currentPageNum - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    var origIdx = uiData.indexOf(r);
+    html += '<tr>';
+    html += '<td class="left">' + r.fieldName + '</td>';
+    html += '<td class="left">' + r.displayName + '</td>';
+    html += '<td><span class="tag-blue">' + r.componentType + '</span></td>';
+    html += '<td><span class="config-text" title="' + escapeHtml(r.config) + '">' + escapeHtml(r.config) + '</span></td>';
+    html += '<td>' + (r.defaultValue || '') + '</td>';
+    html += '<td><span class="tag-green">' + (r.readOnly ? '是' : '否') + '</span></td>';
+    html += '<td class="left">' + r.placeholder + '</td>';
+    html += '<td class="left">' + (r.tooltip || '') + '</td>';
+    html += '<td>' + r.createTime + '</td>';
+    html += '<td><a class="link-blue" onclick="openEditModal(' + origIdx + ')">编辑</a></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  renderPager(total, totalPages);
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function renderPager(total, totalPages) {
+  var pager = document.getElementById('pager');
+  var html = '<span>共 <b>' + total + '</b> 条</span>';
+  html += '<select onchange="changePageSize(this.value)"><option value="10"' + (pageSize===10?' selected':'') + '>10条/页</option><option value="20"' + (pageSize===20?' selected':'') + '>20条/页</option><option value="50"' + (pageSize===50?' selected':'') + '>50条/页</option></select>';
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum-1) + ')" ' + (currentPageNum<=1?'disabled':'') + '>&lt;</button>';
+  for (var p = 1; p <= Math.min(totalPages, 6); p++) {
+    html += '<button class="pg-btn' + (p === currentPageNum ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+  if (totalPages > 6) {
+    html += '<button class="pg-btn" disabled>...</button>';
+    html += '<button class="pg-btn' + (totalPages === currentPageNum ? ' active' : '') + '" onclick="goPage(' + totalPages + ')">' + totalPages + '</button>';
+  }
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum+1) + ')" ' + (currentPageNum>=totalPages?'disabled':'') + '>&gt;</button>';
+  html += '<span>前往</span><input type="number" id="goPageInput" value="' + currentPageNum + '" min="1" max="' + totalPages + '">';
+  html += '<button class="pg-btn" onclick="goPage(parseInt(document.getElementById(\'goPageInput\').value))">页</button>';
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  var data = getFilteredData();
+  var totalPages = Math.ceil(data.length / pageSize);
+  if (p < 1) p = 1;
+  if (p > totalPages) p = totalPages;
+  currentPageNum = p;
+  renderTable();
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPageNum = 1;
+  renderTable();
+}
+
+function doSearch() { currentPageNum = 1; renderTable(); }
+
+function resetFilter() {
+  document.getElementById('fFieldName').value = '';
+  document.getElementById('fComponentType').value = '';
+  document.getElementById('fReadOnly').value = '';
+  currentPageNum = 1;
+  renderTable();
+}
+
+function openEditModal(idx) {
+  editingIdx = idx;
+  var r = uiData[idx];
+  document.getElementById('modalTitle').textContent = '编辑字段UI';
+  document.getElementById('mFieldName').value = r.fieldName;
+  document.getElementById('mDisplayName').value = r.displayName;
+  document.getElementById('mComponentType').value = r.componentType;
+  document.getElementById('mDefaultValue').value = r.defaultValue || '';
+  document.getElementById('mConfig').value = r.config || '{}';
+  document.getElementById('mPlaceholder').value = r.placeholder || '';
+  document.getElementById('mTooltip').value = r.tooltip || '';
+  document.getElementById('mReadOnly').checked = r.readOnly;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editingIdx = -1;
+}
+
+function doSave() {
+  if (editingIdx < 0) return;
+  var r = uiData[editingIdx];
+  r.componentType = document.getElementById('mComponentType').value;
+  r.defaultValue = document.getElementById('mDefaultValue').value.trim();
+  r.config = document.getElementById('mConfig').value.trim();
+  r.placeholder = document.getElementById('mPlaceholder').value.trim();
+  r.tooltip = document.getElementById('mTooltip').value.trim();
+  r.readOnly = document.getElementById('mReadOnly').checked;
+  alert('保存成功：' + r.displayName);
+  closeModal();
+  renderTable();
+}
+
+function doExport() {
+  var data = getFilteredData();
+  if (data.length === 0) { alert('暂无数据可导出'); return; }
+  var headers = ['字段名','显示名称','组件类型','组件配置','默认值','只读','占位符文案','引导提示','创建时间'];
+  var csv = '\uFEFF' + headers.join(',') + '\n';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    csv += [r.fieldName, r.displayName, r.componentType, '"' + r.config + '"', r.defaultValue, r.readOnly?'是':'否', r.placeholder, r.tooltip, r.createTime].join(',') + '\n';
+  }
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '字段UI管理_' + new Date().getTime() + '.csv';
+  a.click();
+}
+
+renderTable();
+</script>
+<script src="../menu.js"></script>
+</body>
+</html>

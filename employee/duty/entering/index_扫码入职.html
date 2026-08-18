@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>扫码入职</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex; flex-direction: row; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* 页面头部 */
+    .page-header { background: #fff; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .page-header h2 { font-size: 18px; font-weight: 700; color: #333; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+
+    /* 主体区域 */
+    .page-body { flex: 1; display: flex; overflow: hidden; padding: 16px; gap: 16px; }
+
+    /* 左侧字段选择 */
+    .field-panel { flex: 1; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden; }
+    .field-panel .panel-header { padding: 14px 20px; border-bottom: 1px solid #e8e8e8; font-size: 15px; font-weight: 600; color: #333; flex-shrink: 0; }
+    .field-panel .panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .field-group { margin-bottom: 20px; }
+    .field-group-title { font-size: 14px; font-weight: 600; color: #1890ff; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid #1890ff; }
+    .field-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; }
+    .field-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; transition: background .2s; cursor: pointer; }
+    .field-item:hover { background: #f5f5f5; }
+    .field-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+    .field-item label { font-size: 13px; color: #333; cursor: pointer; flex: 1; }
+    .field-item.required input[type="checkbox"]:disabled { cursor: not-allowed; opacity: 0.6; }
+    .field-item.required label { color: #666; }
+    .field-item .req-tag { font-size: 11px; color: #ff4d4f; background: #fff2f0; padding: 1px 6px; border-radius: 3px; margin-left: 4px; }
+    .field-panel .panel-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: center; flex-shrink: 0; }
+    .field-panel .panel-footer .btn { padding: 8px 32px; font-size: 14px; height: 36px; }
+
+    /* 右侧二维码 */
+    .qr-panel { width: 400px; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden; }
+    .qr-panel .panel-header { padding: 14px 20px; border-bottom: 1px solid #e8e8e8; font-size: 15px; font-weight: 600; color: #333; flex-shrink: 0; }
+    .qr-panel .panel-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+    .qr-preview { width: 260px; height: 260px; border: 1px solid #e8e8e8; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #fafafa; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .qr-preview img { width: 100%; height: 100%; object-fit: contain; }
+    .qr-placeholder { text-align: center; color: #999; font-size: 14px; }
+    .qr-placeholder .qr-icon { font-size: 64px; margin-bottom: 12px; }
+    .qr-info { text-align: center; }
+    .qr-info .qr-title { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 8px; }
+    .qr-info .qr-desc { font-size: 13px; color: #666; line-height: 1.6; }
+    .qr-info .qr-tip { font-size: 12px; color: #999; margin-top: 12px; padding: 8px 16px; background: #f6ffed; border-radius: 4px; border: 1px dashed #52c41a; }
+
+    /* 已选字段摘要 */
+    .selected-summary { margin-top: 16px; padding: 12px 16px; background: #f6ffed; border-radius: 6px; border: 1px solid #b7eb8f; width: 100%; }
+    .selected-summary .summary-title { font-size: 13px; font-weight: 600; color: #52c41a; margin-bottom: 8px; }
+    .selected-summary .summary-count { font-size: 24px; font-weight: 700; color: #52c41a; }
+    .selected-summary .summary-count span { font-size: 13px; font-weight: normal; color: #666; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <!-- 页面头部 -->
+  <div class="page-header">
+    <h2>扫码入职</h2>
+    <button class="btn" onclick="history.back()">&#9664; 返回</button>
+  </div>
+
+  <!-- 主体区域 -->
+  <div class="page-body">
+    <!-- 左侧字段选择 -->
+    <div class="field-panel">
+      <div class="panel-header">选择需要员工填写的字段</div>
+      <div class="panel-body">
+        <!-- 员工信息 -->
+        <div class="field-group">
+          <div class="field-group-title">员工信息</div>
+          <div class="field-list">
+            <div class="field-item required"><input type="checkbox" id="f_name" checked disabled><label for="f_name">姓名<span class="req-tag">必填</span></label></div>
+            <div class="field-item required"><input type="checkbox" id="f_phone" checked disabled><label for="f_phone">手机号<span class="req-tag">必填</span></label></div>
+            <div class="field-item required"><input type="checkbox" id="f_idType" checked disabled><label for="f_idType">证件类型<span class="req-tag">必填</span></label></div>
+            <div class="field-item required"><input type="checkbox" id="f_idNo" checked disabled><label for="f_idNo">证件号码<span class="req-tag">必填</span></label></div>
+            <div class="field-item"><input type="checkbox" id="f_gender" checked><label for="f_gender">性别</label></div>
+            <div class="field-item"><input type="checkbox" id="f_birth" checked><label for="f_birth">出生日期</label></div>
+            <div class="field-item"><input type="checkbox" id="f_email"><label for="f_email">个人邮箱</label></div>
+            <div class="field-item"><input type="checkbox" id="f_workDate"><label for="f_workDate">参加工作日期</label></div>
+            <div class="field-item"><input type="checkbox" id="f_nation"><label for="f_nation">民族</label></div>
+            <div class="field-item"><input type="checkbox" id="f_marital"><label for="f_marital">婚姻状况</label></div>
+            <div class="field-item"><input type="checkbox" id="f_political"><label for="f_political">政治面貌</label></div>
+            <div class="field-item"><input type="checkbox" id="f_hukou"><label for="f_hukou">户口性质</label></div>
+            <div class="field-item"><input type="checkbox" id="f_hukouAddr"><label for="f_hukouAddr">户籍所在地</label></div>
+            <div class="field-item"><input type="checkbox" id="f_native"><label for="f_native">籍贯</label></div>
+            <div class="field-item"><input type="checkbox" id="f_address"><label for="f_address">联系地址</label></div>
+            <div class="field-item"><input type="checkbox" id="f_zipcode"><label for="f_zipcode">邮政编码</label></div>
+            <div class="field-item"><input type="checkbox" id="f_edu"><label for="f_edu">最高学历</label></div>
+            <div class="field-item"><input type="checkbox" id="f_school"><label for="f_school">毕业院校</label></div>
+            <div class="field-item"><input type="checkbox" id="f_major"><label for="f_major">专业</label></div>
+            <div class="field-item"><input type="checkbox" id="f_emergency"><label for="f_emergency">紧急联系人</label></div>
+            <div class="field-item"><input type="checkbox" id="f_emerRelation"><label for="f_emerRelation">与本人关系</label></div>
+            <div class="field-item"><input type="checkbox" id="f_emerPhone"><label for="f_emerPhone">紧急联系电话</label></div>
+            <div class="field-item"><input type="checkbox" id="f_photo"><label for="f_photo">照片</label></div>
+            <div class="field-item"><input type="checkbox" id="f_laborRel"><label for="f_laborRel">是否与原单位解除劳动关系</label></div>
+            <div class="field-item"><input type="checkbox" id="f_relative"><label for="f_relative">是否有亲戚在本单位工作</label></div>
+            <div class="field-item"><input type="checkbox" id="f_esign"><label for="f_esign">电子签名</label></div>
+          </div>
+        </div>
+
+        <!-- 入职信息 -->
+        <div class="field-group">
+          <div class="field-group-title">入职信息</div>
+          <div class="field-list">
+            <div class="field-item"><input type="checkbox" id="f_entryDate"><label for="f_entryDate">计划入职日期</label></div>
+            <div class="field-item"><input type="checkbox" id="f_empType"><label for="f_empType">用工形式</label></div>
+            <div class="field-item"><input type="checkbox" id="f_position"><label for="f_position">岗位</label></div>
+            <div class="field-item"><input type="checkbox" id="f_level"><label for="f_level">职层</label></div>
+            <div class="field-item"><input type="checkbox" id="f_title"><label for="f_title">职务</label></div>
+            <div class="field-item"><input type="checkbox" id="f_workPlace"><label for="f_workPlace">工作地点</label></div>
+            <div class="field-item"><input type="checkbox" id="f_currJob"><label for="f_currJob">现工种</label></div>
+            <div class="field-item"><input type="checkbox" id="f_applyJob"><label for="f_applyJob">应聘工种</label></div>
+            <div class="field-item"><input type="checkbox" id="f_skillLevel"><label for="f_skillLevel">技能等级</label></div>
+            <div class="field-item"><input type="checkbox" id="f_probation"><label for="f_probation">是否有试用期</label></div>
+            <div class="field-item"><input type="checkbox" id="f_attach"><label for="f_attach">录用通知材料附件</label></div>
+          </div>
+        </div>
+
+        <!-- 合同协议 -->
+        <div class="field-group">
+          <div class="field-group-title">合同协议</div>
+          <div class="field-list">
+            <div class="field-item"><input type="checkbox" id="f_contractComp"><label for="f_contractComp">合同公司</label></div>
+            <div class="field-item"><input type="checkbox" id="f_contractTerm"><label for="f_contractTerm">合同期限类型</label></div>
+            <div class="field-item"><input type="checkbox" id="f_contractType"><label for="f_contractType">合同形式</label></div>
+            <div class="field-item"><input type="checkbox" id="f_contractStart"><label for="f_contractStart">合同开始时间</label></div>
+            <div class="field-item"><input type="checkbox" id="f_contractEnd"><label for="f_contractEnd">合同结束时间</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel-footer">
+        <button class="btn btn-primary" onclick="generateQR()">&#128240; 生成二维码</button>
+      </div>
+    </div>
+
+    <!-- 右侧二维码 -->
+    <div class="qr-panel">
+      <div class="panel-header">二维码预览</div>
+      <div class="panel-body">
+        <div class="qr-preview" id="qrPreview">
+          <div class="qr-placeholder">
+            <div class="qr-icon">&#128240;</div>
+            <div>请先选择字段并生成二维码</div>
+          </div>
+        </div>
+        <div class="qr-info" id="qrInfo" style="display:none;">
+          <div class="qr-title">扫码填写入职信息</div>
+          <div class="qr-desc">请让员工使用手机微信或浏览器<br>扫描上方二维码填写入职信息</div>
+        </div>
+        <div class="selected-summary" id="selectedSummary" style="display:none;">
+          <div class="summary-title">已选字段数</div>
+          <div class="summary-count"><span id="fieldCount">0</span><span> 个</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function generateQR() {
+  var checkboxes = document.querySelectorAll('.field-item input[type="checkbox"]:checked');
+  var count = checkboxes.length;
+  if (count === 0) {
+    alert('请至少选择一个字段');
+    return;
+  }
+
+  // 生成模拟二维码（使用SVG）
+  var qrPreview = document.getElementById('qrPreview');
+  var svg = generateMockQR();
+  qrPreview.innerHTML = svg;
+
+  // 显示信息
+  document.getElementById('qrInfo').style.display = 'block';
+  document.getElementById('selectedSummary').style.display = 'block';
+  document.getElementById('fieldCount').textContent = count;
+}
+
+function generateMockQR() {
+  var cells = '';
+  var size = 29;
+  for (var row = 0; row < size; row++) {
+    for (var col = 0; col < size; col++) {
+      // 定位角点
+      var isCorner = false;
+      if ((row < 7 && col < 7) || (row < 7 && col >= size - 7) || (row >= size - 7 && col < 7)) {
+        isCorner = true;
+      }
+      // 角点外框
+      var isCornerFrame = false;
+      if ((row === 0 || row === 6) && col < 7) isCornerFrame = true;
+      if ((row === size - 7 || row === size - 1) && col < 7) isCornerFrame = true;
+      if ((col === 0 || col === 6) && row < 7) isCornerFrame = true;
+      if ((col === size - 7 || col === size - 1) && row < 7) isCornerFrame = true;
+      if ((col === 0 || col === 6) && row >= size - 7 && row < size) isCornerFrame = true;
+      if ((col === size - 7 || col === size - 1) && row >= size - 7 && row < size) isCornerFrame = true;
+
+      if (isCorner || isCornerFrame) {
+        cells += '<rect x="' + col * 10 + '" y="' + row * 10 + '" width="10" height="10" fill="#000"/>';
+      } else if (Math.random() > 0.5) {
+        cells += '<rect x="' + col * 10 + '" y="' + row * 10 + '" width="10" height="10" fill="#000"/>';
+      }
+    }
+  }
+
+  var cornerPattern = '';
+  // 左上角
+  cornerPattern += '<rect x="20" y="20" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="25" y="25" width="20" height="20" fill="#000"/>';
+  // 右上角
+  cornerPattern += '<rect x="' + (size - 7) * 10 + 20 + '" y="20" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="' + (size - 7) * 10 + 25 + '" y="25" width="20" height="20" fill="#000"/>';
+  // 左下角
+  cornerPattern += '<rect x="20" y="' + (size - 7) * 10 + 20 + '" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="25" y="' + (size - 7) * 10 + 25 + '" width="20" height="20" fill="#000"/>';
+
+  return '<svg viewBox="0 0 ' + (size * 10) + ' ' + (size * 10) + '" style="width:100%;height:100%;">' + cells + cornerPattern + '</svg>';
+}
+</script>
+</body>
+</html>

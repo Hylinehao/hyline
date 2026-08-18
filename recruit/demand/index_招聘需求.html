@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>招聘需求</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .status-count { display: flex; justify-content: space-around; gap: 12px; }
+    .status-item { flex: 1; display: flex; justify-content: space-between; align-items: center; border-radius: 10px; padding: 15px 20px; cursor: pointer; transition: all .2s; }
+    .status-item:hover { opacity: 0.85; }
+    .status-item .name { color: #636a75; font-size: 14px; }
+    .status-item .count { font-size: 20px; font-weight: bold; }
+    .status-item .icon { width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 240px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 640px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 80px; font-family: inherit; }
+    .fg textarea:focus, .fg input:focus, .fg select:focus { border-color: #1890ff; }
+    .fg input[disabled], .fg select[disabled], .fg textarea[disabled] { background: #f5f5f5; color: #999; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>招聘管理</b><i>/</i><b>招聘需求</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <!-- 状态统计卡片 -->
+    <div class="card">
+      <div class="status-count">
+        <div class="status-item" style="background:rgba(69,100,234,0.1)" onclick="filterStatus(null)">
+          <div><div class="name">全部需求</div><div class="count" id="cnt0">15</div></div>
+          <div class="icon" style="background:rgba(69,100,234,0.4);color:rgba(69,100,234,1)">&#9776;</div>
+        </div>
+        <div class="status-item" style="background:rgba(53,146,196,0.1)" onclick="filterStatus(1)">
+          <div><div class="name">待审批</div><div class="count" id="cnt1">5</div></div>
+          <div class="icon" style="background:rgba(53,146,196,0.4);color:rgba(53,146,196,1)">&#9201;</div>
+        </div>
+        <div class="status-item" style="background:rgba(97,163,78,0.1)" onclick="filterStatus(4)">
+          <div><div class="name">已通过</div><div class="count" id="cnt2">6</div></div>
+          <div class="icon" style="background:rgba(97,163,78,0.4);color:rgba(97,163,78,1)">&#10003;</div>
+        </div>
+        <div class="status-item" style="background:rgba(186,34,31,0.1)" onclick="filterStatus(2)">
+          <div><div class="name">已驳回</div><div class="count" id="cnt3">2</div></div>
+          <div class="icon" style="background:rgba(186,34,31,0.4);color:rgba(186,34,31,1)">&#10005;</div>
+        </div>
+        <div class="status-item" style="background:rgba(170,130,63,0.1)" onclick="filterStatus(3)">
+          <div><div class="name">已撤回</div><div class="count" id="cnt4">2</div></div>
+          <div class="icon" style="background:rgba(170,130,63,0.4);color:rgba(170,130,63,1)">&#8722;</div>
+        </div>
+      </div>
+    </div>
+    <!-- 筛选栏 -->
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>需求部门</label><br>
+            <select id="selDept"><option value="">请选择需求部门</option><option value="1">船体车间</option><option value="2">轮机车间</option><option value="3">涂装车间</option><option value="4">管加工车间</option><option value="5">质量检验部</option></select>
+          </div>
+          <div><label>审批状态</label><br>
+            <select id="selStatus"><option value="">请选择审批状态</option><option value="1">审批中</option><option value="2">已驳回</option><option value="3">已撤回</option><option value="4">已通过</option></select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <button class="btn btn-primary" onclick="openForm()">&#10133; 新增</button>
+        </div>
+      </div>
+      <!-- 表格 -->
+      <div class="tbl-wrap">
+        <table class="tbl"><thead><tr>
+          <th>需求岗位</th><th>需求部门</th><th>用工形式</th><th>需求人数</th><th>审批状态</th><th style="width:140px">操作</th>
+        </tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增弹窗 -->
+<div class="overlay" id="formOverlay">
+  <div class="dialog">
+    <div class="dialog-header"><h3 id="formTitle">新增招聘需求</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="fg"><label><span class="req">*</span>需求岗位</label><div class="fc"><input type="text" id="fPost" placeholder="请输入需求岗位"></div></div>
+      <div class="fg"><label><span class="req">*</span>需求部门</label><div class="fc"><select id="fDept"><option value="">请选择</option><option>船体车间</option><option>轮机车间</option><option>涂装车间</option><option>管加工车间</option><option>质量检验部</option><option>安全管理部</option></select></div></div>
+      <div class="fg"><label><span class="req">*</span>用工形式</label><div class="fc"><select id="fType"><option value="">请选择</option><option value="1">全日制</option><option value="2">劳务派遣</option><option value="3">兼职</option></select></div></div>
+      <div class="fg"><label><span class="req">*</span>需求人数</label><div class="fc"><input type="text" id="fCount" placeholder="请输入需求人数"></div></div>
+      <div class="fg"><label>工作职责</label><div class="fc"><textarea id="fDuty" placeholder="请输入工作职责"></textarea></div></div>
+      <div class="fg"><label>技能要求</label><div class="fc"><textarea id="fSkill" placeholder="请输入技能要求"></textarea></div></div>
+      <div class="fg"><label>学历要求</label><div class="fc"><select id="fEdu"><option value="">请选择</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select></div></div>
+      <div class="fg"><label>专业要求</label><div class="fc"><input type="text" id="fMajor" placeholder="请输入专业要求"></div></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="submitForm()">确 定</button>
+      <button class="btn" onclick="closeForm()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 撤回弹窗 -->
+<div class="overlay" id="cancelOverlay">
+  <div class="dialog" style="width:420px">
+    <div class="dialog-header"><h3>撤回招聘需求</h3><button class="dialog-close" onclick="closeCancel()">&times;</button></div>
+    <div class="dialog-body">
+      <div class="fg"><label><span class="req">*</span>取消原因</label><div class="fc"><textarea id="cancelReason" placeholder="请输入取消原因"></textarea></div></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn btn-primary" onclick="doCancel()">确 定</button>
+      <button class="btn" onclick="closeCancel()">取 消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+</script>
+<script src="../../menu.js"></script>
+</body>
+</html>

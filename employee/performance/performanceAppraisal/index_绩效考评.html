@@ -1,0 +1,99 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>绩效考评</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 子Tab ===== */
+    .sub-tabs { background: #fff; display: flex; align-items: center; padding: 0 16px; height: 44px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .sub-tabs .st-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .sub-tabs .st-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 子Tab -->
+  <div class="sub-tabs">
+    <div class="st-item active" data-sub="plan">工作业绩制定</div>
+    <div class="st-item" data-sub="score">工作业绩评分</div>
+    <div class="st-item" data-sub="value">能力价值观评分</div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>考核员工</th>
+          <th>工号</th>
+          <th>考核名称</th>
+          <th>轮次</th>
+          <th>发起人</th>
+          <th>发起时间</th>
+          <th>状态</th>
+          <th>考核目标</th>
+          <th>考核时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+var allData = [];
+
+function renderTable() {
+  var html = '';
+  if (allData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="10">暂无数据</td></tr>';
+  } else {
+    allData.forEach(function(r) {
+      html += '<tr>'
+        + '<td>' + (r.employee || '') + '</td>'
+        + '<td>' + (r.no || '') + '</td>'
+        + '<td>' + (r.name || '') + '</td>'
+        + '<td>' + (r.round || '') + '</td>'
+        + '<td>' + (r.initiator || '') + '</td>'
+        + '<td>' + (r.startTime || '') + '</td>'
+        + '<td>' + (r.status || '') + '</td>'
+        + '<td>' + (r.target || '') + '</td>'
+        + '<td>' + (r.examTime || '') + '</td>'
+        + '<td><a href="#" style="color:#1890ff;text-decoration:none;">查看</a></td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+// Tab切换
+var stItems = document.querySelectorAll('.st-item');
+for (var i = 0; i < stItems.length; i++) {
+  stItems[i].addEventListener('click', function() {
+    for (var j = 0; j < stItems.length; j++) stItems[j].classList.remove('active');
+    this.classList.add('active');
+  });
+}
+
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offer管理</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:16px}.offer-bar{display:flex;justify-content:space-around;margin-bottom:16px}.offer-item{width:15.5%;border:1px solid #e5e7eb;border-radius:6px;padding:15px}.offer-item .top{display:flex;justify-content:space-between;color:#4b5563;font-size:16px;margin-bottom:2px}.offer-item .bot{color:#111827;font-size:24px;font-weight:600}.toolbar{display:flex;align-items:center;gap:12px;padding:10px 0;border:1px solid #e5e7eb;border-radius:5px;margin-bottom:16px;flex-wrap:wrap}.toolbar label{font-size:13px;color:#333;white-space:nowrap}select,input[type="text"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus{border-color:#1890ff}select{width:200px}.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.btn:hover{border-color:#1890ff;color:#1890ff}.btn-primary{background:#1890ff;color:#fff;border-color:#1890ff}.btn-primary:hover{background:#40a9ff;border-color:#40a9ff;color:#fff}.btn-link{border:none;background:none;color:#1890ff;padding:2px 6px;cursor:pointer;font-size:13px}.btn-link:hover{color:#40a9ff;text-decoration:underline}.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{background:#fafafa;padding:10px 12px;text-align:left;border:1px solid #e8e8e8;font-weight:500;color:#333;white-space:nowrap}.tbl td{padding:10px 12px;border:1px solid #e8e8e8;color:#555}.tbl tr:hover td{background:#f5f5f5}.pager{margin-top:16px;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;color:#666}.pager .pg-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;background:#fff}.pager .pg-btn:hover{border-color:#1890ff;color:#1890ff}.pager .pg-btn.active{background:#1890ff;color:#fff;border-color:#1890ff}.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}.tag-green{background:#f6ffed;color:#52c41a}.tag-red{background:#fff2f0;color:#ff4d4f}.tag-blue{background:#e6f7ff;color:#1890ff}.tag-orange{background:#fff7e6;color:#fa8c16}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>甄选管理</b><i>/</i><b>Offer管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <!-- 状态卡片 -->
+    <div class="offer-bar">
+      <div class="offer-item"><div class="top"><span>全部offer</span><span>&#9776;</span></div><div class="bot">42</div></div>
+      <div class="offer-item"><div class="top"><span>待发offer</span><span>&#9993;</span></div><div class="bot">8</div></div>
+      <div class="offer-item"><div class="top"><span>待发已拒绝</span><span>&#10005;</span></div><div class="bot">3</div></div>
+      <div class="offer-item"><div class="top"><span>待确认offer</span><span>&#9201;</span></div><div class="bot">12</div></div>
+      <div class="offer-item"><div class="top"><span>已发拒绝</span><span>&#10005;</span></div><div class="bot">5</div></div>
+      <div class="offer-item"><div class="top"><span>接收offer</span><span>&#10003;</span></div><div class="bot">14</div></div>
+    </div>
+    <!-- 筛选栏 -->
+    <div class="card">
+      <div class="toolbar">
+        <div><label>姓名</label><br><input type="text" id="txtName" placeholder="请输入姓名" style="width:200px"></div>
+        <div><label>部门</label><br><select id="selDept"><option value="">请选择所属组织</option><option>船体车间</option><option>轮机车间</option><option>涂装车间</option><option>管加工车间</option><option>质量检验部</option></select></div>
+        <div><label>offer状态</label><br><select id="selOffer"><option value="">请选择offer状态</option><option value="1">待发</option><option value="2">待确认</option><option value="3">已接收</option><option value="4">已拒绝</option></select></div>
+        <div style="padding-top:18px"><button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button> <button class="btn" onclick="doReset()">&#128260; 重置</button></div>
+      </div>
+      <!-- 表格 -->
+      <div class="tbl-wrap">
+        <table class="tbl"><thead><tr>
+          <th>姓名</th><th style="width:200px">个人邮箱</th><th style="width:100px">offer类型</th><th>入职日期</th><th style="width:100px">offer状态</th><th>应聘岗位</th><th style="width:80px">性别</th><th style="width:120px">操作</th>
+        </tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+<script>
+// ===== 演示数据 =====
+var offerData = [
+  { id:1, name:'张三', email:'zhangsan@email.com', type:'社招', date:'2026-09-01', status:3, post:'船舶电工', gender:'男' },
+  { id:2, name:'李四', email:'lisi@email.com', type:'社招', date:'2026-09-05', status:3, post:'涂装工', gender:'男' },
+  { id:3, name:'王五', email:'wangwu@email.com', type:'校招', date:'2026-09-10', status:2, post:'焊工', gender:'男' },
+  { id:4, name:'赵六', email:'zhaoliu@email.com', type:'社招', date:'2026-09-15', status:2, post:'管工', gender:'男' },
+  { id:5, name:'孙七', email:'sunqi@email.com', type:'社招', date:'2026-09-20', status:1, post:'质量检验员', gender:'女' },
+  { id:6, name:'周八', email:'zhouba@email.com', type:'校招', date:'2026-09-25', status:1, post:'船舶设计师', gender:'男' },
+  { id:7, name:'吴九', email:'wujiu@email.com', type:'社招', date:'2026-10-01', status:4, post:'安全员', gender:'男' },
+  { id:8, name:'郑十', email:'zhengshi@email.com', type:'社招', date:'2026-10-05', status:2, post:'起重工', gender:'男' },
+  { id:9, name:'刘一', email:'liuyi@email.com', type:'校招', date:'2026-10-10', status:3, post:'船舶电工', gender:'女' },
+  { id:10, name:'陈二', email:'chener@email.com', type:'社招', date:'2026-10-15', status:4, post:'涂装工', gender:'男' }
+];
+
+var statusMap = {1:'待发',2:'待确认',3:'已接收',4:'已拒绝'};
+var statusCls = {1:'tag-orange',2:'tag-blue',3:'tag-green',4:'tag-red'};
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data) data = offerData;
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>';
+    html += '<td>' + r.name + '</td>';
+    html += '<td>' + r.email + '</td>';
+    html += '<td>' + r.type + '</td>';
+    html += '<td>' + r.date + '</td>';
+    html += '<td><span class="tag ' + statusCls[r.status] + '">' + statusMap[r.status] + '</span></td>';
+    html += '<td>' + r.post + '</td>';
+    html += '<td>' + r.gender + '</td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+    if (r.status === 1) html += '<button class="btn-link" style="color:#52c41a;" onclick="alert(\'发送Offer\')">发送</button>';
+    if (r.status === 2) html += '<button class="btn-link danger" onclick="alert(\'撤回Offer\')">撤回</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var dept = document.getElementById('selDept').value;
+  var status = document.getElementById('selOffer').value;
+  var filtered = offerData.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (status && r.status != status) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selDept').value = '';
+  document.getElementById('selOffer').value = '';
+  renderTable();
+}
+
+// 初始化
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

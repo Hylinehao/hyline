@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实习生花名册</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 子Tab ===== */
+    .sub-tabs { background: #fff; display: flex; align-items: center; padding: 0 16px; height: 44px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .sub-tabs .st-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all .2s; }
+    .sub-tabs .st-item:hover { color: #1890ff; }
+    .sub-tabs .st-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .sub-tabs .st-right { margin-left: auto; display: flex; gap: 8px; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; background: #fff; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-tags { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 8px; min-height: 30px; cursor: pointer; background: #fff; }
+    .filter-tags .ft-tag { background: #e6f7ff; color: #1890ff; border-radius: 3px; padding: 1px 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; }
+    .filter-tags .ft-tag .ft-close { cursor: pointer; font-size: 10px; margin-left: 2px; }
+    .filter-tags .ft-add { color: #1890ff; font-size: 12px; cursor: pointer; }
+    .filter-tags .ft-arrow { color: #999; margin-left: 4px; font-size: 10px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: max-content; }
+    .tbl th, .tbl td { white-space: nowrap; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .tbl .name-link { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; border: 1px solid #91d5ff; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
+    .tag-gray { background: #f5f5f5; color: #999; border: 1px solid #d9d9d9; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 13px; color: #666; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+    .pager-bar .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; color: #333; }
+    .pager-bar .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager-bar .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager-bar .pg-btn.disabled { color: #ccc; cursor: not-allowed; }
+    .pager-bar select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; text-align: center; outline: none; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 子Tab -->
+  <div class="sub-tabs">
+    <div class="st-item active" data-sub="interning">实习中</div>
+    <div class="st-item" data-sub="ended">结束实习</div>
+    <div class="st-right">
+      <button class="btn btn-primary" onclick="doAddIntern()">&#10133; 新增实习生</button>
+      <button class="btn btn-outline" onclick="doBatchEnd()">&#128100; 批量结束实习</button>
+      <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+      <button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>
+    </div>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>实习部门</label>
+      <select id="selDept"><option value="">请选择</option><option>物流科技</option><option>冷链央厨</option><option>法律事务</option><option>经理层</option><option>公司正副职</option></select>
+      <label>人员状态</label>
+      <div class="filter-tags" id="statusFilter" onclick="toggleStatusDropdown()">
+        <span class="ft-tag">试用 <span class="ft-close" onclick="event.stopPropagation();removeStatusTag(this)">&#10005;</span></span>
+        <span class="ft-add" id="statusCount">+2</span>
+        <span class="ft-arrow">&#9660;</span>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-outline" onclick="doBatchTag()">&#128203; 批量贴签</button>
+        <button class="btn btn-primary" onclick="doTagManage()">&#9881; 标签管理</button>
+        <button class="btn btn-primary" onclick="doSearch()">查询</button>
+        <button class="btn btn-outline" onclick="doReset()">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th>姓名</th>
+        <th>工号</th>
+        <th>实习部门</th>
+        <th>实习岗位</th>
+        <th>职务</th>
+        <th>工种</th>
+        <th>技能等级</th>
+        <th>考核档位</th>
+        <th>审批状态</th>
+        <th>实习开始日期</th>
+        <th>直属上级</th>
+        <th>银行</th>
+        <th>银行账号</th>
+        <th>签署状态</th>
+        <th>实习协议电子签附件</th>
+        <th width="140">操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">7</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ===== 当前Tab =====
+var currentTab = 'interning';
+
+// ===== 演示数据 =====
+var allInternData = [
+  // —— 实习中 ——
+  { id:'SX55674', name:'张鹏飞', dept:'物流科技...', post:'', approval:'已通过', startDate:'2026-05-07', supervisor:'吴丛祥', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55673', name:'马亮', dept:'冷链央厨...', post:'', approval:'已通过', startDate:'2026-05-07', supervisor:'陈纪颖', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55668', name:'刘嘉奇', dept:'法律事务...', post:'', approval:'已通过', startDate:'2025-12-16', supervisor:'曾琴', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55677', name:'罗清泉', dept:'经理层', post:'', approval:'审批中', startDate:'2026-07-13', supervisor:'王坤', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55676', name:'王长清', dept:'经理层', post:'', approval:'已通过', startDate:'2026-06-09', supervisor:'高国平', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55675', name:'宋佳琦', dept:'经理层', post:'', approval:'已通过', startDate:'2026-05-18', supervisor:'王亮', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  { id:'SX55670', name:'冯学硕', dept:'公司正副职', post:'', approval:'已通过', startDate:'2026-02-24', supervisor:'董晨阳', bank:'工商银行', bankNo:'', signStatus:'未签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'interning' },
+  // —— 结束实习 ——
+  { id:'SX55601', name:'赵子龙', dept:'物流科技...', post:'仓储管理助理', approval:'已通过', startDate:'2025-06-01', endDate:'2026-06-30', endReason:'实习期满', supervisor:'吴丛祥', bank:'工商银行', bankNo:'6222****1234', signStatus:'已签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'ended', evaluation:'优秀' },
+  { id:'SX55602', name:'林小燕', dept:'冷链央厨...', post:'运营助理', approval:'已通过', startDate:'2025-03-15', endDate:'2026-03-14', endReason:'实习期满', supervisor:'陈纪颖', bank:'建设银行', bankNo:'6217****5678', signStatus:'已签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'ended', evaluation:'良好' },
+  { id:'SX55603', name:'陈家豪', dept:'法律事务...', post:'法务助理', approval:'已通过', startDate:'2025-09-01', endDate:'2026-07-31', endReason:'个人原因提前结束', supervisor:'曾琴', bank:'工商银行', bankNo:'6222****9012', signStatus:'已签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'ended', evaluation:'合格' },
+  { id:'SX55604', name:'黄美玲', dept:'经理层', post:'行政助理', approval:'已通过', startDate:'2025-01-10', endDate:'2025-07-09', endReason:'实习期满', supervisor:'王亮', bank:'农业银行', bankNo:'6228****3456', signStatus:'已签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'ended', evaluation:'优秀' },
+  { id:'SX55605', name:'周文博', dept:'公司正副职', post:'项目协调员', approval:'已通过', startDate:'2024-12-01', endDate:'2025-06-30', endReason:'实习期满', supervisor:'董晨阳', bank:'工商银行', bankNo:'6222****7890', signStatus:'已签署', duty:'', jobType:'', skillLevel:'', assessLevel:'', status:'ended', evaluation:'良好' }
+];
+
+var currentPage = 1;
+var pageSize = 20;
+var filteredData = [];
+
+// ===== 按当前Tab筛选数据 =====
+function getTabData() {
+  return allInternData.filter(function(r) { return r.status === currentTab; });
+}
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="17" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  if (currentTab === 'interning') {
+    for (var i = 0; i < pageData.length; i++) {
+      var r = pageData[i];
+      var approvalCls = r.approval === '已通过' ? 'tag-green' : (r.approval === '审批中' ? 'tag-gray' : 'tag-orange');
+      var signCls = r.signStatus === '未签署' ? 'tag-blue' : 'tag-green';
+      html += '<tr>';
+      html += '<td><input type="checkbox"></td>';
+      html += '<td><a class="name-link" onclick="viewDetail(\'' + r.id + '\')">' + r.name + '</a></td>';
+      html += '<td>' + r.id + '</td>';
+      html += '<td>' + r.dept + '</td>';
+      html += '<td>' + (r.post || '—') + '</td>';
+      html += '<td>' + (r.duty || '') + '</td>';
+      html += '<td>' + (r.jobType || '') + '</td>';
+      html += '<td>' + (r.skillLevel || '') + '</td>';
+      html += '<td>' + (r.assessLevel || '') + '</td>';
+      html += '<td><span class="tag ' + approvalCls + '">' + r.approval + '</span></td>';
+      html += '<td>' + r.startDate + '</td>';
+      html += '<td>' + r.supervisor + '</td>';
+      html += '<td>' + r.bank + '</td>';
+      html += '<td>' + (r.bankNo || '—') + '</td>';
+      html += '<td><span class="tag ' + signCls + '">' + r.signStatus + '</span></td>';
+      html += '<td>—</td>';
+      html += '<td><a class="btn-link" onclick="editPerson(\'' + r.id + '\')">编辑人员</a> <a class="btn-link" onclick="doMore(\'' + r.id + '\')">更多</a></td>';
+      html += '</tr>';
+    }
+  } else {
+    // 结束实习 Tab
+    for (var i = 0; i < pageData.length; i++) {
+      var r = pageData[i];
+      var evalCls = r.evaluation === '优秀' ? 'tag-green' : (r.evaluation === '良好' ? 'tag-blue' : 'tag-orange');
+      html += '<tr>';
+      html += '<td><input type="checkbox"></td>';
+      html += '<td><a class="name-link" onclick="viewDetail(\'' + r.id + '\')">' + r.name + '</a></td>';
+      html += '<td>' + r.id + '</td>';
+      html += '<td>' + r.dept + '</td>';
+      html += '<td>' + (r.post || '—') + '</td>';
+      html += '<td>' + (r.duty || '') + '</td>';
+      html += '<td>' + (r.jobType || '') + '</td>';
+      html += '<td>' + (r.skillLevel || '') + '</td>';
+      html += '<td>' + (r.assessLevel || '') + '</td>';
+      html += '<td>' + r.startDate + '</td>';
+      html += '<td>' + r.endDate + '</td>';
+      html += '<td>' + r.endReason + '</td>';
+      html += '<td>' + r.supervisor + '</td>';
+      html += '<td><span class="tag ' + evalCls + '">' + r.evaluation + '</span></td>';
+      html += '<td><span class="tag tag-green">已离职</span></td>';
+      html += '<td><a class="btn-link" onclick="viewArchive(\'' + r.id + '\')">查看档案</a> <a class="btn-link" onclick="doMore(\'' + r.id + '\')">更多</a></td>';
+      html += '</tr>';
+    }
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+// ===== 动态更新表头 =====
+function updateTableHeader() {
+  var thead = document.querySelector('.tbl thead');
+  var html = '<tr><th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>';
+  if (currentTab === 'interning') {
+    html += '<th>姓名</th><th>工号</th><th>实习部门</th><th>实习岗位</th><th>职务</th><th>工种</th><th>技能等级</th><th>考核档位</th><th>审批状态</th><th>实习开始日期</th><th>直属上级</th><th>银行</th><th>银行账号</th><th>签署状态</th><th>实习协议电子签附件</th><th width="140">操作</th>';
+  } else {
+    html += '<th>姓名</th><th>工号</th><th>实习部门</th><th>实习岗位</th><th>职务</th><th>工种</th><th>技能等级</th><th>考核档位</th><th>实习开始日期</th><th>实习结束日期</th><th>结束原因</th><th>直属上级</th><th>实习评价</th><th>人员状态</th><th width="140">操作</th>';
+  }
+  html += '</tr>';
+  thead.innerHTML = html;
+}
+
+// ===== 更新右侧按钮区 =====
+function updateTabButtons() {
+  var stRight = document.querySelector('.st-right');
+  if (currentTab === 'interning') {
+    stRight.innerHTML = '<button class="btn btn-primary" onclick="doAddIntern()">&#10133; 新增实习生</button><button class="btn btn-outline" onclick="doBatchEnd()">&#128100; 批量结束实习</button><button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button><button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>';
+  } else {
+    stRight.innerHTML = '<button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button><button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>';
+  }
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var dept = document.getElementById('selDept').value;
+  var tabData = getTabData();
+  filteredData = tabData.filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (dept && r.dept.indexOf(dept) === -1) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selDept').value = '';
+  filteredData = getTabData();
+  currentPage = 1;
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+function removeStatusTag(el) {
+  el.parentElement.remove();
+  updateStatusCount();
+}
+
+function updateStatusCount() {
+  var tags = document.querySelectorAll('#statusFilter .ft-tag');
+  var countEl = document.getElementById('statusCount');
+  if (tags.length === 0) { countEl.textContent = ''; }
+  else if (tags.length <= 1) { countEl.style.display = 'none'; }
+  else { countEl.textContent = '+' + (tags.length - 1); countEl.style.display = ''; }
+}
+
+function toggleStatusDropdown() { alert('状态下拉筛选（示例）'); }
+function doAddIntern() { alert('新增实习生（示例）'); }
+function doBatchEnd() { alert('批量结束实习（示例）'); }
+function doExport() { alert('导出功能（示例）'); }
+function doBatchTag() { alert('批量贴签功能（建设中）'); }
+function doTagManage() { alert('标签管理功能（建设中）'); }
+function doColSettings() { alert('列设置功能（示例）'); }
+function viewDetail(id) { alert('查看实习生详情: ' + id); }
+function viewArchive(id) { alert('查看实习生档案: ' + id); }
+function editPerson(id) { alert('编辑人员: ' + id); }
+function doMore(id) { alert('更多操作: ' + id); }
+
+// ===== Tab切换联动 =====
+var stItems = document.querySelectorAll('.st-item');
+for (var i = 0; i < stItems.length; i++) {
+  stItems[i].addEventListener('click', function() {
+    for (var j = 0; j < stItems.length; j++) stItems[j].classList.remove('active');
+    this.classList.add('active');
+    currentTab = this.getAttribute('data-sub');
+    document.getElementById('txtName').value = '';
+    document.getElementById('selDept').value = '';
+    updateTableHeader();
+    updateTabButtons();
+    filteredData = getTabData();
+    currentPage = 1;
+    renderTable();
+  });
+}
+
+// 初始化
+filteredData = getTabData();
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

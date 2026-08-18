@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>面试通知</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}.toolbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.toolbar-right{display:flex;gap:8px}.toolbar label{font-size:13px;color:#333;white-space:nowrap}select,input[type="text"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus{border-color:#1890ff}.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.btn:hover{border-color:#1890ff;color:#1890ff}.btn-primary{background:#1890ff;color:#fff;border-color:#1890ff}.btn-primary:hover{background:#40a9ff;border-color:#40a9ff;color:#fff}.btn-link{border:none;background:none;color:#1890ff;padding:2px 6px;cursor:pointer;font-size:13px}.btn-link:hover{color:#40a9ff;text-decoration:underline}.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{background:#fafafa;padding:10px 12px;text-align:left;border:1px solid #e8e8e8;font-weight:500;color:#333;white-space:nowrap}.tbl td{padding:10px 12px;border:1px solid #e8e8e8;color:#555}.tbl tr:hover td{background:#f5f5f5}.pager{margin-top:16px;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;color:#666}.pager .pg-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;background:#fff}.pager .pg-btn:hover{border-color:#1890ff;color:#1890ff}.pager .pg-btn.active{background:#1890ff;color:#fff;border-color:#1890ff}.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}.tag-green{background:#f6ffed;color:#166534}.tag-red{background:#fff2f0;color:#991b1b}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>甄选管理</b><i>/</i><b>面试通知</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <div><label>应聘岗位</label><br><select id="selPost" style="width:180px"><option value="">请选择应聘岗位</option><option>船舶电工</option><option>涂装工</option><option>焊工</option><option>管工</option></select></div>
+          <div><label>发送人</label><br><select id="selSender" style="width:180px"><option value="">请选择发送人</option><option>张伟</option><option>李强</option><option>王磊</option><option>赵敏</option></select></div>
+          <div><label>接收人</label><br><input type="text" id="txtReceiver" placeholder="请输入接收人" style="width:240px"></div>
+          <div><label>发送状态</label><br><select id="selStatus" style="width:180px"><option value="">请选择发送状态</option><option value="1">已发送</option><option value="2">发送失败</option></select></div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl"><thead><tr>
+          <th>通知名称</th><th style="width:180px">发送时间</th><th>应聘岗位</th><th>发送人</th><th>接收人</th><th style="width:120px">接收状态</th><th style="width:80px">操作</th>
+        </tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+<script>
+// ===== 演示数据 =====
+var noticeData = [
+  { id:1, name:'面试邀请函-张三', sendTime:'2026-08-05 09:30', post:'船舶电工', sender:'张伟', receiver:'张三', status:1 },
+  { id:2, name:'面试邀请函-李四', sendTime:'2026-08-05 10:15', post:'涂装工', sender:'李强', receiver:'李四', status:1 },
+  { id:3, name:'面试邀请函-王五', sendTime:'2026-08-05 11:00', post:'焊工', sender:'王磊', receiver:'王五', status:2 },
+  { id:4, name:'面试邀请函-赵六', sendTime:'2026-08-05 14:20', post:'管工', sender:'赵敏', receiver:'赵六', status:1 },
+  { id:5, name:'面试邀请函-孙七', sendTime:'2026-08-06 09:00', post:'质量检验员', sender:'张伟', receiver:'孙七', status:1 },
+  { id:6, name:'面试邀请函-周八', sendTime:'2026-08-06 10:30', post:'船舶设计师', sender:'李强', receiver:'周八', status:1 },
+  { id:7, name:'面试邀请函-吴九', sendTime:'2026-08-06 14:00', post:'安全员', sender:'王磊', receiver:'吴九', status:2 },
+  { id:8, name:'面试邀请函-郑十', sendTime:'2026-08-06 15:30', post:'起重工', sender:'赵敏', receiver:'郑十', status:1 }
+];
+
+var statusMap = {1:'已发送',2:'发送失败'};
+var statusCls = {1:'tag-green',2:'tag-red'};
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data) data = noticeData;
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>';
+    html += '<td>' + r.name + '</td>';
+    html += '<td>' + r.sendTime + '</td>';
+    html += '<td>' + r.post + '</td>';
+    html += '<td>' + r.sender + '</td>';
+    html += '<td>' + r.receiver + '</td>';
+    html += '<td><span class="tag ' + statusCls[r.status] + '">' + statusMap[r.status] + '</span></td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+    if (r.status === 2) html += '<button class="btn-link" style="color:#fa8c16;" onclick="alert(\'重新发送\')">重发</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function doSearch() {
+  var post = document.getElementById('selPost').value;
+  var sender = document.getElementById('selSender').value;
+  var receiver = document.getElementById('txtReceiver').value.trim().toLowerCase();
+  var status = document.getElementById('selStatus').value;
+  var filtered = noticeData.filter(function(r) {
+    if (post && r.post !== post) return false;
+    if (sender && r.sender !== sender) return false;
+    if (receiver && r.receiver.toLowerCase().indexOf(receiver) === -1) return false;
+    if (status && r.status != status) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('selPost').value = '';
+  document.getElementById('selSender').value = '';
+  document.getElementById('txtReceiver').value = '';
+  document.getElementById('selStatus').value = '';
+  renderTable();
+}
+
+// 初始化
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

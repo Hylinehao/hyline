@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自助申请</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; }
+    .card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .toolbar-right { display: flex; gap: 8px; flex-wrap: wrap; }
+    .toolbar label { font-size: 13px; color: #333; white-space: nowrap; }
+    select, input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; transition: border-color .2s; height: 30px; font-family: inherit; }
+    select:focus, input[type="text"]:focus { border-color: #1890ff; }
+    select { width: 200px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+    .btn-link.danger { color: #ff4d4f; }
+    .btn-link.danger:hover { color: #ff7875; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border: 1px solid #e8e8e8; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 640px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; }
+    .fg textarea { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; resize: vertical; min-height: 80px; font-family: inherit; }
+    .fg input[disabled], .fg select[disabled] { background: #f5f5f5; color: #999; }
+  </style>
+</head>
+<body>
+<div class="main"><div class="header"><div class="crumb"><b>员工</b><i>/</i><b>自助</b><i>/</i><b>自助申请</b></div><div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div></div>
+<div class="page"><div class="card">
+<div class="toolbar"><div class="toolbar-left"><div><label>筛选</label><br><select id="selType"><option value="">全部</option><option>请假申请</option><option>加班申请</option><option>出差申请</option><option>证明开具</option></select></div></div><div class="toolbar-right"><button class="btn" onclick="doSearch()">&#128269; 搜索</button><button class="btn" onclick="doReset()">&#128260; 重置</button><button class="btn btn-primary" onclick="openForm()">&#10133; 新建申请</button></div></div>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>申请类型</th><th>申请内容</th><th>申请日期</th><th width="80">审批状态</th><th width="120">操作</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div class="pager" id="pager"></div>
+</div></div></div>
+<div class="overlay" id="formOverlay"><div class="dialog"><div class="dialog-header"><h3>新建申请</h3><button class="dialog-close" onclick="closeForm()">&times;</button></div><div class="dialog-body"><div class="fg"><label><span class="req">*</span>申请类型</label><div class="fc"><select id="fType"><option value="">请选择</option><option>请假申请</option><option>加班申请</option><option>出差申请</option><option>证明开具</option></select></div></div><div class="fg"><label><span class="req">*</span>申请内容</label><div class="fc"><input type="text" id="fContent" placeholder=""></div></div><div class="fg"><label>开始日期</label><div class="fc"><input type="text" id="fStart" placeholder="YYYY-MM-DD"></div></div><div class="fg"><label>结束日期</label><div class="fc"><input type="text" id="fEnd" placeholder="YYYY-MM-DD"></div></div></div><div class="dialog-footer"><button class="btn btn-primary" onclick="submitForm()">确 定</button><button class="btn" onclick="closeForm()">取 消</button></div></div></div>
+<script>
+// ===== 演示数据 =====
+var applyData = [
+  { type:'请假申请', content:'年假申请 2026-08-10至2026-08-12', date:'2026-08-05', status:'待审批' },
+  { type:'加班申请', content:'项目紧急加班 2026-08-03', date:'2026-08-04', status:'已通过' },
+  { type:'出差申请', content:'上海客户拜访 2026-08-15', date:'2026-08-01', status:'已通过' },
+  { type:'证明开具', content:'收入证明', date:'2026-07-28', status:'已通过' },
+  { type:'请假申请', content:'病假申请 2026-07-20', date:'2026-07-19', status:'已通过' },
+  { type:'加班申请', content:'周末加班 2026-07-15', date:'2026-07-16', status:'已驳回' }
+];
+
+var statusCls = {'待审批':'tag-orange','已通过':'tag-green','已驳回':'tag-red'};
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data) data = applyData;
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>';
+    html += '<td>' + r.type + '</td>';
+    html += '<td>' + r.content + '</td>';
+    html += '<td>' + r.date + '</td>';
+    html += '<td><span class="tag ' + (statusCls[r.status]||'') + '">' + r.status + '</span></td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+    if (r.status === '待审批') html += '<button class="btn-link danger" onclick="alert(\'撤回申请\')">撤回</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function doSearch() {
+  var type = document.getElementById('selType').value;
+  var filtered = applyData.filter(function(r) {
+    if (type && r.type !== type) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('selType').value = '';
+  renderTable();
+}
+
+function openForm() {
+  document.getElementById('formOverlay').classList.add('show');
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('show');
+}
+
+function submitForm() {
+  var type = document.getElementById('fType').value;
+  if (!type) { alert('请选择申请类型'); return; }
+  alert('新建申请成功（示例）');
+  closeForm();
+}
+
+// 初始化
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body></html>

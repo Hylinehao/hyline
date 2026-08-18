@@ -1,0 +1,1739 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>入职管理</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f5f7fa; height: 100vh; overflow: hidden; color: #303133; font-size: 14px; display: flex !important; flex-direction: row !important; }
+    
+    /* ===== 左侧导航栏（Element UI 风格）===== */
+    .sidebar {
+      width: 260px;
+      background: #fff;
+      border-right: 1px solid #e4e7ed;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    }
+    .logo {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      border-bottom: 1px solid #e4e7ed;
+      font-size: 18px;
+      font-weight: 600;
+      color: #409eff;
+      letter-spacing: 1px;
+      flex-shrink: 0;
+    }
+    .menu {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 0;
+    }
+    .menu::-webkit-scrollbar { width: 6px; }
+    .menu::-webkit-scrollbar-thumb { background: #dcdfe6; border-radius: 3px; }
+
+    .menu-group {
+      margin-bottom: 0;
+    }
+    .menu-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #303133;
+      cursor: pointer;
+      user-select: none;
+      transition: all .3s;
+      border-left: 3px solid transparent;
+    }
+    .menu-title:hover {
+      background: #ecf5ff;
+      color: #409eff;
+    }
+    .menu-title .arrow {
+      transition: transform .3s ease;
+      color: #909399;
+      font-size: 12px;
+      display: inline-block;
+    }
+    .menu-title .arrow.open {
+      transform: rotate(180deg);
+    }
+    .menu-items {
+      overflow: hidden;
+      transition: max-height .3s ease;
+      background: #fff;
+    }
+    .menu-items.collapsed {
+      max-height: 0;
+    }
+    .menu-item {
+      display: block;
+      padding: 12px 20px 12px 50px;
+      font-size: 14px;
+      color: #606266;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .3s;
+      border-left: 3px solid transparent;
+      position: relative;
+    }
+    .menu-item::before {
+      content: '';
+      position: absolute;
+      left: 30px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c0c4cc;
+      transition: all .3s;
+    }
+    .menu-item:hover {
+      color: #409eff;
+      background: #ecf5ff;
+    }
+    .menu-item:hover::before {
+      background: #409eff;
+    }
+    .menu-item.active {
+      color: #409eff;
+      background: #ecf5ff;
+      border-left-color: #409eff;
+      font-weight: 500;
+    }
+    .menu-item.active::before {
+      background: #409eff;
+      box-shadow: 0 0 4px rgba(64,158,255,0.5);
+    }
+    
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 页面标题头 ===== */
+    .page-header { background: #fff; padding: 16px 24px; border-bottom: 1px solid #e4e7ed; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+    .page-header h2 { font-size: 18px; font-weight: 600; color: #303133; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 20px; border-bottom: 1px solid #ebeef5; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 14px; color: #606266; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #dcdfe6; border-radius: 4px; padding: 0 15px; font-size: 14px; outline: none; height: 36px; width: 180px; font-family: inherit; transition: all .3s; }
+    .filter-row input[type="text"]:focus { border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.1); }
+    .filter-row select { border: 1px solid #dcdfe6; border-radius: 4px; padding: 0 15px; font-size: 14px; outline: none; height: 36px; width: 200px; font-family: inherit; background: #fff; transition: all .3s; }
+    .filter-row select:focus { border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.1); }
+    .btn { padding: 8px 16px; border-radius: 4px; font-size: 14px; cursor: pointer; border: 1px solid #dcdfe6; background: #fff; transition: all .3s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #606266; }
+    .btn:hover { border-color: #409eff; color: #409eff; }
+    .btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+    .btn-primary:hover { background: #66b1ff; border-color: #66b1ff; color: #fff; }
+    .btn-warning { background: #fdf6ec; color: #e6a23c; border-color: #f5dab1; }
+    .btn-warning:hover { background: #f5dab1; border-color: #e6a23c; color: #fff; }
+    /* 操作列朴素按钮 */
+    .btn-link { display: inline-block; border: 1px solid #b3d8ff; background: #ecf5ff; color: #409eff; padding: 2px 8px; cursor: pointer; font-size: 13px; border-radius: 4px; text-decoration: none; line-height: 1.5; transition: all .3s; margin-right: 4px; white-space: nowrap; }
+    .btn-link:hover { background: #409eff; border-color: #409eff; color: #fff; text-decoration: none; }
+    .btn-link-danger { display: inline-block; border: 1px solid #fbc4c4; background: #fef0f0; color: #f56c6c; padding: 2px 8px; cursor: pointer; font-size: 13px; border-radius: 4px; text-decoration: none; line-height: 1.5; transition: all .3s; margin-right: 4px; white-space: nowrap; }
+    .btn-link-danger:hover { background: #f56c6c; border-color: #f56c6c; color: #fff; text-decoration: none; }
+
+    /* Switch开关 */
+    .switch-label { position: relative; display: inline-block; width: 40px; height: 20px; cursor: pointer; }
+    .switch-label input { opacity: 0; width: 0; height: 0; }
+    .switch-slider { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #dcdfe6; border-radius: 20px; transition: .3s; }
+    .switch-slider:before { content: ''; position: absolute; height: 16px; width: 16px; left: 2px; bottom: 2px; background: #fff; border-radius: 50%; transition: .3s; }
+    .switch-label input:checked + .switch-slider { background: #e6a23c; }
+    .switch-label input:checked + .switch-slider:before { transform: translateX(20px); }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 20px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tbl th { background: #f5f7fa; padding: 12px 16px; text-align: left; border-bottom: 1px solid #ebeef5; font-weight: 600; color: #909399; white-space: nowrap; position: sticky; top: 0; z-index: 1; font-size: 13px; }
+    .tbl td { padding: 12px 16px; border-bottom: 1px solid #ebeef5; color: #606266; white-space: nowrap; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .tbl .name-link { color: #409eff; cursor: pointer; text-decoration: none; }
+    .tbl .name-link:hover { text-decoration: underline; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #ebeef5; flex-shrink: 0; }
+    .pager-bar .pg-info { font-size: 14px; color: #606266; }
+    .pager-bar .pg-controls { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+    .pager-bar .pg-btn { padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 2px; cursor: pointer; background: #fff; color: #606266; font-size: 14px; transition: all .3s; }
+    .pager-bar .pg-btn:hover { border-color: #409eff; color: #409eff; }
+    .pager-bar .pg-btn.active { background: #409eff; color: #fff; border-color: #409eff; }
+    .pager-bar .pg-btn.disabled { color: #c0c4cc; cursor: not-allowed; border-color: #e4e7ed; }
+    .pager-bar select { border: 1px solid #dcdfe6; border-radius: 4px; padding: 4px 8px; font-size: 14px; outline: none; transition: all .3s; }
+    .pager-bar select:focus { border-color: #409eff; }
+    .pager-bar .pg-input { width: 50px; border: 1px solid #dcdfe6; border-radius: 4px; padding: 4px 8px; font-size: 14px; text-align: center; outline: none; transition: all .3s; }
+    .pager-bar .pg-input:focus { border-color: #409eff; }
+
+    /* ===== 流程图 ===== */
+    .flow-chart-area { display: flex; align-items: flex-start; justify-content: center; padding: 30px 20px; gap: 0; flex-wrap: wrap; }
+    .flow-node { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 100px; }
+    .flow-node-icon { width: 52px; height: 52px; border-radius: 50%; background: #409eff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px; }
+    .flow-node.completed .flow-node-icon { background: #409eff; }
+    .flow-node.active .flow-node-icon { background: #e6a23c; box-shadow: 0 0 0 4px rgba(230,162,60,0.15); }
+    .flow-node.end .flow-node-icon { background: #f5f7fa; color: #c0c4cc; border: 2px solid #e4e7ed; }
+    .flow-node-title { font-size: 13px; font-weight: 600; color: #303133; margin-bottom: 2px; }
+    .flow-node-name { font-size: 12px; color: #606266; }
+    .flow-node-time { font-size: 11px; color: #909399; margin-top: 2px; }
+    .flow-line { width: 60px; height: 2px; background: #409eff; margin-top: 26px; flex-shrink: 0; }
+    .flow-line.pending { background: #e4e7ed; }
+    /* 树状流程图布局 */
+    .flow-tree-wrapper { display: flex; flex-direction: column; align-items: center; padding: 30px 20px; gap: 0; }
+    .flow-tree-row { display: flex; align-items: flex-start; justify-content: center; gap: 0; }
+    .flow-tree-vline { width: 2px; height: 30px; background: #409eff; margin: 0 auto; }
+    .flow-tree-vline.pending { background: #e4e7ed; }
+    .flow-remind-area { border-top: 1px solid #ebeef5; padding: 20px 24px; background: #fafafa; }
+    .flow-remind-area .info-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #606266; font-size: 14px; }
+    .flow-remind-area .info-row i { color: #409eff; }
+    .flow-remind-area .remind-label { font-size: 14px; font-weight: 600; color: #303133; margin-bottom: 8px; }
+    .flow-remind-area textarea { width: 100%; border: 1px solid #dcdfe6; border-radius: 4px; padding: 8px 12px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 60px; outline: none; transition: all .3s; }
+    .flow-remind-area textarea:focus { border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.1); }
+    .flow-remind-area .btn-remind { background: #e6a23c; color: #fff; border: 1px solid #e6a23c; border-radius: 4px; padding: 8px 20px; font-size: 14px; cursor: pointer; transition: all .3s; }
+    .flow-remind-area .btn-remind:hover { background: #ebb563; border-color: #ebb563; }
+    .flow-remind-area .btn-close { background: #fff; color: #606266; border: 1px solid #dcdfe6; border-radius: 4px; padding: 8px 20px; font-size: 14px; cursor: pointer; transition: all .3s; margin-left: 10px; }
+    .flow-remind-area .btn-close:hover { color: #409eff; border-color: #c6e2ff; }
+
+    /* ===== 弹窗 ===== */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; overflow-y: auto; padding: 20px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 4px; width: 95%; max-width: 1100px; display: flex; flex-direction: column; box-shadow: 0 2px 12px rgba(0,0,0,0.15); max-height: 95vh; }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #ebeef5; flex-shrink: 0; }
+    .modal-header h3 { font-size: 18px; font-weight: 500; color: #303133; }
+    .modal-header-actions { display: flex; gap: 12px; }
+    .modal-header-actions button { background: none; border: none; cursor: pointer; font-size: 18px; color: #909399; padding: 4px; transition: color .3s; }
+    .modal-header-actions button:hover { color: #303133; }
+    .modal-body { padding: 24px; flex: 1; overflow-y: auto; }
+    .modal-body-flex { display: flex; gap: 20px; padding: 24px; }
+    .modal-form-wrap { flex: 1; min-width: 0; overflow-y: auto; max-height: calc(95vh - 120px); padding-right: 4px; }
+    .modal-attach-wrap { width: 320px; flex-shrink: 0; }
+    .attach-upload-area { border: 2px dashed #dcdfe6; border-radius: 6px; padding: 24px 16px; text-align: center; cursor: pointer; transition: border-color .3s; background: #fafbfc; }
+    .attach-upload-area:hover { border-color: #409eff; }
+    .attach-upload-area .icon { font-size: 40px; color: #c0c4cc; margin-bottom: 8px; }
+    .attach-upload-area .text { font-size: 14px; color: #606266; margin-bottom: 4px; }
+    .attach-upload-area .sub { font-size: 12px; color: #909399; }
+    .attach-file-list { margin-top: 16px; }
+    .attach-file-list .title { font-size: 14px; font-weight: 500; color: #303133; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .attach-file-list .title .count { color: #909399; font-weight: normal; }
+    .attach-file-item { display: flex; align-items: center; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 4px; margin-bottom: 8px; background: #fff; }
+    .attach-file-item .file-icon { width: 32px; height: 32px; background: #409eff; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; margin-right: 10px; flex-shrink: 0; }
+    .attach-file-item .file-info { flex: 1; min-width: 0; }
+    .attach-file-item .file-name { font-size: 13px; color: #303133; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .attach-file-item .file-meta { font-size: 12px; color: #909399; margin-top: 2px; }
+    .attach-file-item .file-actions { display: flex; gap: 8px; margin-left: 8px; }
+    .attach-file-item .file-actions i { color: #909399; cursor: pointer; font-size: 14px; }
+    .attach-file-item .file-actions i:hover { color: #409eff; }
+    .attach-file-item .file-actions .fa-trash-alt { color: #f56c6c; }
+    .attach-file-item .file-actions .fa-trash-alt:hover { color: #f78989; }
+    .attach-file-item .file-type-select { border: 1px solid #dcdfe6; border-radius: 4px; padding: 4px 8px; font-size: 12px; color: #606266; outline: none; height: 28px; margin-right: 8px; cursor: pointer; background: #fff; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #ebeef5; flex-shrink: 0; }
+    .modal-footer .btn { height: 36px; padding: 8px 24px; font-size: 14px; }
+    .modal-footer .btn-primary { background: #409eff; border-color: #409eff; color: #fff; }
+    .modal-footer .btn-primary:hover { background: #66b1ff; }
+
+    /* 表单分区 */
+    .form-section { border: 1px solid #ebeef5; border-radius: 4px; padding: 20px 24px; margin-bottom: 16px; }
+    .form-section.readonly { background: #f5f7fa; opacity: 0.7; }
+    .form-section.readonly .form-section-title { color: #909399; }
+    .form-section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; }
+    .form-row { display: flex; align-items: center; margin-bottom: 16px; }
+    .form-row .f-label { width: 130px; text-align: right; padding-right: 12px; font-size: 14px; color: #606266; flex-shrink: 0; }
+    .form-row .f-label .req { color: #f56c6c; margin-right: 2px; }
+    .form-row .f-input { flex: 1; }
+    .form-row .f-input input, .form-row .f-input select { width: 100%; border: 1px solid #dcdfe6; border-radius: 4px; padding: 8px 12px; font-size: 14px; outline: none; transition: all .3s; height: 38px; font-family: inherit; box-sizing: border-box; }
+    .form-row .f-input input:focus, .form-row .f-input select:focus { border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.1); }
+    .form-row .f-input input::placeholder, .form-row .f-input select::placeholder { color: #c0c4cc; }
+    .form-row .f-input select { appearance: auto; color: #606266; }
+    .form-row .f-input .date-input { position: relative; }
+    .form-row .f-input .date-input::before { content: '\1F4C5'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 14px; }
+    .form-row .f-input .date-input input { padding-left: 32px; }
+
+    /* 照片上传 */
+    .photo-upload { width: 100px; height: 120px; border: 1px dashed #dcdfe6; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #f5f7fa; }
+    .photo-upload:hover { border-color: #409eff; }
+
+    /* 附件上传 */
+    .attach-btn { background: #409eff; color: #fff; border: none; padding: 8px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+    .attach-btn:hover { background: #66b1ff; }
+    .sec-notice { text-align: center; font-size: 12px; color: #f56c6c; margin-top: 12px; }
+
+    /* 下拉菜单 */
+    .dropdown { position: relative; display: inline-block; }
+    .dropdown-menu { display: none; position: absolute; right: 0; top: 100%; background: #fff; border: 1px solid #ebeef5; border-radius: 4px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); z-index: 100; min-width: 120px; padding: 4px 0; margin-top: 2px; }
+    .dropdown-menu.show { display: block; }
+    .dropdown-menu a { display: block; padding: 8px 12px; color: #606266; font-size: 14px; text-decoration: none; cursor: pointer; white-space: nowrap; transition: all .3s; }
+    .dropdown-menu a:hover { background: #ecf5ff; color: #409eff; }
+    .dropdown-menu a.danger { color: #f56c6c; }
+    .dropdown-menu a.danger:hover { color: #f78989; background: #fef0f0; }
+
+    /* 电子签名 */
+    .esign-area { display: flex; align-items: center; gap: 12px; }
+    .esign-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 4px; font-size: 14px; cursor: pointer; border: 1px solid #dcdfe6; background: #fff; transition: all .3s; }
+    .esign-status:hover { border-color: #409eff; }
+    .esign-status.unsigned { color: #909399; }
+    .esign-status.signed { color: #67c23a; border-color: #67c23a; background: #f0f9eb; }
+    .esign-status .dot { width: 8px; height: 8px; border-radius: 50%; background: #c0c4cc; }
+    .esign-status.signed .dot { background: #67c23a; }
+
+    /* 签名弹窗 */
+    .esign-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 3000; align-items: center; justify-content: center; }
+    .esign-overlay.show { display: flex; }
+    .esign-dialog { background: #fff; border-radius: 4px; width: 520px; display: flex; flex-direction: column; box-shadow: 0 2px 12px rgba(0,0,0,0.15); overflow: hidden; }
+    .esign-dialog .dlg-header { padding: 16px 24px; border-bottom: 1px solid #ebeef5; display: flex; justify-content: space-between; align-items: center; background: #fff; }
+    .esign-dialog .dlg-header h3 { font-size: 18px; font-weight: 500; color: #303133; }
+    .esign-dialog .dlg-header button { background: none; border: none; cursor: pointer; font-size: 18px; color: #909399; padding: 4px; transition: color .3s; }
+    .esign-dialog .dlg-header button:hover { color: #303133; }
+    .esign-dialog .dlg-body { padding: 24px; }
+    .esign-qr-area { text-align: center; margin-bottom: 16px; padding: 16px; background: #f0f9eb; border-radius: 4px; border: 1px dashed #67c23a; }
+    .esign-qr-area .qr-icon { font-size: 48px; margin-bottom: 8px; }
+    .esign-qr-area .qr-text { font-size: 14px; color: #303133; font-weight: 500; }
+    .esign-qr-area .qr-tip { font-size: 12px; color: #909399; margin-top: 4px; }
+    .esign-board { border: 1px dashed #dcdfe6; border-radius: 4px; height: 150px; display: flex; align-items: center; justify-content: center; background: #f5f7fa; cursor: crosshair; position: relative; overflow: hidden; }
+    .esign-board .board-placeholder { color: #c0c4cc; font-size: 14px; pointer-events: none; }
+    .esign-board.has-sign .board-placeholder { display: none; }
+    .esign-board canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .esign-dialog .dlg-footer { padding: 12px 24px; border-top: 1px solid #ebeef5; display: flex; justify-content: flex-end; gap: 10px; background: #fff; }
+    .esign-dialog .dlg-footer .btn { height: 34px; padding: 6px 20px; font-size: 14px; }
+
+    /* ===== 详情弹窗 - Element UI风格 ===== */
+    .detail-section { margin-bottom: 24px; }
+    .detail-section-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 16px; padding-left: 12px; position: relative; }
+    .detail-section-title::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 16px; background: #409eff; border-radius: 2px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #ebeef5; border-radius: 4px; overflow: hidden; }
+    .detail-item { display: flex; align-items: stretch; min-height: 44px; border-bottom: 1px solid #ebeef5; }
+    .detail-item:nth-last-child(-n+3) { border-bottom: none; }
+    .detail-item .d-label { width: 120px; background: #f5f7fa; color: #606266; font-size: 13px; padding: 10px 12px; display: flex; align-items: center; flex-shrink: 0; border-right: 1px solid #ebeef5; }
+    .detail-item .d-value { flex: 1; color: #303133; font-size: 13px; padding: 10px 12px; display: flex; align-items: center; background: #fff; }
+    .detail-item .d-value.empty { color: #c0c4cc; }
+    .detail-avatar-row { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; padding: 16px; background: #f5f7fa; border-radius: 4px; }
+    .detail-avatar { width: 64px; height: 64px; border-radius: 50%; background: #409eff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 500; flex-shrink: 0; }
+    .detail-name { font-size: 18px; font-weight: 600; color: #303133; margin-bottom: 4px; }
+    .detail-meta { font-size: 13px; color: #909399; }
+
+    /* ===== 扫码预进场弹窗 ===== */
+    .scan-body { display: flex; height: 600px; }
+    .scan-left { flex: 1; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid #ebeef5; }
+    .scan-right { width: 400px; display: flex; flex-direction: column; overflow: hidden; }
+    .scan-panel-header { padding: 14px 20px; border-bottom: 1px solid #ebeef5; font-size: 16px; font-weight: 600; color: #303133; flex-shrink: 0; }
+    .scan-panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .scan-panel-footer { padding: 12px 20px; border-top: 1px solid #ebeef5; display: flex; justify-content: center; flex-shrink: 0; }
+    .scan-group { margin-bottom: 20px; }
+    .scan-group-title { font-size: 14px; font-weight: 600; color: #409eff; margin-bottom: 12px; padding-left: 8px; border-left: 3px solid #409eff; }
+    .scan-field-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; }
+    .scan-field-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 4px; transition: background .2s; cursor: pointer; }
+    .scan-field-item:hover { background: #f5f7fa; }
+    .scan-field-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+    .scan-field-item label { font-size: 13px; color: #333; cursor: pointer; flex: 1; }
+    .scan-field-item .req-tag { font-size: 11px; color: #f56c6c; background: #fef0f0; padding: 1px 6px; border-radius: 4px; margin-left: 4px; }
+    .scan-qr-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+    .qr-preview { width: 260px; height: 260px; border: 1px solid #ebeef5; border-radius: 4px; display: flex; align-items: center; justify-content: center; background: #f5f7fa; margin-bottom: 16px; position: relative; overflow: hidden; }
+    .qr-preview img { width: 100%; height: 100%; object-fit: contain; }
+    .qr-placeholder { text-align: center; color: #909399; font-size: 14px; }
+    .qr-placeholder .qr-icon { font-size: 64px; margin-bottom: 12px; }
+    .qr-info { text-align: center; margin-bottom: 16px; }
+    .qr-info .qr-title { font-size: 16px; font-weight: 600; color: #303133; margin-bottom: 8px; }
+    .qr-info .qr-desc { font-size: 14px; color: #909399; line-height: 1.6; }
+    .selected-summary { margin-top: 16px; padding: 12px 16px; background: #f0f9eb; border-radius: 4px; border: 1px solid #c2e7b0; width: 100%; }
+    .selected-summary .summary-title { font-size: 14px; font-weight: 600; color: #67c23a; margin-bottom: 8px; }
+    .selected-summary .summary-count { font-size: 24px; font-weight: 700; color: #67c23a; }
+    .selected-summary .summary-count span { font-size: 14px; font-weight: normal; color: #909399; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 页面标题头 -->
+  <div class="page-header">
+    <h2 id="pageTitle">预进场人员</h2>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>姓名</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>数据来源</label>
+      <select id="selDataSource" style="border:1px solid #dcdfe6;border-radius:4px;padding:0 15px;font-size:14px;outline:none;height:36px;width:150px;font-family:inherit;transition:all .3s;background:#fff;">
+        <option value="">全部</option>
+        <option value="手动录入">手动录入</option>
+        <option value="自助办证系统">自助办证系统</option>
+        <option value="扫码录入">扫码录入</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="chkIncludeCancelled" style="width:14px;height:14px;"> 包含取消进场</label>
+      <label id="lblDate" style="display:none;">计划入职日期</label>
+      <input type="text" id="txtDate" placeholder="请选择" style="display:none;">
+      <button class="btn btn-primary" onclick="doSearch()"><i class="fas fa-search"></i> 查询</button>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" id="btnAddEntry" onclick="doAddEntry()"><i class="fas fa-user-plus"></i> 录入人员信息</button>
+        <button class="btn btn-warning" id="btnReview" onclick="openReviewModal()"><i class="fas fa-check-circle"></i> 复核</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+        <th width="80">姓名</th>
+        <th width="90">数据来源</th>
+        <th width="50">性别</th>
+        <th width="80">证件类型</th>
+        <th width="100">证件号码</th>
+        <th width="100">入职日期</th>
+        <th width="100">岗位</th>
+        <th width="100">当前节点</th>
+        <th width="100">状态</th>
+        <th width="80">取消进场</th>
+        <th id="thCancelReason" style="display:none;">取消原因</th>
+        <th id="thContractStatus" style="display:none;">合同状态</th>
+        <th id="thContractType" style="display:none;">合同类型</th>
+        <th width="240">操作</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">5</b> 条</div>
+    <div class="pg-controls">
+      <select id="pageSize" onchange="changePageSize()">
+        <option value="10">10条/页</option>
+        <option value="20" selected>20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn disabled" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1" onkeydown="if(event.key==='Enter')jumpPage()">
+      <span>页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== 添加预进场弹窗 ===== -->
+<div class="modal-overlay" id="addEntryModal">
+  <div class="modal" id="addEntryModalBox">
+    <div class="modal-header">
+      <h3>录入人员信息</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeAddEntryModal()" title="关闭">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body modal-body-flex">
+      <div class="modal-form-wrap">
+        <!-- 取消信息（仅已取消入职时显示） -->
+        <div id="cancelInfoSection" class="form-section" style="display:none;">
+          <div class="form-section-title">取消信息</div>
+          <div class="form-row"><div class="f-label">取消原因</div><div class="f-input"><input type="text" id="editCancelReason" readonly></div><div style="width:20px"></div><div class="f-label">备注</div><div class="f-input"><input type="text" id="editCancelRemark" readonly></div></div>
+        </div>
+        <!-- 员工信息 -->
+        <div class="form-section">
+          <div class="form-section-title">员工信息</div>
+          <div class="form-row"><div class="f-label"><span class="req">*</span>姓名</div><div class="f-input"><input type="text" placeholder="请输入员工姓名"></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>手机号</div><div class="f-input"><input type="text" placeholder="请输入手机号"></div></div>
+          <div class="form-row"><div class="f-label"><span class="req">*</span>证件类型</div><div class="f-input"><select><option value="">请选择</option><option>居民身份证</option><option>护照</option><option>港澳通行证</option><option>台湾通行证</option></select></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>证件号码</div><div class="f-input"><input type="text" placeholder="请输入证件号码"></div></div>
+          <div class="form-row"><div class="f-label"><span class="req">*</span>性别</div><div class="f-input"><select><option value="">请选择</option><option>男</option><option>女</option></select></div><div style="width:20px"></div><div class="f-label"><span class="req">*</span>是否有船舶工作经验</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div></div>
+          <div class="form-row"><div class="f-label">出生日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择出生日期"></div></div><div style="width:20px"></div><div class="f-label">个人邮箱</div><div class="f-input"><input type="text" placeholder="请输入个人邮箱"></div></div>
+          <div class="form-row"><div class="f-label">参加工作日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="选择参加工作日期"></div></div><div style="width:20px"></div><div class="f-label">民族</div><div class="f-input"><select><option value="">请选择</option><option>汉族</option><option>蒙古族</option><option>回族</option><option>藏族</option><option>维吾尔族</option><option>苗族</option><option>彝族</option><option>壮族</option><option>其他</option></select></div></div>
+          <div class="form-row"><div class="f-label">婚姻状况</div><div class="f-input"><select><option value="">请选择</option><option>未婚</option><option>已婚</option><option>离异</option><option>丧偶</option></select></div><div style="width:20px"></div><div class="f-label">政治面貌</div><div class="f-input"><select><option value="">请选择</option><option>群众</option><option>共青团员</option><option>中共党员</option><option>中共预备党员</option><option>民主党派</option></select></div></div>
+          <div class="form-row"><div class="f-label">户口性质</div><div class="f-input"><select><option value="">请选择</option><option>城镇户口</option><option>农村户口</option></select></div><div style="width:20px"></div><div class="f-label">户籍所在地</div><div class="f-input"><input type="text" placeholder="请输入户籍所在地"></div></div>
+          <div class="form-row"><div class="f-label">籍贯</div><div class="f-input"><input type="text" placeholder="请输入籍贯"></div><div style="width:20px"></div><div class="f-label">联系地址</div><div class="f-input"><input type="text" placeholder="请输入联系地址"></div></div>
+          <div class="form-row"><div class="f-label">邮政编码</div><div class="f-input"><input type="text" placeholder="请输入邮政编码"></div><div style="width:20px"></div><div class="f-label">最高学历</div><div class="f-input"><select><option value="">请选择</option><option>高中及以下</option><option>大专</option><option>本科</option><option>硕士</option><option>博士</option></select></div></div>
+          <div class="form-row"><div class="f-label">毕业院校</div><div class="f-input"><input type="text" placeholder="请输入毕业院校"></div><div style="width:20px"></div><div class="f-label">专业</div><div class="f-input"><input type="text" placeholder="请输入专业"></div></div>
+          <div class="form-row"><div class="f-label">紧急联系人</div><div class="f-input"><input type="text" placeholder="请输入紧急联系人"></div><div style="width:20px"></div><div class="f-label">与本人关系</div><div class="f-input"><select><option value="">请选择</option><option>父母</option><option>配偶</option><option>子女</option><option>兄弟姐妹</option><option>其他</option></select></div></div>
+          <div class="form-row"><div class="f-label">紧急联系电话</div><div class="f-input"><input type="text" placeholder="请输入紧急联系人电话"></div><div style="width:20px"></div><div class="f-label">照片</div><div class="f-input"><div class="photo-upload" onclick="alert('上传照片')"></div></div></div>
+          <div class="form-row"><div class="f-label">是否与原单位解除劳动关系</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div><div style="width:20px"></div><div class="f-label">是否有亲戚在本单位工作</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div></div>
+          <div class="form-row"><div class="f-label">电子签名</div><div class="f-input"><div class="esign-area"><span id="esignStatus" class="esign-status unsigned" onclick="openEsignModal()"><span id="esignText">未签名</span></span></div></div><div style="width:20px"></div><div class="f-label"></div><div class="f-input"></div></div>
+        </div>
+        <!-- 入职信息 -->
+        <div class="form-section" id="entryInfoSection">
+          <div class="form-section-title">入职信息</div>
+          <div class="form-row"><div class="f-label">计划入职日期</div><div class="f-input"><div class="date-input"><input type="text" placeholder="请选择"></div></div><div style="width:20px"></div><div class="f-label">用工形式</div><div class="f-input"><select disabled><option value="一类工程外包" selected>一类工程外包</option><option>二类外包</option><option>本工</option></select></div></div>
+          <div class="form-row"><div class="f-label">岗位</div><div class="f-input"><input type="text" placeholder="请输入岗位"></div><div style="width:20px"></div><div class="f-label">职层</div><div class="f-input"><select><option value="">请选择</option><option>管理</option><option>技术</option></select></div></div>
+          <div class="form-row"><div class="f-label">职务</div><div class="f-input"><select><option value="">请选择</option><option>工段长</option><option>副工段长</option><option>班组长</option><option>核心员工</option><option>骨干员工</option><option>基层员工</option><option>学徒工</option></select></div><div style="width:20px"></div><div class="f-label">工作地点</div><div class="f-input"><input type="text" placeholder="请输入工作地点所在市"></div></div>
+          <div class="form-row"><div class="f-label">现工种</div><div class="f-input"><select><option value="">请选择</option><option>船舶电焊工</option><option>打磨工(结构)</option></select></div><div style="width:20px"></div><div class="f-label">应聘工种</div><div class="f-input"><select><option value="">请选择</option><option>船舶电焊工</option><option>打磨工(结构)</option></select></div></div>
+          <div class="form-row"><div class="f-label">技能等级</div><div class="f-input"><select><option value="">请选择</option><option>高级</option><option>中级</option><option>初级</option></select></div><div style="width:20px"></div><div class="f-label">是否有试用期</div><div class="f-input"><select><option value="">请选择</option><option>是</option><option>否</option></select></div></div>
+        </div>
+        <!-- 合同协议区域已删除 -->
+      </div>
+      <div class="modal-attach-wrap">
+        <div class="attach-upload-area" onclick="document.getElementById('attachFileInput').click()">
+          <div class="icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <div class="text">点击或拖拽文件到此处上传</div>
+          <div class="sub">支持图片、文档等格式</div>
+        </div>
+        <input type="file" id="attachFileInput" style="display:none" onchange="handleFileSelect(this)">
+        <div class="attach-file-list" id="attachFileList">
+          <div class="title"><i class="fas fa-paperclip"></i> 已选文件 <span class="count" id="attachCount">0 个文件</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveAndSubmit()"><i class="fas fa-save"></i> 保存并提交</button>
+      <button class="btn btn-primary" onclick="saveAddEntry()"><i class="fas fa-save"></i> 保存</button>
+      <button class="btn" onclick="closeAddEntryModal()"><i class="fas fa-times"></i> 取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 员工详情弹窗 ===== -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal" id="detailModalBox" style="max-width:1200px;">
+    <div class="modal-header">
+      <h3>员工详情</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeDetailModal()">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body modal-body-flex">
+      <div class="modal-form-wrap" id="detailContent"></div>
+      <div class="modal-attach-wrap" id="detailAttachWrap">
+        <div class="attach-file-list" id="detailAttachList">
+          <div class="title"><i class="fas fa-paperclip"></i> 附件列表</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeDetailModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 电子签名弹窗 ===== -->
+<div class="esign-overlay" id="esignOverlay">
+  <div class="esign-dialog">
+    <div class="dlg-header">
+      <h3>电子签名</h3>
+      <button onclick="closeEsignModal()">&times;</button>
+    </div>
+    <div class="dlg-body">
+      <div class="esign-qr-area">
+        <div class="qr-icon">扫码</div>
+        <div class="qr-text">请使用手机扫码签名</div>
+        <div class="qr-tip">扫描上方二维码，在手机上完成签名</div>
+      </div>
+      <div class="esign-board" id="esignBoard">
+        <canvas id="esignCanvas"></canvas>
+        <span class="board-placeholder">在此区域手写签名</span>
+      </div>
+    </div>
+    <div class="dlg-footer">
+      <button class="btn" onclick="clearEsign()"><i class="fas fa-trash"></i> 清空</button>
+      <button class="btn btn-primary" onclick="confirmEsign()"><i class="fas fa-check"></i> 确认</button>
+      <button class="btn" onclick="closeEsignModal()"><i class="fas fa-times"></i> 取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 取消入职弹窗 ===== -->
+<div class="modal-overlay" id="cancelEntryModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-header">
+      <h3>取消入职</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeCancelEntryModal()" title="关闭">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="f-label"><span class="req">*</span>取消原因</div>
+        <div class="f-input">
+          <select id="cancelReason">
+            <option value="">请选择</option>
+            <option value="个人原因">个人原因</option>
+            <option value="公司原因">公司原因</option>
+            <option value="体检未通过">体检未通过</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row" style="align-items:flex-start;">
+        <div class="f-label">备注</div>
+        <div class="f-input">
+          <textarea id="cancelRemark" rows="3" style="width:100%;border:1px solid #dcdfe6;border-radius:4px;padding:8px 12px;font-size:14px;font-family:inherit;resize:vertical;min-height:80px;box-sizing:border-box;outline:none;transition:all .3s;" onfocus="this.style.borderColor='#409eff';this.style.boxShadow='0 0 0 2px rgba(64,158,255,0.1)'" onblur="this.style.borderColor='#dcdfe6';this.style.boxShadow='none'" placeholder="请输入备注"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveCancelEntry()">确认取消</button>
+      <button class="btn" onclick="closeCancelEntryModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 流程图弹窗 ===== -->
+<div class="modal-overlay" id="flowChartModal">
+  <div class="modal" style="max-width:900px;">
+    <div class="modal-header">
+      <h3><i class="fas fa-project-diagram"></i> 审批流程图</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeFlowChartModal()">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body" style="padding:0;">
+      <div class="flow-tree-wrapper" id="flowChartArea">
+        <!-- 第一层：发起人 -->
+        <div class="flow-tree-row">
+          <div class="flow-node completed" id="flowNode1">
+            <div class="flow-node-icon"><i class="fas fa-user"></i></div>
+            <div class="flow-node-title">发起人</div>
+            <div class="flow-node-name" id="flowName1">高国平</div>
+            <div class="flow-node-time" id="flowTime1">2026-08-08</div>
+          </div>
+        </div>
+        <!-- 竖线 -->
+        <div class="flow-tree-vline" id="flowVLine1"></div>
+        <!-- 第二层：工段长审批 -->
+        <div class="flow-tree-row">
+          <div class="flow-node" id="flowNode2">
+            <div class="flow-node-icon"><i class="fas fa-hard-hat"></i></div>
+            <div class="flow-node-title">工段长审批</div>
+            <div class="flow-node-name" id="flowName2">--</div>
+            <div class="flow-node-time" id="flowTime2"></div>
+          </div>
+        </div>
+        <!-- 竖线 -->
+        <div class="flow-tree-vline" id="flowVLine2"></div>
+        <!-- 第三层：部门负责人 -->
+        <div class="flow-tree-row">
+          <div class="flow-node" id="flowNode3">
+            <div class="flow-node-icon"><i class="fas fa-user-shield"></i></div>
+            <div class="flow-node-title">部门负责人</div>
+            <div class="flow-node-name" id="flowName3">--</div>
+            <div class="flow-node-time" id="flowTime3"></div>
+          </div>
+        </div>
+        <!-- 竖线 -->
+        <div class="flow-tree-vline" id="flowVLine3"></div>
+        <!-- 第四层：4个节点 -->
+        <div class="flow-tree-row">
+          <div class="flow-node" id="flowNode4">
+            <div class="flow-node-icon"><i class="fas fa-shield-alt"></i></div>
+            <div class="flow-node-title">公司级安全教育</div>
+            <div class="flow-node-name" id="flowName4">--</div>
+            <div class="flow-node-time" id="flowTime4"></div>
+          </div>
+          <div class="flow-line" id="flowLine1"></div>
+          <div class="flow-node" id="flowNode5">
+            <div class="flow-node-icon"><i class="fas fa-building"></i></div>
+            <div class="flow-node-title">部门级安全教育</div>
+            <div class="flow-node-name" id="flowName5">--</div>
+            <div class="flow-node-time" id="flowTime5"></div>
+          </div>
+          <div class="flow-line" id="flowLine2"></div>
+          <div class="flow-node" id="flowNode6">
+            <div class="flow-node-icon"><i class="fas fa-search"></i></div>
+            <div class="flow-node-title">安检审批</div>
+            <div class="flow-node-name" id="flowName6">--</div>
+            <div class="flow-node-time" id="flowTime6"></div>
+          </div>
+          <div class="flow-line" id="flowLine3"></div>
+          <div class="flow-node" id="flowNode7">
+            <div class="flow-node-icon"><i class="fas fa-heartbeat"></i></div>
+            <div class="flow-node-title">卫生所审批</div>
+            <div class="flow-node-name" id="flowName7">--</div>
+            <div class="flow-node-time" id="flowTime7"></div>
+          </div>
+        </div>
+        <!-- 竖线 -->
+        <div class="flow-tree-vline" id="flowVLine4"></div>
+        <!-- 第五层：结束 -->
+        <div class="flow-tree-row">
+          <div class="flow-node end" id="flowNode8">
+            <div class="flow-node-icon"><i class="fas fa-flag-checkered"></i></div>
+            <div class="flow-node-title">结束</div>
+          </div>
+        </div>
+      </div>
+      <div class="flow-remind-area">
+        <div class="info-row"><i class="fas fa-info-circle"></i> 向当前审批节点处理人发送催办通知，提醒尽快处理。</div>
+        <div class="remind-label">催办备注</div>
+        <textarea id="flowRemindText" rows="3" placeholder="你好，领导，审批已经到您这边了，麻烦尽快审批，谢谢！"></textarea>
+        <div style="margin-top:12px;text-align:right;">
+          <button class="btn btn-primary" onclick="sendFlowRemind()" style="background:#e6a23c;border-color:#e6a23c;"><i class="fas fa-bell"></i> 催办</button>
+          <button class="btn" onclick="closeFlowChartModal()" style="margin-left:8px;">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 扫码预进场弹窗 ===== -->
+<div class="modal-overlay" id="scanEntryModal">
+  <div class="modal" style="max-width:1100px;">
+    <div class="modal-header">
+      <h3>扫码预进场</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeScanEntryModal()" title="关闭">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body" style="padding:0;">
+      <div class="scan-body">
+        <!-- 左侧字段选择 -->
+        <div class="scan-left">
+          <div class="scan-panel-header">选择需要员工填写的字段</div>
+          <div class="scan-panel-body">
+            <!-- 员工信息 -->
+            <div class="scan-group">
+              <div class="scan-group-title">员工信息</div>
+              <div class="scan-field-list">
+                <div class="scan-field-item"><input type="checkbox" id="f_name" checked disabled><label for="f_name">姓名<span class="req-tag">必填</span></label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_phone" checked disabled><label for="f_phone">手机号<span class="req-tag">必填</span></label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_idType" checked disabled><label for="f_idType">证件类型<span class="req-tag">必填</span></label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_idNo" checked disabled><label for="f_idNo">证件号码<span class="req-tag">必填</span></label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_gender" checked><label for="f_gender">性别</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_birth" checked><label for="f_birth">出生日期</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_email"><label for="f_email">个人邮箱</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_workDate"><label for="f_workDate">参加工作日期</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_nation"><label for="f_nation">民族</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_marital"><label for="f_marital">婚姻状况</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_political"><label for="f_political">政治面貌</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_hukou"><label for="f_hukou">户口性质</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_hukouAddr"><label for="f_hukouAddr">户籍所在地</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_native"><label for="f_native">籍贯</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_address"><label for="f_address">联系地址</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_zipcode"><label for="f_zipcode">邮政编码</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_edu"><label for="f_edu">最高学历</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_school"><label for="f_school">毕业院校</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_major"><label for="f_major">专业</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_emergency"><label for="f_emergency">紧急联系人</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_emerRelation"><label for="f_emerRelation">与本人关系</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_emerPhone"><label for="f_emerPhone">紧急联系电话</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_photo"><label for="f_photo">照片</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_laborRel"><label for="f_laborRel">是否与原单位解除劳动关系</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_relative"><label for="f_relative">是否有亲戚在本单位工作</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_esign"><label for="f_esign">电子签名</label></div>
+              </div>
+            </div>
+            <!-- 入职信息 -->
+            <div class="scan-group">
+              <div class="scan-group-title">入职信息</div>
+              <div class="scan-field-list">
+                <div class="scan-field-item"><input type="checkbox" id="f_entryDate"><label for="f_entryDate">计划入职日期</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_empType"><label for="f_empType">用工形式</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_position"><label for="f_position">岗位</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_level"><label for="f_level">职层</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_title"><label for="f_title">职务</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_workPlace"><label for="f_workPlace">工作地点</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_currJob"><label for="f_currJob">现工种</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_applyJob"><label for="f_applyJob">应聘工种</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_skillLevel"><label for="f_skillLevel">技能等级</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_probation"><label for="f_probation">是否有试用期</label></div>
+                <div class="scan-field-item"><input type="checkbox" id="f_attach"><label for="f_attach">录用通知材料附件</label></div>
+              </div>
+            </div>
+            <!-- 合同协议区域已删除 -->
+          </div>
+          <div class="scan-panel-footer">
+            <button class="btn btn-primary" onclick="generateQR()">确认修改</button>
+          </div>
+        </div>
+        <!-- 右侧二维码 -->
+        <div class="scan-right">
+          <div class="scan-panel-header">二维码预览</div>
+          <div class="scan-qr-body">
+            <div class="qr-preview" id="qrPreview">
+              <div class="qr-placeholder">
+                <div class="qr-icon">二维码</div>
+                <div>请先选择字段并确认修改</div>
+              </div>
+            </div>
+            <div class="qr-info" id="qrInfo" style="display:none;">
+              <div class="qr-title">扫码填写入职信息</div>
+              <div class="qr-desc">请让员工使用手机微信或浏览器<br>扫描上方二维码填写入职信息</div>
+            </div>
+            <div class="selected-summary" id="selectedSummary" style="display:none;">
+              <div class="summary-title">已选字段数</div>
+              <div class="summary-count"><span id="fieldCount">0</span><span> 个</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 演示数据 =====
+var entryData = {
+  all: [
+    { dataSource:'手动录入', name:'张三', id:'10001', gender:'男', idType:'居民身份证', idNo:'110***001', entryDate:'2026-08-01', post:'装配工', approvalStatus:'审批中', safe1:'已通过', safe2:'已通过', safe3:'待审批', safe4:'—',
+      mobile:'138****1234', birthDate:'1990-03-15', email:'zhangsan@example.com', nationality:'中国', workDate:'2012-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'北京市海淀区', native:'北京', address:'北京市海淀区中关村', zipCode:'100080',
+      edu:'本科', school:'清华大学', major:'机械工程', emergency:'张父', emergencyRel:'父亲', emergencyPhone:'139****5678',
+      employType:'在编', jobLevel:'初级', jobTitle:'技术员', jobType:'操作工', workPlace:'北京', probation:'是',
+      attachments: [
+        { name: '张三_身份证复印件.pdf', size: 102400, type: '身份证' },
+        { name: '张三_学历证书.pdf', size: 204800, type: '学历证明' }
+      ] },
+    { dataSource:'自助办证系统', name:'李四', id:'10002', gender:'女', idType:'居民身份证', idNo:'220***002', entryDate:'2026-08-02', post:'质检员', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'待审批',
+      mobile:'139****5678', birthDate:'1992-06-20', email:'lisi@example.com', nationality:'中国', workDate:'2014-09-01', nation:'汉族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'上海市浦东新区', native:'上海', address:'上海市浦东新区陆家嘴', zipCode:'200120',
+      edu:'硕士', school:'复旦大学', major:'质量管理', emergency:'李母', emergencyRel:'母亲', emergencyPhone:'137****9012',
+      employType:'在编', jobLevel:'中级', jobTitle:'工程师', jobType:'质检工', workPlace:'上海', probation:'是' },
+    { dataSource:'手动录入', name:'王五', id:'10003', gender:'男', idType:'居民身份证', idNo:'330***003', entryDate:'2026-08-03', post:'电焊工', approvalStatus:'已驳回', safe1:'已通过', safe2:'已通过', safe3:'待审批', safe4:'已通过',
+      mobile:'136****9012', birthDate:'1988-11-08', email:'wangwu@example.com', nationality:'中国', workDate:'2010-05-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'浙江省杭州市', native:'杭州', address:'浙江省杭州市西湖区', zipCode:'310000',
+      edu:'大专', school:'杭州职业技术学院', major:'焊接技术', emergency:'王妻', emergencyRel:'配偶', emergencyPhone:'138****3456',
+      employType:'非在编', jobLevel:'初级', jobTitle:'技术员', jobType:'焊工', workPlace:'杭州', probation:'否' },
+    { dataSource:'扫码录入', name:'赵六', id:'10004', gender:'女', idType:'居民身份证', idNo:'440***004', entryDate:'2026-08-04', post:'起重工', approvalStatus:'审批中', safe1:'待审批', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'137****3456', birthDate:'1995-02-14', email:'zhaoliu@example.com', nationality:'中国', workDate:'2017-07-01', nation:'满族',
+      marital:'未婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'广东省深圳市', native:'深圳', address:'广东省深圳市南山区', zipCode:'518000',
+      edu:'本科', school:'深圳大学', major:'机械设计', emergency:'赵父', emergencyRel:'父亲', emergencyPhone:'139****7890',
+      employType:'在编', jobLevel:'中级', jobTitle:'工程师', jobType:'起重工', workPlace:'深圳', probation:'是' },
+    { dataSource:'手动录入', name:'孙七', id:'10005', gender:'男', idType:'居民身份证', idNo:'550***005', entryDate:'2026-08-05', post:'钳工', approvalStatus:'审批中', safe1:'待审批', safe2:'—', safe3:'—', safe4:'—',
+      mobile:'135****7890', birthDate:'1993-09-01', email:'sunqi@example.com', nationality:'中国', workDate:'2015-06-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'四川省成都市', native:'成都', address:'四川省成都市武侯区', zipCode:'610000',
+      edu:'大专', school:'成都职业技术学院', major:'钳工技术', emergency:'孙妻', emergencyRel:'配偶', emergencyPhone:'136****2468',
+      employType:'非在编', jobLevel:'初级', jobTitle:'技术员', jobType:'钳工', workPlace:'成都', probation:'否' }
+  ],
+  today: [
+    { dataSource:'自助办证系统', name:'周八', id:'10006', gender:'男', idType:'居民身份证', idNo:'610***006', entryDate:'2026-08-04', post:'电工', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'待审批',
+      mobile:'138****1111', birthDate:'1991-04-10', email:'zhouba@example.com', nationality:'中国', workDate:'2013-08-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'城镇户口', hukouAddr:'陕西省西安市', native:'西安', address:'陕西省西安市雁塔区', zipCode:'710000',
+      edu:'本科', school:'西安交通大学', major:'电气工程', emergency:'周妻', emergencyRel:'配偶', emergencyPhone:'139****2222',
+      employType:'在编', jobLevel:'中级', jobTitle:'工程师', jobType:'电工', workPlace:'西安', probation:'是' },
+    { dataSource:'扫码录入', name:'吴九', id:'10007', gender:'女', idType:'居民身份证', idNo:'710***007', entryDate:'2026-08-04', post:'安全员', approvalStatus:'暂存', safe1:'已通过', safe2:'待审批', safe3:'待审批', safe4:'已通过',
+      mobile:'136****3333', birthDate:'1994-12-05', email:'wujiu@example.com', nationality:'中国', workDate:'2016-07-01', nation:'汉族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'湖北省武汉市', native:'武汉', address:'湖北省武汉市武昌区', zipCode:'430000',
+      edu:'本科', school:'武汉大学', major:'安全工程', emergency:'吴父', emergencyRel:'父亲', emergencyPhone:'137****4444',
+      employType:'在编', jobLevel:'初级', jobTitle:'安全员', jobType:'安全工', workPlace:'武汉', probation:'是' }
+  ],
+  cancelled: [
+    { dataSource:'扫码录入', name:'郑十', id:'10008', gender:'男', idType:'居民身份证', idNo:'810***008', entryDate:'2026-07-15', post:'管道工', approvalStatus:'已驳回', safe1:'未通过', safe2:'—', safe3:'—', safe4:'—',
+      mobile:'135****5555', birthDate:'1989-08-20', email:'zhengshi@example.com', nationality:'中国', workDate:'2011-09-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'河南省郑州市', native:'郑州', address:'河南省郑州市金水区', zipCode:'450000',
+      edu:'大专', school:'郑州职业技术学院', major:'管道工程', emergency:'郑妻', emergencyRel:'配偶', emergencyPhone:'138****6666',
+      employType:'非在编', jobLevel:'初级', jobTitle:'管道工', jobType:'管道工', workPlace:'郑州', probation:'否' },
+    { dataSource:'自助办证系统', name:'钱十一', id:'10009', gender:'女', idType:'居民身份证', idNo:'910***009', entryDate:'2026-07-20', post:'资料员', approvalStatus:'审批中', safe1:'已通过', safe2:'未通过', safe3:'—', safe4:'—',
+      mobile:'139****7777', birthDate:'1996-01-30', email:'qianshiyi@example.com', nationality:'中国', workDate:'2018-06-01', nation:'汉族',
+      marital:'未婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'湖南省长沙市', native:'长沙', address:'湖南省长沙市芙蓉区', zipCode:'410000',
+      edu:'本科', school:'湖南大学', major:'档案管理', emergency:'钱母', emergencyRel:'母亲', emergencyPhone:'136****8888',
+      employType:'在编', jobLevel:'初级', jobTitle:'资料员', jobType:'资料工', workPlace:'长沙', probation:'是' }
+  ],
+  entered: [
+    { dataSource:'自助办证系统', name:'梁帅', id:'40895', gender:'男', idType:'居民身份证', idNo:'110***112', entryDate:'2026-05-26', post:'行政管理', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'138****1001', birthDate:'1988-02-15', email:'liangshuai@example.com', nationality:'中国', workDate:'2010-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'北京市朝阳区', native:'北京', address:'北京市朝阳区建国路', zipCode:'100020',
+      edu:'本科', school:'北京大学', major:'行政管理', emergency:'梁父', emergencyRel:'父亲', emergencyPhone:'139****1002',
+      employType:'在编', jobLevel:'高级', jobTitle:'经理', jobType:'管理岗', workPlace:'北京', probation:'否' },
+    { dataSource:'手动录入', name:'李悦', id:'53340', gender:'男', idType:'居民身份证', idNo:'220***11X', entryDate:'2026-07-01', post:'业务管理', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'136****1003', birthDate:'1990-09-20', email:'liyue@example.com', nationality:'中国', workDate:'2012-08-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'上海市静安区', native:'上海', address:'上海市静安区南京西路', zipCode:'200040',
+      edu:'硕士', school:'上海交通大学', major:'工商管理', emergency:'李妻', emergencyRel:'配偶', emergencyPhone:'137****1004',
+      employType:'在编', jobLevel:'经理', jobTitle:'部门经理', jobType:'管理岗', workPlace:'上海', probation:'否' },
+    { dataSource:'扫码录入', name:'张恒', id:'32013', gender:'男', idType:'居民身份证', idNo:'110***017', entryDate:'2026-06-21', post:'安全管理', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'135****1005', birthDate:'1986-04-08', email:'zhangheng@example.com', nationality:'中国', workDate:'2009-09-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'广州市天河区', native:'广州', address:'广州市天河区珠江新城', zipCode:'510000',
+      edu:'本科', school:'华南理工大学', major:'安全工程', emergency:'张妻', emergencyRel:'配偶', emergencyPhone:'138****1006',
+      employType:'在编', jobLevel:'高级经理', jobTitle:'安全总监', jobType:'技术岗', workPlace:'广州', probation:'否' },
+    { dataSource:'手动录入', name:'伍景付', id:'53037', gender:'男', idType:'居民身份证', idNo:'410***035', entryDate:'2025-10-21', post:'项目安全', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'139****1007', birthDate:'1984-11-25', email:'wujingfu@example.com', nationality:'中国', workDate:'2007-07-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'河南省郑州市', native:'郑州', address:'河南省郑州市金水区', zipCode:'450000',
+      edu:'大专', school:'郑州大学', major:'工程管理', emergency:'伍妻', emergencyRel:'配偶', emergencyPhone:'136****1008',
+      employType:'非在编', jobLevel:'中级', jobTitle:'项目主管', jobType:'管理岗', workPlace:'郑州', probation:'否' },
+    { dataSource:'自助办证系统', name:'舒钰', id:'52889', gender:'男', idType:'居民身份证', idNo:'120***331', entryDate:'2025-10-21', post:'运营管理', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'137****1009', birthDate:'1992-07-18', email:'shuyu@example.com', nationality:'中国', workDate:'2014-09-01', nation:'汉族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'天津市和平区', native:'天津', address:'天津市和平区滨江道', zipCode:'300000',
+      edu:'本科', school:'南开大学', major:'运营管理', emergency:'舒父', emergencyRel:'父亲', emergencyPhone:'138****1010',
+      employType:'在编', jobLevel:'初级', jobTitle:'运营专员', jobType:'职能岗', workPlace:'天津', probation:'否' },
+    { dataSource:'手动录入', name:'钟文军', id:'52835', gender:'男', idType:'居民身份证', idNo:'330***039', entryDate:'2025-10-21', post:'法律事务', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'136****1011', birthDate:'1989-03-12', email:'zhongwenjun@example.com', nationality:'中国', workDate:'2011-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'杭州市西湖区', native:'杭州', address:'杭州市西湖区文三路', zipCode:'310000',
+      edu:'硕士', school:'浙江大学', major:'法学', emergency:'钟妻', emergencyRel:'配偶', emergencyPhone:'139****1012',
+      employType:'在编', jobLevel:'中级', jobTitle:'法务主管', jobType:'职能岗', workPlace:'杭州', probation:'否' },
+    { dataSource:'手动录入', name:'卓万吉', id:'52310', gender:'女', idType:'居民身份证', idNo:'131***324', entryDate:'2025-05-21', post:'业务管理', approvalStatus:'审批中', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'138****1013', birthDate:'1994-05-06', email:'zhuowanji@example.com', nationality:'中国', workDate:'2016-07-01', nation:'满族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'沈阳市沈河区', native:'沈阳', address:'沈阳市沈河区青年大街', zipCode:'110000',
+      edu:'本科', school:'东北大学', major:'工商管理', emergency:'卓母', emergencyRel:'母亲', emergencyPhone:'137****1014',
+      employType:'在编', jobLevel:'初级', jobTitle:'业务专员', jobType:'职能岗', workPlace:'沈阳', probation:'否' },
+    { dataSource:'手动录入', name:'张佳乐', id:'52309', gender:'女', idType:'居民身份证', idNo:'130***040', entryDate:'2025-05-21', post:'运营管理', approvalStatus:'暂存', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'139****1015', birthDate:'1993-11-22', email:'zhangjiale@example.com', nationality:'中国', workDate:'2015-09-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'南京市鼓楼区', native:'南京', address:'南京市鼓楼区中山路', zipCode:'210000',
+      edu:'本科', school:'南京大学', major:'金融学', emergency:'张夫', emergencyRel:'配偶', emergencyPhone:'136****1016',
+      employType:'在编', jobLevel:'主管', jobTitle:'运营主管', jobType:'职能岗', workPlace:'南京', probation:'否' },
+    { dataSource:'手动录入', name:'贾静静', id:'52386', gender:'男', idType:'居民身份证', idNo:'131***314', entryDate:'2025-05-21', post:'业务运营', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'135****1017', birthDate:'1991-08-30', email:'jiajingjing@example.com', nationality:'中国', workDate:'2013-07-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'济南市历下区', native:'济南', address:'济南市历下区泉城路', zipCode:'250000',
+      edu:'大专', school:'山东财经大学', major:'市场营销', emergency:'贾妻', emergencyRel:'配偶', emergencyPhone:'138****1018',
+      employType:'非在编', jobLevel:'初级', jobTitle:'运营专员', jobType:'职能岗', workPlace:'济南', probation:'否' },
+    { dataSource:'手动录入', name:'吴家豪', id:'52955', gender:'男', idType:'居民身份证', idNo:'370***214', entryDate:'2025-05-21', post:'项目安全', approvalStatus:'暂存', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'137****1019', birthDate:'1987-12-05', email:'wujiahao@example.com', nationality:'中国', workDate:'2010-09-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'青岛市市南区', native:'青岛', address:'青岛市市南区香港中路', zipCode:'266000',
+      edu:'本科', school:'中国海洋大学', major:'安全工程', emergency:'吴妻', emergencyRel:'配偶', emergencyPhone:'139****1020',
+      employType:'在编', jobLevel:'中级', jobTitle:'安全主管', jobType:'技术岗', workPlace:'青岛', probation:'否' },
+    { dataSource:'手动录入', name:'洪小庆', id:'53238', gender:'女', idType:'居民身份证', idNo:'140***522', entryDate:'2026-01-26', post:'核算中心', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'136****1021', birthDate:'1990-06-18', email:'hongxiaoqing@example.com', nationality:'中国', workDate:'2012-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'厦门市思明区', native:'厦门', address:'厦门市思明区鹭江道', zipCode:'361000',
+      edu:'硕士', school:'厦门大学', major:'会计学', emergency:'洪夫', emergencyRel:'配偶', emergencyPhone:'138****1022',
+      employType:'在编', jobLevel:'部门副职', jobTitle:'财务总监', jobType:'管理岗', workPlace:'厦门', probation:'否' },
+    { dataSource:'手动录入', name:'袁鑫', id:'53181', gender:'女', idType:'居民身份证', idNo:'110***047', entryDate:'2025-10-15', post:'会计核算', approvalStatus:'审批中', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'139****1023', birthDate:'1992-02-28', email:'yuanxin@example.com', nationality:'中国', workDate:'2014-09-01', nation:'汉族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'苏州市姑苏区', native:'苏州', address:'苏州市姑苏区干将路', zipCode:'215000',
+      edu:'本科', school:'苏州大学', major:'财务管理', emergency:'袁母', emergencyRel:'母亲', emergencyPhone:'137****1024',
+      employType:'在编', jobLevel:'初级', jobTitle:'会计', jobType:'职能岗', workPlace:'苏州', probation:'否' },
+    { dataSource:'手动录入', name:'曾饶', id:'53011', gender:'女', idType:'居民身份证', idNo:'420***460', entryDate:'2025-08-21', post:'财务管理', approvalStatus:'已通过', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'138****1025', birthDate:'1988-09-10', email:'zengrao@example.com', nationality:'中国', workDate:'2011-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'武汉市武昌区', native:'武汉', address:'武汉市武昌区中南路', zipCode:'430000',
+      edu:'硕士', school:'武汉大学', major:'金融学', emergency:'曾夫', emergencyRel:'配偶', emergencyPhone:'136****1026',
+      employType:'在编', jobLevel:'经理', jobTitle:'财务经理', jobType:'管理岗', workPlace:'武汉', probation:'否' }
+  ],
+  joined: [
+    { dataSource:'手动录入', name:'梁帅', id:'40895', gender:'男', idType:'居民身份证', idNo:'110***112', entryDate:'2026-05-26', post:'行政管理', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'138****1001', birthDate:'1988-02-15', email:'liangshuai@example.com', nationality:'中国', workDate:'2010-07-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'北京市朝阳区', native:'北京', address:'北京市朝阳区建国路', zipCode:'100020',
+      edu:'本科', school:'北京大学', major:'行政管理', emergency:'梁父', emergencyRel:'父亲', emergencyPhone:'139****1002',
+      employType:'在编', jobLevel:'高级', jobTitle:'经理', jobType:'管理岗', workPlace:'北京', probation:'否', contractStatus:'已签署' },
+    { dataSource:'手动录入', name:'李悦', id:'53340', gender:'男', idType:'居民身份证', idNo:'220***11X', entryDate:'2026-07-01', post:'业务管理', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'136****1003', birthDate:'1990-09-20', email:'liyue@example.com', nationality:'中国', workDate:'2012-08-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'上海市静安区', native:'上海', address:'上海市静安区南京西路', zipCode:'200040',
+      edu:'硕士', school:'上海交通大学', major:'工商管理', emergency:'李妻', emergencyRel:'配偶', emergencyPhone:'137****1004',
+      employType:'在编', jobLevel:'经理', jobTitle:'部门经理', jobType:'管理岗', workPlace:'上海', probation:'否', contractStatus:'已签署' },
+    { dataSource:'手动录入', name:'张恒', id:'32013', gender:'男', idType:'居民身份证', idNo:'110***017', entryDate:'2026-06-21', post:'安全管理', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'135****1005', birthDate:'1986-04-08', email:'zhangheng@example.com', nationality:'中国', workDate:'2009-09-01', nation:'汉族',
+      marital:'已婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'广州市天河区', native:'广州', address:'广州市天河区珠江新城', zipCode:'510000',
+      edu:'本科', school:'华南理工大学', major:'安全工程', emergency:'张妻', emergencyRel:'配偶', emergencyPhone:'138****1006',
+      employType:'在编', jobLevel:'高级经理', jobTitle:'安全总监', jobType:'技术岗', workPlace:'广州', probation:'否', contractStatus:'已签署' },
+    { dataSource:'手动录入', name:'伍景付', id:'53037', gender:'男', idType:'居民身份证', idNo:'410***035', entryDate:'2025-10-21', post:'项目安全', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'139****1007', birthDate:'1984-11-25', email:'wujingfu@example.com', nationality:'中国', workDate:'2007-07-01', nation:'汉族',
+      marital:'已婚', politics:'群众', hukou:'农村户口', hukouAddr:'河南省郑州市', native:'郑州', address:'河南省郑州市金水区', zipCode:'450000',
+      edu:'大专', school:'郑州大学', major:'工程管理', emergency:'伍妻', emergencyRel:'配偶', emergencyPhone:'136****1008',
+      employType:'非在编', jobLevel:'中级', jobTitle:'项目主管', jobType:'管理岗', workPlace:'郑州', probation:'否', contractStatus:'已签署' },
+    { dataSource:'手动录入', name:'舒钰', id:'52889', gender:'男', idType:'居民身份证', idNo:'120***331', entryDate:'2025-10-21', post:'运营管理', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'137****1009', birthDate:'1992-07-18', email:'shuyu@example.com', nationality:'中国', workDate:'2014-09-01', nation:'汉族',
+      marital:'未婚', politics:'共青团员', hukou:'城镇户口', hukouAddr:'天津市和平区', native:'天津', address:'天津市和平区滨江道', zipCode:'300000',
+      edu:'本科', school:'南开大学', major:'运营管理', emergency:'舒父', emergencyRel:'父亲', emergencyPhone:'138****1010',
+      employType:'在编', jobLevel:'初级', jobTitle:'运营专员', jobType:'职能岗', workPlace:'天津', probation:'否', contractStatus:'已签署' },
+    // 【新增】电子版合同 - 签署中状态
+    { dataSource:'手动录入', name:'陈明辉', id:'53456', gender:'男', idType:'居民身份证', idNo:'330***528', entryDate:'2026-08-20', post:'软件开发工程师', approvalStatus:'审批中', safe1:'已通过', safe2:'已通过', safe3:'已通过', safe4:'已通过',
+      mobile:'139****2001', birthDate:'1995-06-12', email:'chenminghui@example.com', nationality:'中国', workDate:'2017-07-01', nation:'汉族',
+      marital:'未婚', politics:'中共党员', hukou:'城镇户口', hukouAddr:'浙江省杭州市西湖区', native:'杭州', address:'浙江省杭州市西湖区文三路', zipCode:'310000',
+      edu:'硕士', school:'浙江大学', major:'计算机科学与技术', emergency:'陈母', emergencyRel:'母亲', emergencyPhone:'138****2002',
+      employType:'在编', jobLevel:'中级', jobTitle:'高级工程师', jobType:'技术岗', workPlace:'杭州', probation:'是', contractStatus:'签署中', contractType:'电子合同' }
+  ]
+};
+
+var currentTab = 'all';
+var currentPage = 1;
+var pageSize = 20;
+var filteredData = [];
+
+function switchTab(tab) {
+  currentTab = tab;
+  var btnAdd = document.getElementById('btnAddEntry');
+  var btnScan = document.getElementById('btnScanEntry');
+  var btnApprove = document.getElementById('btnApprove');
+  var lblDate = document.getElementById('lblDate');
+  var txtDate = document.getElementById('txtDate');
+  var thCancel = document.getElementById('thCancelReason');
+  var thContractStatus = document.getElementById('thContractStatus');
+  var thContractType = document.getElementById('thContractType');
+
+  // 控制"添加预进场"按钮显示
+  if (tab === 'all' || tab === 'today') {
+    btnAdd.style.display = '';
+    if (btnScan) btnScan.style.display = '';
+    if (btnApprove) btnApprove.style.display = '';
+    lblDate.style.display = 'none';
+    txtDate.style.display = 'none';
+    if (thCancel) thCancel.style.display = 'none';
+  } else {
+    btnAdd.style.display = 'none';
+    if (btnScan) btnScan.style.display = 'none';
+    if (btnApprove) btnApprove.style.display = 'none';
+    lblDate.style.display = '';
+    txtDate.style.display = '';
+    if (thCancel) thCancel.style.display = (tab === 'cancelled') ? '' : 'none';
+  }
+  
+  // 控制合同状态列显示（仅在contract视图和joined tab显示）
+  if (thContractStatus) {
+    thContractStatus.style.display = (viewMode === 'contract' || tab === 'joined') ? '' : 'none';
+  }
+  if (thContractType) {
+    thContractType.style.display = (viewMode === 'contract' || tab === 'joined') ? '' : 'none';
+  }
+  
+  filteredData = entryData[tab].slice();
+  currentPage = 1;
+  renderTable();
+  clearSelection();
+}
+
+// ===== 视图模式控制：根据URL参数显示对应Tab =====
+function getQueryParam(name) {
+  var match = RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search);
+  return match && decodeURIComponent(match[1].replace(/\+/g, ' '));
+}
+
+var viewMode = getQueryParam('view') || 'all';
+
+function initViewMode() {
+  var pageTitle = document.getElementById('pageTitle');
+  var defaultTab = 'all';
+
+  if (viewMode === 'personnel') {
+    defaultTab = 'all';
+    if (pageTitle) pageTitle.textContent = '预进场人员';
+  } else if (viewMode === 'approval') {
+    defaultTab = 'entered';
+    if (pageTitle) pageTitle.textContent = '预进场审批';
+  } else if (viewMode === 'cancelled') {
+    defaultTab = 'cancelled';
+    if (pageTitle) pageTitle.textContent = '取消入职人员';
+  } else if (viewMode === 'contract') {
+    defaultTab = 'joined';
+  } else {
+    defaultTab = 'all';
+    if (pageTitle) pageTitle.textContent = '预进场人员';
+  }
+
+  switchTab(defaultTab);
+}
+
+// 状态颜色标签
+function statusColor(val) {
+  var style = 'display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;';
+  if (val === '已通过') return '<span style="' + style + 'background:#f0f9eb;color:#67c23a;border:1px solid #c2e7b0;">已通过</span>';
+  if (val === '待审批') return '<span style="' + style + 'background:#fdf6ec;color:#e6a23c;border:1px solid #f5dab1;">待审批</span>';
+  if (val === '未通过') return '<span style="' + style + 'background:#fef0f0;color:#f56c6c;border:1px solid #fbc4c4;">未通过</span>';
+  return val;
+}
+
+// 数据来源标签
+function dataSourceTag(val) {
+  var style = 'display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;';
+  if (val === '手动录入') return '<span style="' + style + 'background:#ecf5ff;color:#409eff;border:1px solid #b3d8ff;">手动录入</span>';
+  if (val === '自助办证系统') return '<span style="' + style + 'background:#f0f9eb;color:#67c23a;border:1px solid #c2e7b0;">自助办证系统</span>';
+  if (val === '扫码录入') return '<span style="' + style + 'background:#fdf6ec;color:#e6a23c;border:1px solid #f5dab1;">扫码录入</span>';
+  return val || '—';
+}
+
+// 审批状态标签
+function approvalStatusTag(val) {
+  var style = 'display:inline-block;padding:4px 10px;border-radius:4px;font-size:12px;line-height:1.5;font-weight:500;';
+  if (val === '暂存') return '<span style="' + style + 'background:#f5f0ff;color:#9a5cf5;border:1px solid #d4bff5;">暂存</span>';
+  if (val === '审批中') return '<span style="' + style + 'background:#ecf5ff;color:#409eff;border:1px solid #b3d8ff;">审批中</span>';
+  if (val === '已通过') return '<span style="' + style + 'background:#f0f9eb;color:#67c23a;border:1px solid #c2e7b0;">已通过</span>';
+  if (val === '已驳回') return '<span style="' + style + 'background:#fef0f0;color:#f56c6c;border:1px solid #fbc4c4;">已驳回</span>';
+  return '<span style="' + style + 'background:#f4f4f5;color:#909399;border:1px solid #e4e7ed;">—</span>';
+}
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  var start = (currentPage - 1) * pageSize;
+  var end = Math.min(start + pageSize, filteredData.length);
+  var pageData = filteredData.slice(start, end);
+
+  if (pageData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#909399;padding:40px;">暂无数据</td></tr>';
+    document.getElementById('totalCount').textContent = '0';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox" onchange="updateSelection()" data-name="' + r.name + '"></td>';
+    html += '<td><a class="name-link" onclick="viewDetail(\'' + r.name + '\')">' + r.name + '</a></td>';
+    html += '<td>' + dataSourceTag(r.dataSource) + '</td>';
+    html += '<td>' + r.gender + '</td>';
+    html += '<td>' + (r.idType || '') + '</td>';
+    html += '<td>' + r.idNo + '</td>';
+    html += '<td>' + r.entryDate + '</td>';
+    html += '<td>' + (r.post || '') + '</td>';
+    var currentNodeText = '工段长审批';
+    var st = r.approvalStatus || '暂存';
+    if (r.name === '赵六') {
+      currentNodeText = '工段长审批';
+    } else if (st === '暂存') {
+      currentNodeText = '工段长审批';
+    } else if (st === '审批中') {
+      currentNodeText = '部门负责人';
+    } else if (st === '已通过') {
+      currentNodeText = '结束';
+    } else if (st === '已驳回') {
+      currentNodeText = '工段长审批';
+    }
+    var currentNodeTag;
+    if (r.name === '李四' || r.name === '王五') {
+      currentNodeTag = '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;background:#f4f4f5;color:#909399;border:1px solid #e4e4e5;">' + currentNodeText + '</span>';
+    } else {
+      currentNodeTag = '<span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;line-height:1.5;background:#ecf5ff;color:#409eff;border:1px solid #b3d8ff;">' + currentNodeText + '</span>';
+    }
+    html += '<td>' + currentNodeTag + '</td>';
+    html += '<td>' + approvalStatusTag(r.approvalStatus) + '</td>';
+    // 取消进场开关
+    var isCancelled = r.cancelled === true;
+    html += '<td><label class="switch-label"><input type="checkbox" ' + (isCancelled ? 'checked' : '') + ' onchange="toggleCancelled(\'' + r.name + '\', this.checked)"><span class="switch-slider"></span></label></td>';
+    if (currentTab === 'cancelled') {
+      html += '<td>' + (r.cancelReason || '') + '</td>';
+    } else {
+      html += '<td style="display:none;"></td>';
+    }
+    if (currentTab === 'joined' || viewMode === 'contract') {
+      var statusCls = r.contractStatus === '签署中' ? 'style="color:#e6a23c;font-weight:500;"' : (r.contractStatus === '已签署' ? 'style="color:#67c23a;font-weight:500;"' : '');
+      html += '<td ' + statusCls + '>' + (r.contractStatus || '—') + '</td>';
+      html += '<td>' + (r.contractType || '—') + '</td>';
+    } else {
+      html += '<td style="display:none;"></td>';
+      html += '<td style="display:none;"></td>';
+    }
+    
+    // 操作列
+    if (currentTab === 'entered') {
+      if (r.name === '李悦') {
+        html += '<td><a class="btn-link" onclick="editPerson(\'' + r.name + '\')\"><i class="fas fa-edit"></i> 完善信息</a><a class="btn-link" onclick="previewEsign(\'' + r.name + '\')\"><i class="fas fa-paper-plane"></i> 提交申请</a><a class="btn-link" onclick="openFlowChart(\'' + r.name + '\')\"><i class="fas fa-project-diagram"></i> 流程图</a></td>';
+      } else {
+        html += '<td><a class="btn-link" onclick="editPerson(\'' + r.name + '\')\"><i class="fas fa-edit"></i> 完善信息</a><a class="btn-link" onclick="launchEsign(\'' + r.name + '\')\"><i class="fas fa-paper-plane"></i> 提交申请</a><a class="btn-link" onclick="openFlowChart(\'' + r.name + '\')\"><i class="fas fa-project-diagram"></i> 流程图</a></td>';
+      }
+    } else if (currentTab === 'joined') {
+      html += '<td><a class="btn-link" onclick="viewDetail(\'' + r.name + '\')\"><i class="fas fa-eye"></i> 查看</a><a class="btn-link" onclick="openFlowChart(\'' + r.name + '\')\"><i class="fas fa-project-diagram"></i> 流程图</a></td>';
+    } else if (currentTab === 'cancelled') {
+      html += '<td><a class="btn-link" onclick="editPerson(\'' + r.name + '\')\"><i class="fas fa-edit"></i> 编辑</a><a class="btn-link" onclick="openFlowChart(\'' + r.name + '\')\"><i class="fas fa-project-diagram"></i> 流程图</a></td>';
+    } else {
+      html += '<td><a class="btn-link" onclick="editPerson(\'' + r.name + '\')"><i class="fas fa-edit"></i> 编辑</a><a class="btn-link btn-link-danger" onclick="deletePerson(\'' + r.name + '\')"><i class="fas fa-trash-alt"></i> 删除</a><a class="btn-link" onclick="openFlowChart(\'' + r.name + '\')"><i class="fas fa-project-diagram"></i> 流程图</a></td>';
+    }
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+  document.getElementById('totalCount').textContent = filteredData.length;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var source = document.getElementById('selDataSource').value;
+  var includeCancelled = document.getElementById('chkIncludeCancelled').checked;
+  filteredData = entryData[currentTab].filter(function(r) {
+    if (name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (source && r.dataSource !== source) return false;
+    if (!includeCancelled && r.cancelled === true) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderTable();
+  clearSelection();
+}
+
+// 切换取消进场状态
+var toggleTargetName = '';
+function toggleCancelled(name, checked) {
+  toggleTargetName = name;
+  if (checked) {
+    document.getElementById('cancelReason').value = '';
+    document.getElementById('cancelRemark').value = '';
+    document.getElementById('cancelEntryModal').classList.add('show');
+  } else {
+    for (var t in entryData) {
+      for (var i = 0; i < entryData[t].length; i++) {
+        if (entryData[t][i].name === name) {
+          entryData[t][i].cancelled = false;
+          delete entryData[t][i].cancelReason;
+          delete entryData[t][i].cancelRemark;
+          break;
+        }
+      }
+    }
+    filteredData = entryData[currentTab].slice();
+    renderTable();
+    alert('已恢复进场');
+  }
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('txtDate').value = '';
+  document.getElementById('selDataSource').value = '';
+  filteredData = entryData[currentTab].slice();
+  currentPage = 1;
+  renderTable();
+  clearSelection();
+}
+
+function clearSelection() {
+  document.getElementById('cbAll').checked = false;
+  updateSelection();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+  updateSelection();
+}
+
+// ===== 选中状态管理 =====
+function updateSelection() {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  var count = 0;
+  for (var i = 0; i < cbs.length; i++) { if (cbs[i].checked) count++; }
+}
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+
+function goPage(p) {
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { var maxP = Math.ceil(filteredData.length / pageSize); if (currentPage < maxP) currentPage++; }
+  else { currentPage = p; }
+  renderTable();
+}
+
+function jumpPage() {
+  var p = parseInt(document.getElementById('pgJump').value);
+  var maxP = Math.ceil(filteredData.length / pageSize);
+  if (p >= 1 && p <= maxP) { currentPage = p; renderTable(); }
+}
+
+function doAddEntry() { editMode = false; editTargetName = ''; document.querySelector('#addEntryModalBox .modal-header h3').textContent = '录入人员信息'; var sec = document.getElementById('cancelInfoSection'); if (sec) sec.style.display = 'none'; setFormSectionDisabled('entryInfoSection', false); setFormSectionDisabled('contractSection', false); document.getElementById('addEntryModal').classList.add('show'); }
+function openReviewModal() { editMode = false; reviewMode = false; editTargetName = ''; document.querySelector('#addEntryModalBox .modal-header h3').textContent = '复核人员信息'; var sec = document.getElementById('cancelInfoSection'); if (sec) sec.style.display = 'none'; setFormSectionDisabled('entryInfoSection', false); setFormSectionDisabled('contractSection', false); document.getElementById('addEntryModal').classList.add('show'); }
+function applyEntry() { alert('进场申请已发起'); closeAddEntryModal(); }
+function openScanEntry() { document.getElementById('scanEntryModal').classList.add('show'); }
+function closeScanEntryModal() { document.getElementById('scanEntryModal').classList.remove('show'); }
+function generateQR() {
+  var checkboxes = document.querySelectorAll('.scan-field-item input[type="checkbox"]:checked');
+  var count = checkboxes.length;
+  if (count === 0) { alert('请至少选择一个字段'); return; }
+  var qrPreview = document.getElementById('qrPreview');
+  var svg = generateMockQR();
+  qrPreview.innerHTML = svg;
+  document.getElementById('qrInfo').style.display = 'block';
+  document.getElementById('selectedSummary').style.display = 'block';
+  document.getElementById('fieldCount').textContent = count;
+}
+function generateMockQR() {
+  var cells = '';
+  var size = 29;
+  for (var row = 0; row < size; row++) {
+    for (var col = 0; col < size; col++) {
+      var isCorner = false;
+      if ((row < 7 && col < 7) || (row < 7 && col >= size - 7) || (row >= size - 7 && col < 7)) { isCorner = true; }
+      var isCornerFrame = false;
+      if ((row === 0 || row === 6) && col < 7) isCornerFrame = true;
+      if ((row === size - 7 || row === size - 1) && col < 7) isCornerFrame = true;
+      if ((col === 0 || col === 6) && row < 7) isCornerFrame = true;
+      if ((col === size - 7 || col === size - 1) && row < 7) isCornerFrame = true;
+      if ((col === 0 || col === 6) && row >= size - 7 && row < size) isCornerFrame = true;
+      if ((col === size - 7 || col === size - 1) && row >= size - 7 && row < size) isCornerFrame = true;
+      if (isCorner || isCornerFrame) {
+        cells += '<rect x="' + col * 10 + '" y="' + row * 10 + '" width="10" height="10" fill="#000"/>';
+      } else if (Math.random() > 0.5) {
+        cells += '<rect x="' + col * 10 + '" y="' + row * 10 + '" width="10" height="10" fill="#000"/>';
+      }
+    }
+  }
+  var cornerPattern = '';
+  cornerPattern += '<rect x="20" y="20" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="25" y="25" width="20" height="20" fill="#000"/>';
+  cornerPattern += '<rect x="' + (size - 7) * 10 + 20 + '" y="20" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="' + (size - 7) * 10 + 25 + '" y="25" width="20" height="20" fill="#000"/>';
+  cornerPattern += '<rect x="20" y="' + (size - 7) * 10 + 20 + '" width="30" height="30" fill="#fff"/>';
+  cornerPattern += '<rect x="25" y="' + (size - 7) * 10 + 25 + '" width="20" height="20" fill="#000"/>';
+  return '<svg viewBox="0 0 ' + (size * 10) + ' ' + (size * 10) + '" style="width:100%;height:100%;">' + cells + cornerPattern + '</svg>';
+}
+// 附件文件列表
+var attachFiles = [];
+var attachFileTypes = ['录用通知材料', '身份证', '学历证明', '体检报告', '劳动合同', '其他'];
+function handleFileSelect(input) {
+  if (input.files && input.files.length > 0) {
+    var file = input.files[0];
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      attachFiles.push({ name: file.name, size: file.size, data: e.target.result, type: '' });
+      renderAttachFiles();
+    };
+    reader.readAsDataURL(file);
+  }
+  input.value = '';
+}
+function renderAttachFiles() {
+  var list = document.getElementById('attachFileList');
+  var count = document.getElementById('attachCount');
+  if (!list || !count) return;
+  var html = '<div class="title"><i class="fas fa-paperclip"></i> 已选文件 <span class="count">' + attachFiles.length + ' 个文件</span></div>';
+  for (var i = 0; i < attachFiles.length; i++) {
+    var f = attachFiles[i];
+    var sizeStr = f.size < 1024 ? f.size + ' B' : f.size < 1024 * 1024 ? (f.size / 1024).toFixed(1) + ' KB' : (f.size / (1024 * 1024)).toFixed(1) + ' MB';
+    html += '<div class="attach-file-item">';
+    html += '<div class="file-icon"><i class="fas fa-file"></i></div>';
+    html += '<div class="file-info"><div class="file-name">' + f.name + '</div><div class="file-meta">' + sizeStr + '</div></div>';
+    html += '<select class="file-type-select" onchange="setAttachFileType(' + i + ', this.value)">';
+    html += '<option value="">请选择文件类型</option>';
+    for (var t = 0; t < attachFileTypes.length; t++) {
+      html += '<option value="' + attachFileTypes[t] + '"' + (f.type === attachFileTypes[t] ? ' selected' : '') + '>' + attachFileTypes[t] + '</option>';
+    }
+    html += '</select>';
+    html += '<div class="file-actions"><i class="fas fa-eye" onclick="window.open(attachFiles[' + i + '].data, \'_blank\')" title="查看"></i><i class="fas fa-trash-alt" onclick="removeAttachFile(' + i + ')" title="删除"></i></div>';
+    html += '</div>';
+  }
+  list.innerHTML = html;
+}
+function setAttachFileType(index, type) {
+  if (attachFiles[index]) {
+    attachFiles[index].type = type;
+  }
+}
+function removeAttachFile(index) {
+  attachFiles.splice(index, 1);
+  renderAttachFiles();
+}
+function closeAddEntryModal() {
+  document.getElementById('addEntryModal').classList.remove('show');
+  attachFiles = [];
+  renderAttachFiles();
+  // 重置禁用状态
+  setFormSectionDisabled('entryInfoSection', false);
+  setFormSectionDisabled('contractSection', false);
+}
+function saveAddEntry() { if (editMode) { alert('编辑成功'); } else { alert('保存成功'); } closeAddEntryModal(); }
+function saveAndSubmit() { alert('复核提交成功'); closeAddEntryModal(); }
+function toggleAddEntryFullscreen() {
+  var m = document.getElementById('addEntryModalBox');
+  if (m.style.maxWidth === '100%') { m.style.maxWidth = '1100px'; m.style.borderRadius = '8px'; m.style.maxHeight = '95vh'; }
+  else { m.style.maxWidth = '100%'; m.style.borderRadius = '0'; m.style.maxHeight = '100vh'; }
+}
+function doMoreOps() { alert('更多操作（示例）'); }
+function viewDetail(name) {
+  var person = null;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { person = entryData[t][i]; break; }
+    }
+    if (person) break;
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  var html = '';
+  // 员工信息
+  html += '<div class="detail-section">';
+  html += '  <div class="detail-section-title">员工信息</div>';
+  html += '  <div class="detail-grid">';
+  var empFields = [
+    ['姓名', person.name], ['手机号', person.mobile], ['证件类型', person.idType], ['证件号码', person.idNo],
+    ['性别', person.gender], ['出生日期', person.birthDate], ['个人邮箱', person.email], ['国籍(地区)', person.nationality],
+    ['参加工作日期', person.workDate], ['民族', person.nation], ['婚姻状况', person.marital], ['政治面貌', person.politics],
+    ['户口性质', person.hukou], ['户籍所在地', person.hukouAddr], ['籍贯', person.native], ['联系地址', person.address],
+    ['邮政编码', person.zipCode], ['最高学历', person.edu], ['毕业院校', person.school], ['专业', person.major],
+    ['紧急联系人', person.emergency], ['与本人关系', person.emergencyRel], ['紧急联系电话', person.emergencyPhone]
+  ];
+  for (var j = 0; j < empFields.length; j++) {
+    var val = empFields[j][1] || '';
+    html += '    <div class="detail-item"><div class="d-label">' + empFields[j][0] + '</div><div class="d-value' + (val ? '' : ' empty') + '">' + (val || '—') + '</div></div>';
+  }
+  html += '  </div>';
+  html += '</div>';
+  // 入职信息
+  html += '<div class="detail-section">';
+  html += '  <div class="detail-section-title">入职信息</div>';
+  html += '  <div class="detail-grid">';
+  var entryFields = [
+    ['计划入职日期', person.entryDate], ['岗位', person.post], ['用工形式', person.employType], ['职层', person.jobLevel],
+    ['职务', person.jobTitle], ['工种', person.jobType], ['工作地点', person.workPlace], ['是否有试用期', person.probation]
+  ];
+  for (var k = 0; k < entryFields.length; k++) {
+    var val2 = entryFields[k][1] || '';
+    html += '    <div class="detail-item"><div class="d-label">' + entryFields[k][0] + '</div><div class="d-value' + (val2 ? '' : ' empty') + '">' + (val2 || '—') + '</div></div>';
+  }
+  html += '  </div>';
+  html += '</div>';
+  document.getElementById('detailContent').innerHTML = html;
+  // 渲染附件列表
+  var attachHtml = '<div class="title"><i class="fas fa-paperclip"></i> 附件列表</div>';
+  var attachments = person.attachments || [];
+  if (attachments.length === 0) {
+    attachHtml += '<div style="padding:20px;text-align:center;color:#909399;font-size:13px;">暂无附件</div>';
+  } else {
+    for (var a = 0; a < attachments.length; a++) {
+      var att = attachments[a];
+      var attSize = att.size < 1024 ? att.size + ' B' : att.size < 1024 * 1024 ? (att.size / 1024).toFixed(1) + ' KB' : (att.size / (1024 * 1024)).toFixed(1) + ' MB';
+      attachHtml += '<div class="attach-file-item">';
+      attachHtml += '<div class="file-icon"><i class="fas fa-file"></i></div>';
+      attachHtml += '<div class="file-info"><div class="file-name">' + att.name + '</div><div class="file-meta">' + (att.type || '') + ' · ' + attSize + '</div></div>';
+      attachHtml += '<div class="file-actions"><i class="fas fa-eye" title="在线查看" onclick="alert(\'预览: ' + att.name + '\')"></i><i class="fas fa-download" title="下载" onclick="alert(\'下载: ' + att.name + '\')"></i></div>';
+      attachHtml += '</div>';
+    }
+  }
+  document.getElementById('detailAttachList').innerHTML = attachHtml;
+  document.getElementById('detailModal').classList.add('show');
+}
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('show');
+}
+function doMoreOps() { alert('更多操作（示例）'); }
+
+// 编辑模式
+var editMode = false;
+var reviewMode = false;
+var editTargetName = '';
+
+function editPerson(name) {
+  editMode = true;
+  reviewMode = false;
+  editTargetName = name;
+  var person = null;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { person = entryData[t][i]; break; }
+    }
+    if (person) break;
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  document.querySelector('#addEntryModalBox .modal-header h3').textContent = '编辑预进场';
+  var sec = document.getElementById('cancelInfoSection');
+  if (sec) {
+    if (currentTab === 'cancelled') {
+      sec.style.display = '';
+      document.getElementById('editCancelReason').value = person.cancelReason || '';
+      document.getElementById('editCancelRemark').value = person.cancelRemark || '';
+    } else {
+      sec.style.display = 'none';
+    }
+  }
+  // 已入职时：禁用"入职信息"，只允许编辑"员工信息"
+  var isEntered = currentTab === 'entered';
+  setFormSectionDisabled('entryInfoSection', isEntered);
+  // 控制底部按钮显示
+  document.getElementById('addEntryModal').classList.add('show');
+}
+
+// 复核
+function reviewPerson(name) {
+  editMode = true;
+  reviewMode = true;
+  editTargetName = name;
+  var person = null;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { person = entryData[t][i]; break; }
+    }
+    if (person) break;
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  document.querySelector('#addEntryModalBox .modal-header h3').textContent = '复核人员信息';
+  var sec = document.getElementById('cancelInfoSection');
+  if (sec) sec.style.display = 'none';
+  // 复核模式不禁用任何区域
+  setFormSectionDisabled('entryInfoSection', false);
+  setFormSectionDisabled('contractSection', false);
+  // 控制底部按钮显示
+  document.getElementById('addEntryModal').classList.add('show');
+}
+
+function setFormSectionDisabled(sectionId, disabled) {
+  var section = document.getElementById(sectionId);
+  if (!section) return;
+  var inputs = section.querySelectorAll('input, select, button');
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].disabled = disabled;
+  }
+  if (disabled) {
+    section.classList.add('readonly');
+  } else {
+    section.classList.remove('readonly');
+  }
+}
+
+function confirmEntry(name) { alert('确认入职: ' + name); }
+function doMore(name) { alert('更多操作: ' + name); }
+function launchEsign(name) { alert('发起电子签: ' + name); }
+function previewEsign(name) { alert('电子签预览: ' + name); }
+function cancelEntry(name) { alert('撤销: ' + name); }
+
+// 下拉菜单
+function toggleDropdown(id) {
+  event.stopPropagation();
+  var menus = document.querySelectorAll('.dropdown-menu');
+  for (var i = 0; i < menus.length; i++) menus[i].classList.remove('show');
+  var menu = document.getElementById('dropMenu_' + id);
+  if (menu) menu.classList.add('show');
+}
+
+document.addEventListener('click', function() {
+  var menus = document.querySelectorAll('.dropdown-menu');
+  for (var i = 0; i < menus.length; i++) menus[i].classList.remove('show');
+});
+
+// 取消入职
+var cancelTargetName = '';
+function cancelEntryModal(name) {
+  cancelTargetName = name;
+  document.getElementById('cancelReason').value = '';
+  document.getElementById('cancelRemark').value = '';
+  document.getElementById('cancelEntryModal').classList.add('show');
+}
+function closeCancelEntryModal() {
+  document.getElementById('cancelEntryModal').classList.remove('show');
+  // 如果是从switch打开但未确认，恢复switch状态
+  if (toggleTargetName) {
+    toggleTargetName = '';
+    filteredData = entryData[currentTab].slice();
+    renderTable();
+  }
+}
+function saveCancelEntry() {
+  var reason = document.getElementById('cancelReason').value.trim();
+  var remark = document.getElementById('cancelRemark').value.trim();
+  if (!reason) { alert('请选择取消原因'); return; }
+  // switch模式：只标记cancelled状态
+  if (toggleTargetName) {
+    for (var t in entryData) {
+      for (var i = 0; i < entryData[t].length; i++) {
+        if (entryData[t][i].name === toggleTargetName) {
+          entryData[t][i].cancelled = true;
+          entryData[t][i].cancelReason = reason;
+          entryData[t][i].cancelRemark = remark;
+          break;
+        }
+      }
+    }
+    alert('已取消进场');
+    toggleTargetName = '';
+    closeCancelEntryModal();
+    filteredData = entryData[currentTab].slice();
+    renderTable();
+    clearSelection();
+    return;
+  }
+  // 原有取消入职逻辑
+  var person = null, sourceTab = '', idx = -1;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === cancelTargetName) { person = entryData[t][i]; sourceTab = t; idx = i; break; }
+    }
+    if (person) break;
+  }
+  if (person) {
+    entryData[sourceTab].splice(idx, 1);
+    person.safe1 = '未通过'; person.safe2 = '—'; person.safe3 = '—'; person.safe4 = '—';
+    person.cancelReason = reason;
+    person.cancelRemark = remark;
+    entryData.cancelled.push(person);
+    alert('已取消入职');
+    closeCancelEntryModal();
+    filteredData = entryData[currentTab].slice();
+    renderTable();
+    clearSelection();
+  }
+}
+
+// 删除
+function deletePerson(name) {
+  if (!confirm('确定要删除【' + name + '】吗？此操作不可恢复。')) return;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { entryData[t].splice(i, 1); alert('删除成功'); filteredData = entryData[currentTab].slice(); renderTable(); clearSelection(); return; }
+    }
+  }
+}
+
+// 删除
+function deletePerson(name) {
+  if (!confirm('确定要删除【' + name + '】吗？此操作不可恢复。')) return;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { entryData[t].splice(i, 1); alert('删除成功'); filteredData = entryData[currentTab].slice(); renderTable(); clearSelection(); return; }
+    }
+  }
+}
+
+// 电子签名
+var esignSigned = false;
+function openEsignModal() {
+  document.getElementById('esignOverlay').classList.add('show');
+  initEsignCanvas();
+}
+function closeEsignModal() {
+  document.getElementById('esignOverlay').classList.remove('show');
+}
+function clearEsign() {
+  var canvas = document.getElementById('esignCanvas');
+  if (canvas) {
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  document.getElementById('esignBoard').classList.remove('has-sign');
+}
+function confirmEsign() {
+  esignSigned = true;
+  var status = document.getElementById('esignStatus');
+  var text = document.getElementById('esignText');
+  status.classList.remove('unsigned');
+  status.classList.add('signed');
+  text.textContent = '已签名';
+  closeEsignModal();
+}
+function initEsignCanvas() {
+  var canvas = document.getElementById('esignCanvas');
+  if (!canvas) return;
+  var rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  var ctx = canvas.getContext('2d');
+  var drawing = false;
+  function getPos(e) {
+    var r = canvas.getBoundingClientRect();
+    var x = (e.clientX || (e.touches && e.touches[0].clientX)) - r.left;
+    var y = (e.clientY || (e.touches && e.touches[0].clientY)) - r.top;
+    return { x: x, y: y };
+  }
+  function startDraw(e) {
+    drawing = true;
+    var p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    e.preventDefault();
+  }
+  function moveDraw(e) {
+    if (!drawing) return;
+    var p = getPos(e);
+    ctx.lineTo(p.x, p.y);
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    document.getElementById('esignBoard').classList.add('has-sign');
+    e.preventDefault();
+  }
+  function endDraw() { drawing = false; }
+  canvas.onmousedown = startDraw;
+  canvas.onmousemove = moveDraw;
+  canvas.onmouseup = endDraw;
+  canvas.onmouseleave = endDraw;
+  canvas.ontouchstart = startDraw;
+  canvas.ontouchmove = moveDraw;
+  canvas.ontouchend = endDraw;
+}
+
+// ===== 流程图弹窗 =====
+function openFlowChart(name) {
+  var person = null;
+  for (var t in entryData) {
+    for (var i = 0; i < entryData[t].length; i++) {
+      if (entryData[t][i].name === name) { person = entryData[t][i]; break; }
+    }
+    if (person) break;
+  }
+  if (!person) { alert('未找到该员工'); return; }
+  var status = person.approvalStatus || '暂存';
+  var node1 = document.getElementById('flowNode1');
+  var node2 = document.getElementById('flowNode2');
+  var node3 = document.getElementById('flowNode3');
+  var node4 = document.getElementById('flowNode4');
+  var node5 = document.getElementById('flowNode5');
+  var node6 = document.getElementById('flowNode6');
+  var node7 = document.getElementById('flowNode7');
+  var node8 = document.getElementById('flowNode8');
+  var vline1 = document.getElementById('flowVLine1');
+  var vline2 = document.getElementById('flowVLine2');
+  var vline3 = document.getElementById('flowVLine3');
+  var vline4 = document.getElementById('flowVLine4');
+  // 重置
+  node1.className = 'flow-node completed';
+  node2.className = 'flow-node';
+  node3.className = 'flow-node';
+  node4.className = 'flow-node';
+  node5.className = 'flow-node';
+  node6.className = 'flow-node';
+  node7.className = 'flow-node';
+  node8.className = 'flow-node end';
+  vline1.className = 'flow-tree-vline';
+  vline2.className = 'flow-tree-vline pending';
+  vline3.className = 'flow-tree-vline pending';
+  vline4.className = 'flow-tree-vline pending';
+  document.getElementById('flowTime1').textContent = person.entryDate || '2026-08-08';
+  document.getElementById('flowTime2').textContent = '';
+  document.getElementById('flowTime3').textContent = '';
+  // 根据状态设置
+  if (status === '暂存') {
+    vline1.className = 'flow-tree-vline pending';
+    vline2.className = 'flow-tree-vline pending';
+    vline3.className = 'flow-tree-vline pending';
+    vline4.className = 'flow-tree-vline pending';
+  } else if (status === '审批中') {
+    node2.className = 'flow-node active';
+    vline1.className = 'flow-tree-vline';
+    vline2.className = 'flow-tree-vline pending';
+    vline3.className = 'flow-tree-vline pending';
+    vline4.className = 'flow-tree-vline pending';
+    document.getElementById('flowTime2').textContent = person.entryDate || '2026-08-08';
+  } else if (status === '已通过') {
+    node2.className = 'flow-node completed';
+    node3.className = 'flow-node completed';
+    node4.className = 'flow-node completed';
+    node5.className = 'flow-node completed';
+    node6.className = 'flow-node completed';
+    node7.className = 'flow-node completed';
+    node8.className = 'flow-node completed';
+    vline1.className = 'flow-tree-vline';
+    vline2.className = 'flow-tree-vline';
+    vline3.className = 'flow-tree-vline';
+    vline4.className = 'flow-tree-vline';
+    document.getElementById('flowTime2').textContent = person.entryDate || '2026-08-08';
+    document.getElementById('flowTime3').textContent = person.entryDate || '2026-08-08';
+  } else if (status === '已驳回') {
+    node2.className = 'flow-node active';
+    vline1.className = 'flow-tree-vline';
+    vline2.className = 'flow-tree-vline pending';
+    vline3.className = 'flow-tree-vline pending';
+    vline4.className = 'flow-tree-vline pending';
+    document.getElementById('flowTime2').textContent = person.entryDate || '2026-08-08';
+  }
+  document.getElementById('flowChartModal').classList.add('show');
+}
+function closeFlowChartModal() {
+  document.getElementById('flowChartModal').classList.remove('show');
+}
+function sendFlowRemind() {
+  var text = document.getElementById('flowRemindText').value;
+  if (!text.trim()) { alert('请输入催办备注'); return; }
+  alert('催办通知已发送');
+  closeFlowChartModal();
+}
+
+// 初始化
+initViewMode();
+updateActiveMenu();
+
+// 菜单折叠/展开
+function toggleMenu(el) {
+  var items = document.getElementById('menuItems');
+  var arrow = el.querySelector('.arrow');
+  if (items.classList.contains('collapsed')) {
+    items.classList.remove('collapsed');
+    arrow.classList.add('open');
+  } else {
+    items.classList.add('collapsed');
+    arrow.classList.remove('open');
+  }
+}
+
+// 更新当前激活的菜单项
+function updateActiveMenu() {
+  var menuItems = document.querySelectorAll('.menu-item');
+  var firstMatched = true;
+  for (var i = 0; i < menuItems.length; i++) {
+    if (menuItems[i].getAttribute('href') === 'personnel.html') {
+      if (firstMatched) {
+        menuItems[i].classList.add('active');
+        firstMatched = false;
+      }
+    }
+  }
+}
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的申请</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+
+    /* ===== 左侧分类树 ===== */
+    .sidebar {
+      width: 260px; min-width: 260px; background: #fff; border-right: 1px solid #e8e8e8;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 12px 14px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px;
+    }
+    .sidebar-header .sh-label { font-size: 14px; font-weight: 600; color: #1a1a1a; white-space: nowrap; }
+    .sidebar-header .sh-search {
+      flex: 1; height: 30px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 8px 0 30px;
+      font-size: 12px; outline: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E") 8px center no-repeat;
+    }
+    .sidebar-header .sh-search:focus { border-color: #1890ff; }
+    .tree-container { flex: 1; overflow-y: auto; padding: 4px 0; }
+    .tree-group {}
+    .tree-group-header {
+      display: flex; align-items: center; padding: 8px 14px; cursor: pointer; user-select: none;
+      font-size: 13px; color: #333; transition: background .15s;
+    }
+    .tree-group-header:hover { background: #f5f5f5; }
+    .tree-group-header .tg-arrow {
+      width: 16px; font-size: 10px; color: #999; text-align: center; flex-shrink: 0;
+      transition: transform .2s; display: inline-block;
+    }
+    .tree-group-header .tg-arrow.collapsed { transform: rotate(-90deg); }
+    .tree-group-header .tg-name { flex: 1; font-weight: 500; }
+    .tree-group-header .tg-count { color: #ff4d4f; font-size: 12px; font-weight: 600; margin-left: 4px; }
+    .tree-group-items { overflow: hidden; }
+    .tree-group-items.collapsed { display: none; }
+    .tree-item {
+      padding: 7px 14px 7px 38px; font-size: 12px; color: #555; cursor: pointer;
+      transition: all .15s; display: flex; align-items: center; justify-content: space-between;
+      border-left: 3px solid transparent;
+    }
+    .tree-item:hover { background: #f0f7ff; color: #1890ff; }
+    .tree-item.active { background: #e6f7ff; color: #1890ff; border-left-color: #1890ff; font-weight: 500; }
+    .tree-item .ti-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-item .ti-count { color: #ff4d4f; font-size: 11px; font-weight: 600; margin-left: 6px; }
+    .tree-sub-group { overflow: hidden; }
+    .tree-sub-group.collapsed { display: none; }
+    .tree-sub-header {
+      padding: 7px 14px 7px 38px; font-size: 12px; color: #333; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      border-left: 3px solid transparent; font-weight: 500;
+    }
+    .tree-sub-header:hover { background: #f5f5f5; }
+    .tree-sub-header .tsh-arrow {
+      width: 14px; font-size: 9px; color: #999; text-align: center; flex-shrink: 0;
+      transition: transform .2s; display: inline-block;
+    }
+    .tree-sub-header .tsh-arrow.collapsed { transform: rotate(-90deg); }
+    .tree-sub-header .tsh-name { flex: 1; }
+    .tree-sub-header .tsh-count { color: #ff4d4f; font-size: 11px; font-weight: 600; margin-left: 6px; }
+    .tree-sub-item {
+      padding: 6px 14px 6px 56px; font-size: 12px; color: #555; cursor: pointer;
+      transition: all .15s; display: flex; align-items: center; justify-content: space-between;
+      border-left: 3px solid transparent;
+    }
+    .tree-sub-item:hover { background: #f0f7ff; color: #1890ff; }
+    .tree-sub-item.active { background: #e6f7ff; color: #1890ff; border-left-color: #1890ff; font-weight: 500; }
+    .tree-sub-item .tsi-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-sub-item .tsi-count { color: #ff4d4f; font-size: 11px; font-weight: 600; margin-left: 6px; }
+
+    /* ===== 右侧内容区 ===== */
+    .content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ===== 右侧主内容 ===== */
+    .main { flex: 1; display: flex; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+    /* ===== 顶部 Tabs + 搜索 ===== */
+    .top-bar {
+      background: #fff; border-bottom: 1px solid #e8e8e8; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between; height: 48px;
+    }
+    .top-tabs { display: flex; gap: 0; height: 100%; }
+    .top-tab {
+      padding: 0 18px; font-size: 14px; color: #666; cursor: pointer;
+      border-bottom: 2px solid transparent; display: flex; align-items: center;
+      transition: all .2s; height: 100%;
+    }
+    .top-tab:hover { color: #1890ff; }
+    .top-tab.active { color: #1890ff; font-weight: 500; border-bottom-color: #1890ff; }
+    .top-search { display: flex; align-items: center; gap: 8px; }
+    .top-search input {
+      width: 220px; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px;
+      padding: 0 10px; font-size: 13px; outline: none;
+    }
+    .top-search input:focus { border-color: #1890ff; }
+    .top-search .adv-btn {
+      padding: 5px 14px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+      font-size: 13px; cursor: pointer; color: #333; transition: all .2s;
+    }
+    .top-search .adv-btn:hover { border-color: #1890ff; color: #1890ff; }
+
+    /* ===== 表格区域 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table thead th {
+      background: #fafafa; padding: 12px 16px; text-align: left; font-weight: 500;
+      color: #666; border-bottom: 1px solid #e8e8e8; position: sticky; top: 0; z-index: 1;
+      white-space: nowrap;
+    }
+    .data-table thead th:first-child { width: 40px; text-align: center; }
+    .data-table tbody tr { border-bottom: 1px solid #f0f0f0; transition: background .15s; }
+    .data-table tbody tr:hover { background: #fafafa; }
+    .data-table tbody td { padding: 12px 16px; color: #333; vertical-align: middle; }
+    .data-table tbody td:first-child { text-align: center; }
+    .data-table .cb { width: 16px; height: 16px; cursor: pointer; accent-color: #1890ff; }
+    .data-table .title-cell { max-width: 420px; }
+    .data-table .title-cell .t-main { font-weight: 500; color: #1a1a1a; line-height: 1.5; }
+    .data-table .title-cell .t-sub { color: #666; font-size: 12px; line-height: 1.4; }
+    .data-table .title-cell .t-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff4d4f; margin-right: 4px; vertical-align: middle; }
+    .data-table .path-cell { color: #555; }
+    .data-table .date-cell { color: #666; white-space: nowrap; }
+    .data-table .node-cell { color: #333; }
+    .data-table .operator-cell { color: #333; }
+
+    /* ===== 分页 ===== */
+    .pagination {
+      background: #fff; border-top: 1px solid #e8e8e8; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 13px; color: #666;
+    }
+    .pagination .pg-total { margin-right: 8px; }
+    .pagination .pg-btn {
+      min-width: 32px; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px;
+      background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: #333; transition: all .2s;
+    }
+    .pagination .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pagination .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pagination .pg-btn.disabled { color: #ccc; cursor: not-allowed; }
+    .pagination .pg-btn.disabled:hover { border-color: #d9d9d9; color: #ccc; }
+    .pagination .pg-size {
+      height: 32px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 0 8px;
+      font-size: 13px; outline: none; cursor: pointer; background: #fff;
+    }
+    .pagination .pg-jump { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+    .pagination .pg-jump input {
+      width: 50px; height: 32px; border: 1px solid #d9d9d9; border-radius: 4px;
+      text-align: center; font-size: 13px; outline: none;
+    }
+    .pagination .pg-jump input:focus { border-color: #1890ff; }
+
+    /* ===== 详情弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 8px; width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.18); }
+    .dialog-header { padding: 18px 24px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; background: #fafbfc; border-radius: 8px 8px 0 0; }
+    .dialog-header h3 { font-size: 16px; font-weight: 600; color: #1a1a1a; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px 24px; }
+    .dialog-footer { padding: 14px 24px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 10px; background: #fafbfc; border-radius: 0 0 8px 8px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-warning { background: #fa8c16; color: #fff; border-color: #fa8c16; }
+    .btn-warning:hover { background: #ffa940; border-color: #ffa940; color: #fff; }
+    .drow { display: flex; border-bottom: 1px solid #f0f0f0; padding: 8px 0; }
+    .drow:last-child { border-bottom: none; }
+    .dlbl { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; color: #999; font-size: 13px; line-height: 24px; }
+    .dval { flex: 1; font-size: 13px; color: #333; line-height: 24px; word-break: break-all; }
+
+    .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px; border: 1px solid; line-height: 18px; white-space: nowrap; }
+    .tag-pending { color: #1890ff; background: #e6f7ff; border-color: #91d5ff; }
+    .tag-success { color: #52c41a; background: #f6ffed; border-color: #b7eb8f; }
+    .tag-danger { color: #ff4d4f; background: #fff1f0; border-color: #ffa39e; }
+    .tag-info { color: #909399; background: #f4f4f5; border-color: #d3d4d6; }
+
+    .flow-steps { padding: 12px 0; }
+    .flow-step { display: flex; align-items: flex-start; margin-bottom: 12px; position: relative; }
+    .flow-step:last-child { margin-bottom: 0; }
+    .step-dot { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; margin-right: 12px; margin-top: 2px; position: relative; z-index: 1; }
+    .step-dot.done { background: #52c41a; color: #fff; }
+    .step-dot.current { background: #1890ff; color: #fff; animation: pulse 2s infinite; }
+    .step-dot.waiting { background: #f0f0f0; color: #999; }
+    .step-dot.rejected { background: #ff4d4f; color: #fff; }
+    .step-line { position: absolute; left: 11px; top: 26px; bottom: -14px; width: 2px; background: #e8e8e8; }
+    .flow-step:last-child .step-line { display: none; }
+    .step-info { flex: 1; }
+    .step-name { font-size: 13px; color: #333; font-weight: 500; }
+    .step-meta { font-size: 12px; color: #999; margin-top: 2px; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(24,144,255,0.4); } 50% { box-shadow: 0 0 0 6px rgba(24,144,255,0); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ===== 左侧分类树 + 右侧内容 ===== -->
+<div class="main">
+  <!-- 左侧分类树 -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="sh-label">全部类型</span>
+      <input type="text" class="sh-search" id="treeSearch" placeholder="" oninput="filterTree()">
+    </div>
+    <div class="tree-container" id="treeContainer"></div>
+  </div>
+
+  <!-- 右侧内容 -->
+  <div class="content">
+    <div class="header">
+      <div class="crumb"><b>流程</b><i>/</i><b>流程管理</b><i>/</i><b>我的申请</b></div>
+      <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+    </div>
+
+  <!-- 顶部 Tabs + 搜索 -->
+  <div class="top-bar">
+    <div class="top-tabs" id="topTabs">
+      <div class="top-tab active" data-tab="all" onclick="switchTab('all')">全部</div>
+      <div class="top-tab" data-tab="pending" onclick="switchTab('pending')">待审核</div>
+      <div class="top-tab" data-tab="approved" onclick="switchTab('approved')">已通过</div>
+      <div class="top-tab" data-tab="rejected" onclick="switchTab('rejected')">已驳回</div>
+    </div>
+    <div class="top-search">
+      <input type="text" id="tableSearch" placeholder="" oninput="doTableSearch()">
+      <button class="adv-btn" onclick="alert('高级搜索功能')">高级搜索</button>
+    </div>
+  </div>
+
+  <!-- 数据表格 -->
+  <div class="table-area">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th><input type="checkbox" class="cb" id="checkAll" onchange="toggleCheckAll()"></th>
+          <th>流程标题</th>
+          <th>所属路径</th>
+          <th>创建日期</th>
+          <th>当前节点</th>
+          <th>未操作者 <span style="color:#faad14;cursor:help;" title="尚未处理此流程的人员">?</span></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pagination" id="pagination"></div>
+  </div>
+</div>
+
+<!-- 申请详情弹窗 -->
+<div class="overlay" id="detailOverlay">
+  <div class="dialog">
+    <div class="dialog-header"><h3 id="detailTitle">申请详情</h3><button class="dialog-close" onclick="closeDetail()">&times;</button></div>
+    <div class="dialog-body" id="detailBody"></div>
+    <div class="dialog-footer" id="detailFooter"></div>
+  </div>
+</div>
+
+<script>
+// ===== 分类树数据 =====
+var treeData = [
+  {
+    id: '08', name: '组织管理', expanded: true,
+    items: [
+      { code: '08-01', name: '组织调整申请', count: 8, subExpanded: true, subItems: [
+        { code: '08-01-1', name: '新增组织', count: 2 },
+        { code: '08-01-2', name: '编辑组织', count: 1 },
+        { code: '08-01-3', name: '停用组织', count: 1 },
+        { code: '08-01-4', name: '启用组织', count: 1 },
+        { code: '08-01-5', name: '合并组织', count: 1 },
+        { code: '08-01-6', name: '拆分组织', count: 1 },
+        { code: '08-01-7', name: '撤销申请', count: 1 }
+      ]},
+      { code: '08-02', name: '法人调整申请', count: 4, subExpanded: true, subItems: [
+        { code: '08-02-1', name: '新增法人', count: 1 },
+        { code: '08-02-2', name: '编辑法人', count: 1 },
+        { code: '08-02-3', name: '停用法人', count: 1 },
+        { code: '08-02-4', name: '启用法人', count: 1 },
+        { code: '08-02-5', name: '撤销法人', count: 0 }
+      ]},
+      { code: '08-03', name: '岗位调整申请', count: 4, subExpanded: true, subItems: [
+        { code: '08-03-1', name: '新增岗位', count: 1 },
+        { code: '08-03-2', name: '编辑岗位', count: 1 },
+        { code: '08-03-3', name: '停用岗位', count: 1 },
+        { code: '08-03-4', name: '启用岗位', count: 1 },
+        { code: '08-03-5', name: '撤销岗位', count: 0 }
+      ]}
+    ]
+  }
+];
+
+// ===== 表格数据 =====
+var allTableData = [
+  {
+    id: 'T001', title: '中远海运重工外包外协管理系统项目项目合同审核',
+    titleSub: '(项目编号:2175-MP-2606-000022, EP合同流水号:2175-HT-2607-11749)',
+    path: '采购合同送审单（EP）', date: '2026-07-09 10:57:01', node: '11.13公司总经理', operators: '王彧 徐国轩',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'07-09 10:57',status:'done'},{name:'部门审核',user:'李主任',time:'07-09 14:00',status:'done'},{name:'公司总经理',user:'王 徐国轩',time:'',status:'current'}],
+    detail: '中远海运重工外包外协管理系统项目项目合同审核。'
+  },
+  {
+    id: 'T002', title: '中远海运重工外包外协管理系统项目投标审核',
+    titleSub: '(项目编号:2175-MP-2606-000022)',
+    path: '16-12 单一来源投标', date: '2026-06-30 14:26:14', node: '4.11归档', operators: '',
+    status: 'done', unread: false, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'06-30 14:26',status:'done'},{name:'部门审核',user:'李主任',time:'06-30 17:00',status:'done'},{name:'归档',user:'系统',time:'07-01 09:00',status:'done'}],
+    detail: '中远海运重工外包外协管理系统项目投标审核。'
+  },
+  {
+    id: 'T003', title: '中远海运重工外包外协管理系统项目发布审核',
+    titleSub: '(项目编号:2175-MP-2606-000022)',
+    path: '16-08 单一来源发布', date: '2026-06-24 11:24:38', node: '4.11归档', operators: '',
+    status: 'done', unread: false, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'06-24 11:24',status:'done'},{name:'发布审核',user:'李主任',time:'06-24 15:00',status:'done'},{name:'归档',user:'系统',time:'06-25 09:00',status:'done'}],
+    detail: '中远海运重工外包外协管理系统项目发布审核。'
+  },
+  {
+    id: 'T004', title: '2025年度总部领导人员测评',
+    titleSub: '',
+    path: '08-01 总部领导人员测评 评分 部门员工', date: '2025-12-01 20:43:28', node: '归档', operators: '张军',
+    status: 'done', unread: true, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'12-01 20:43',status:'done'},{name:'测评评分',user:'张军',time:'12-02 10:00',status:'done'},{name:'归档',user:'系统',time:'12-03 09:00',status:'done'}],
+    detail: '2025年度总部领导人员测评评分。'
+  },
+  {
+    id: 'T005', title: '2025年度重工总部员工考核',
+    titleSub: '',
+    path: '08-04 总部员工考核 评分', date: '2025-12-01 12:13:45', node: '归档', operators: '',
+    status: 'done', unread: false, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'12-01 12:13',status:'done'},{name:'考核评分',user:'李主管',time:'12-02 09:00',status:'done'},{name:'归档',user:'系统',time:'12-03 09:00',status:'done'}],
+    detail: '2025年度重工总部员工考核。'
+  },
+  {
+    id: 'T006', title: '2025年度重工总部科室负责人考核',
+    titleSub: '',
+    path: '08-03 总部科室负责人考核 - 评分', date: '2025-12-01 12:08:00', node: '归档', operators: '张军',
+    status: 'done', unread: true, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'12-01 12:08',status:'done'},{name:'考核评分',user:'张军',time:'12-02 14:00',status:'done'},{name:'归档',user:'系统',time:'12-03 09:00',status:'done'}],
+    detail: '2025年度重工总部科室负责人考核。'
+  },
+  {
+    id: 'T007', title: '数字化运营平台权限申请-张军-2025-10-30',
+    titleSub: '',
+    path: '数字化运营平台权限申请', date: '2025-10-30 18:47:58', node: '审批结束', operators: '',
+    status: 'done', unread: false, archived: false, following: true,
+    steps: [{name:'提交申请',user:'张军',time:'10-30 18:47',status:'done'},{name:'权限审核',user:'管理员',time:'10-31 09:00',status:'done'},{name:'审批结束',user:'系统',time:'10-31 10:00',status:'done'}],
+    detail: '数字化运营平台权限申请。'
+  },
+  {
+    id: 'T008', title: 'IT工单申请-张军-2025-08-11',
+    titleSub: '(事件描述:大连重工数据库服务器ip：172.50.16.230申请开通数字化运营平台数据库访问IP白名单, 事件分类:网络安全运维)',
+    path: 'IT工单申请', date: '2025-08-11 09:59:14', node: '结束', operators: '',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'张军',time:'08-11 09:59',status:'done'},{name:'IT处理',user:'运维组',time:'08-11 14:00',status:'done'},{name:'结束',user:'系统',time:'08-12 09:00',status:'done'}],
+    detail: 'IT工单申请-大连重工数据库服务器IP白名单。'
+  },
+  {
+    id: 'T009', title: 'IT工单申请-张军-2025-08-07',
+    titleSub: '(事件描述:数字化运营平台项目 因测试环境...配置问题 申请...)',
+    path: 'IT工单申请', date: '2025-08-07 13:53:54', node: '结束', operators: '',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'张军',time:'08-07 13:53',status:'done'},{name:'IT处理',user:'运维组',time:'08-07 16:00',status:'done'},{name:'结束',user:'系统',time:'08-08 09:00',status:'done'}],
+    detail: 'IT工单申请-数字化运营平台测试环境配置。'
+  },
+  {
+    id: 'T010', title: '组织调整申请-合并施工队',
+    titleSub: '申请将"涂装施工队"与"电装施工队"合并为"综合施工队"。',
+    path: '08-01-5 合并组织', date: '2026-08-11 10:15:00', node: '组织审核', operators: '李主任',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-11 10:15',status:'done'},{name:'组织审核',user:'李主任',time:'',status:'current'},{name:'总经理审批',user:'周总',time:'',status:'waiting'}],
+    detail: '申请将"涂装施工队"与"电装施工队"合并为"综合施工队"，涉及人员：265人。'
+  },
+  {
+    id: 'T011', title: '岗位调整申请-增设高级架构师',
+    titleSub: '申请技术部增设"高级架构师"岗位2个编制。',
+    path: '08-03-1 新增岗位', date: '2026-08-07 14:30:00', node: '总经理审批', operators: '周总',
+    status: 'processing', unread: false, archived: false, following: true,
+    steps: [{name:'提交申请',user:'管理员',time:'08-07 14:30',status:'done'},{name:'组织审核',user:'李主任',time:'08-07 17:00',status:'done'},{name:'总经理审批',user:'周总',time:'',status:'current'}],
+    detail: '申请技术部增设"高级架构师"岗位2个编制。'
+  },
+  {
+    id: 'T012', title: '员工入职审批-陈晓明',
+    titleSub: '',
+    path: '02-12 员工入职审批', date: '2026-08-10 09:30:00', node: 'HR复核', operators: '张经理',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-10 09:30',status:'done'},{name:'部门审核',user:'李主管',time:'08-10 14:00',status:'done'},{name:'HR复核',user:'张经理',time:'',status:'current'}],
+    detail: '新员工陈晓明申请入职，岗位：焊接工程师。'
+  },
+  {
+    id: 'T013', title: '员工调动申请-赵明辉',
+    titleSub: '',
+    path: '02-11 员工调动申请', date: '2026-08-08 11:00:00', node: '分管领导', operators: '王总',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-08 11:00',status:'done'},{name:'部门审核',user:'李主管',time:'08-08 15:00',status:'done'},{name:'分管领导',user:'王总',time:'',status:'current'}],
+    detail: '申请将员工赵明辉从技术部调至生产管理部。'
+  },
+  {
+    id: 'T014', title: '试用期转正审批-刘佳',
+    titleSub: '',
+    path: '02-14 试用期转正审批', date: '2026-08-11 08:45:00', node: '部门审核', operators: '李主管',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-11 08:45',status:'done'},{name:'部门审核',user:'李主管',time:'',status:'current'}],
+    detail: '员工刘佳试用期已满6个月，申请转正。'
+  },
+  {
+    id: 'T015', title: '劳动合同新签-陈晓明',
+    titleSub: '',
+    path: '03-01 劳动合同新签', date: '2026-08-10 14:00:00', node: 'HR审批', operators: '张经理',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-10 14:00',status:'done'},{name:'法务审核',user:'李律师',time:'08-10 17:00',status:'done'},{name:'HR审批',user:'张经理',time:'',status:'current'}],
+    detail: '新入职员工陈晓明签订劳动合同，合同期限3年。'
+  },
+  {
+    id: 'T016', title: '劳动合同续签-王磊',
+    titleSub: '',
+    path: '03-03 劳动合同续签', date: '2026-08-09 09:00:00', node: '法务审核', operators: '李律师',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-09 09:00',status:'done'},{name:'部门确认',user:'李主管',time:'08-09 11:00',status:'done'},{name:'法务审核',user:'李律师',time:'',status:'current'}],
+    detail: '员工王磊劳动合同将于9月1日到期，申请续签3年。'
+  },
+  {
+    id: 'T017', title: '年假申请-管理员',
+    titleSub: '',
+    path: '04-01 年假申请', date: '2026-08-10 17:30:00', node: '直属领导', operators: '李主管',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-10 17:30',status:'done'},{name:'直属领导',user:'李主管',time:'',status:'current'}],
+    detail: '申请8月14日-8月16日休年假3天。'
+  },
+  {
+    id: 'T018', title: '病假申请-管理员',
+    titleSub: '',
+    path: '04-03 病假申请', date: '2026-08-11 08:00:00', node: '直属领导', operators: '李主管',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-11 08:00',status:'done'},{name:'直属领导',user:'李主管',time:'',status:'current'}],
+    detail: '因身体不适需就医检查，申请8月11日-8月12日病假2天。'
+  },
+  {
+    id: 'T019', title: '法人变更申请-子公司法人调整',
+    titleSub: '',
+    path: '01-04 法人变更申请', date: '2026-07-20 09:00:00', node: '已完成', operators: '',
+    status: 'done', unread: false, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'07-20 09:00',status:'done'},{name:'法务审核',user:'李律师',time:'07-20 14:00',status:'done'},{name:'董事会审批',user:'董事会',time:'07-23 16:00',status:'done'}],
+    detail: '申请调整子公司法人变更，已完成全部审批。'
+  },
+  {
+    id: 'T020', title: '招聘需求审批-Java开发工程师',
+    titleSub: '',
+    path: '02-16 招聘需求审批', date: '2026-07-28 10:00:00', node: '已完成', operators: '',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'07-28 10:00',status:'done'},{name:'部门审核',user:'李主管',time:'07-28 16:00',status:'done'},{name:'分管领导',user:'王总',time:'07-30 09:00',status:'done'}],
+    detail: '技术部申请招聘Java开发工程师2名。'
+  },
+  {
+    id: 'T021', title: '薪资调整审批-2026年度',
+    titleSub: '',
+    path: '02-22 薪资调整审批', date: '2026-07-25 11:00:00', node: '已驳回', operators: '',
+    status: 'rejected', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'07-25 11:00',status:'done'},{name:'HR审核',user:'张经理',time:'07-25 17:00',status:'done'},{name:'财务总监',user:'刘总',time:'07-26 15:00',status:'rejected'}],
+    detail: '2026年度薪资调整方案审批，涉及人员：45人。驳回原因：调整幅度过大。'
+  },
+  {
+    id: 'T022', title: '劳动合同变更-张伟岗位调整',
+    titleSub: '',
+    path: '03-04 劳动合同变更', date: '2026-08-01 09:30:00', node: '已完成', operators: '',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-01 09:30',status:'done'},{name:'法务审核',user:'李律师',time:'08-01 14:00',status:'done'},{name:'HR审批',user:'张经理',time:'08-02 10:00',status:'done'}],
+    detail: '员工张伟因岗位调整，申请变更劳动合同。'
+  },
+  {
+    id: 'T023', title: '劳动合同解除-孙某离职',
+    titleSub: '',
+    path: '03-05 劳动合同解除', date: '2026-07-15 10:00:00', node: '已完成', operators: '',
+    status: 'done', unread: false, archived: true, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'07-15 10:00',status:'done'},{name:'部门确认',user:'李主管',time:'07-15 14:00',status:'done'},{name:'法务审核',user:'李律师',time:'07-16 10:00',status:'done'},{name:'HR审批',user:'张经理',time:'07-18 09:00',status:'done'}],
+    detail: '员工孙某因个人原因提出离职，协商解除劳动合同。'
+  },
+  {
+    id: 'T024', title: '部门更名申请-生产管理部',
+    titleSub: '',
+    path: '01-05 部门更名申请', date: '2026-08-03 14:00:00', node: '已撤销', operators: '',
+    status: 'cancelled', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'管理员',time:'08-03 14:00',status:'done'},{name:'组织审核',user:'李主任',time:'',status:'waiting'}],
+    detail: '申请将"生产管理部"更名为"制造运营部"，因方案细节待完善已撤销。'
+  },
+  {
+    id: 'T025', title: '组织调整申请-新增数字化运营中心',
+    titleSub: '申请新增"数字化运营中心"组织，隶属于总裁办，编制15人。',
+    path: '08-01-1 新增组织', date: '2026-08-12 09:00:00', node: '组织审核', operators: '张经理',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'张经理',time:'08-12 09:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'},{name:'总经理审批',user:'周总',time:'',status:'waiting'}],
+    detail: '申请新增"数字化运营中心"组织，隶属于总裁办，编制15人。'
+  },
+  {
+    id: 'T026', title: '组织调整申请-新增海外业务拓展部',
+    titleSub: '申请新增"海外业务拓展部"组织，隶属于海外事业部，编制8人。',
+    path: '08-01-1 新增组织', date: '2026-08-11 14:00:00', node: '组织审核', operators: '王助理',
+    status: 'processing', unread: false, archived: false, following: true,
+    steps: [{name:'提交申请',user:'王助理',time:'08-11 14:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请新增"海外业务拓展部"组织，隶属于海外事业部，编制8人。'
+  },
+  {
+    id: 'T027', title: '组织调整申请-编辑生产管理部',
+    titleSub: '申请修改"生产管理部"组织信息，更新部门负责人及联系方式。',
+    path: '08-01-2 编辑组织', date: '2026-08-10 16:30:00', node: '组织审核', operators: '李主管',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'李主管',time:'08-10 16:30',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请修改"生产管理部"组织信息，更新部门负责人及联系方式。'
+  },
+  {
+    id: 'T028', title: '组织调整申请-停用临时项目组',
+    titleSub: '申请停用"临时项目组"组织，该临时项目已结项。',
+    path: '08-01-3 停用组织', date: '2026-08-09 11:00:00', node: '组织审核', operators: '王主任',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'王主任',time:'08-09 11:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请停用"临时项目组"组织，该临时项目已结项。'
+  },
+  {
+    id: 'T029', title: '组织调整申请-启用海外业务部',
+    titleSub: '申请重新启用"海外业务部"组织，因业务拓展需要。',
+    path: '08-01-4 启用组织', date: '2026-08-08 09:30:00', node: '组织审核', operators: '陈总监',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'陈总监',time:'08-08 09:30',status:'done'},{name:'组织审核',user:'管理员',time:'08-08 14:00',status:'done'},{name:'总经理审批',user:'周总',time:'08-09 10:00',status:'done'}],
+    detail: '申请重新启用"海外业务部"组织，因业务拓展需要。'
+  },
+  {
+    id: 'T030', title: '组织调整申请-拆分综合管理部',
+    titleSub: '申请将"综合管理部"拆分为"行政部"和"人力资源部"。',
+    path: '08-01-6 拆分组织', date: '2026-08-07 10:00:00', node: '组织审核', operators: '刘部长',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'刘部长',time:'08-07 10:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'},{name:'总经理审批',user:'周总',time:'',status:'waiting'}],
+    detail: '申请将"综合管理部"拆分为"行政部"和"人力资源部"两个独立组织。'
+  },
+  {
+    id: 'T031', title: '组织调整申请-撤销质量检验组',
+    titleSub: '申请撤销"质量检验组"组织，职能并入"质量管理部"。',
+    path: '08-01-7 撤销申请', date: '2026-08-06 15:00:00', node: '组织审核', operators: '赵组长',
+    status: 'rejected', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'赵组长',time:'08-06 15:00',status:'done'},{name:'组织审核',user:'管理员',time:'08-07 09:00',status:'rejected'}],
+    detail: '申请撤销"质量检验组"组织。驳回原因：需先完成人员安置方案。'
+  },
+  {
+    id: 'T032', title: '法人调整申请-新增国际贸易有限公司',
+    titleSub: '申请新增法人实体"中远海运重工国际贸易有限公司"，注册资本5000万元。',
+    path: '08-02-1 新增法人', date: '2026-08-11 09:30:00', node: '合规审核', operators: '孙经理',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'孙经理',time:'08-11 09:30',status:'done'},{name:'法务审核',user:'李律师',time:'',status:'current'},{name:'董事会审批',user:'董事会',time:'',status:'waiting'}],
+    detail: '申请新增法人实体"中远海运重工国际贸易有限公司"，注册资本5000万元。'
+  },
+  {
+    id: 'T033', title: '法人调整申请-编辑法人信息',
+    titleSub: '申请修改法人信息，更新注册地址及联系方式。',
+    path: '08-02-2 编辑法人', date: '2026-08-10 14:00:00', node: '合规审核', operators: '周助理',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'周助理',time:'08-10 14:00',status:'done'},{name:'合规审核',user:'管理员',time:'08-11 10:00',status:'done'}],
+    detail: '申请修改"大连中远海运重工船舶工程有限公司"法人信息，更新注册地址。'
+  },
+  {
+    id: 'T034', title: '法人调整申请-停用天津公司',
+    titleSub: '申请停用"中远海运重工（天津）有限公司"法人实体。',
+    path: '08-02-3 停用法人', date: '2026-08-09 16:30:00', node: '合规审核', operators: '吴总监',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'吴总监',time:'08-09 16:30',status:'done'},{name:'法务审核',user:'李律师',time:'08-10 09:00',status:'done'},{name:'合规审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请停用"中远海运重工（天津）有限公司"法人实体，因业务调整。'
+  },
+  {
+    id: 'T035', title: '法人调整申请-启用海洋工程公司',
+    titleSub: '申请重新启用"中远海运重工海洋工程有限公司"法人实体。',
+    path: '08-02-4 启用法人', date: '2026-08-08 11:00:00', node: '合规审核', operators: '郑经理',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'郑经理',time:'08-08 11:00',status:'done'},{name:'合规审核',user:'管理员',time:'08-09 09:00',status:'done'}],
+    detail: '申请重新启用"中远海运重工海洋工程有限公司"法人实体。'
+  },
+  {
+    id: 'T036', title: '岗位调整申请-编辑电气工程师',
+    titleSub: '申请修改"电气工程师"岗位职责及任职要求。',
+    path: '08-03-2 编辑岗位', date: '2026-08-10 15:00:00', node: '组织审核', operators: '人力资源部',
+    status: 'processing', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'人力资源部',time:'08-10 15:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请修改"电气工程师"岗位职责及任职要求。'
+  },
+  {
+    id: 'T037', title: '岗位调整申请-停用档案管理员',
+    titleSub: '申请停用"纸质档案管理员"岗位，因数字化办公推行。',
+    path: '08-03-3 停用岗位', date: '2026-08-09 09:00:00', node: '组织审核', operators: '行政部',
+    status: 'done', unread: false, archived: false, following: false,
+    steps: [{name:'提交申请',user:'行政部',time:'08-09 09:00',status:'done'},{name:'组织审核',user:'管理员',time:'08-09 16:00',status:'done'}],
+    detail: '申请停用"纸质档案管理员"岗位，因数字化办公推行。'
+  },
+  {
+    id: 'T038', title: '岗位调整申请-启用海外项目经理',
+    titleSub: '申请重新启用"海外项目经理"岗位，因海外业务恢复。',
+    path: '08-03-4 启用岗位', date: '2026-08-08 14:00:00', node: '组织审核', operators: '海外业务部',
+    status: 'processing', unread: true, archived: false, following: false,
+    steps: [{name:'提交申请',user:'海外业务部',time:'08-08 14:00',status:'done'},{name:'组织审核',user:'管理员',time:'',status:'current'}],
+    detail: '申请重新启用"海外项目经理"岗位，因海外业务恢复。'
+  }
+];
+
+// ===== 状态变量 =====
+var currentTab = 'all';
+var currentPage = 1;
+var pageSize = 10;
+var checkedIds = {};
+var activeTreeItem = null;
+
+// ===== 渲染分类树 =====
+function renderTree() {
+  var container = document.getElementById('treeContainer');
+  var html = '';
+  for (var g = 0; g < treeData.length; g++) {
+    var group = treeData[g];
+    var total = 0;
+    for (var i = 0; i < group.items.length; i++) total += group.items[i].count;
+    var arrowClass = group.expanded ? '' : ' collapsed';
+    var itemsClass = group.expanded ? '' : ' collapsed';
+    html += '<div class="tree-group">';
+    html += '<div class="tree-group-header" onclick="toggleTreeGroup(\'' + group.id + '\')">';
+    html += '<span class="tg-arrow' + arrowClass + '">&#9660;</span>';
+    html += '<span class="tg-name">' + group.name + '</span>';
+    if (total > 0) html += '<span class="tg-count">' + total + '</span>';
+    html += '</div>';
+    html += '<div class="tree-group-items' + itemsClass + '" id="treeItems_' + group.id + '">';
+    for (var i = 0; i < group.items.length; i++) {
+      var item = group.items[i];
+      if (item.subItems && item.subItems.length > 0) {
+        var subArrowClass = item.subExpanded ? '' : ' collapsed';
+        var subItemsClass = item.subExpanded ? '' : ' collapsed';
+        html += '<div class="tree-sub-header" onclick="toggleSubGroup(\'' + group.id + '\',' + i + ')">';
+        html += '<span class="tsh-arrow' + subArrowClass + '">&#9660;</span>';
+        html += '<span class="tsh-name">' + item.name + '</span>';
+        if (item.count > 0) html += '<span class="tsh-count">' + item.count + '</span>';
+        html += '</div>';
+        html += '<div class="tree-sub-group' + subItemsClass + '">';
+        for (var s = 0; s < item.subItems.length; s++) {
+          var sub = item.subItems[s];
+          var subActiveClass = (activeTreeItem === group.id + '_' + i + '_' + s) ? ' active' : '';
+          html += '<div class="tree-sub-item' + subActiveClass + '" onclick="selectTreeSubItem(\'' + group.id + '\',' + i + ',' + s + ')">';
+          html += '<span class="tsi-name">' + sub.name + '</span>';
+          if (sub.count > 0) html += '<span class="tsi-count">' + sub.count + '</span>';
+          html += '</div>';
+        }
+        html += '</div>';
+      } else {
+        var activeClass = (activeTreeItem === group.id + '_' + i) ? ' active' : '';
+        html += '<div class="tree-item' + activeClass + '" onclick="selectTreeItem(\'' + group.id + '\',' + i + ')">';
+        html += '<span class="ti-name">' + item.name + '</span>';
+        if (item.count > 0) html += '<span class="ti-count">' + item.count + '</span>';
+        html += '</div>';
+      }
+    }
+    html += '</div></div>';
+  }
+  container.innerHTML = html;
+}
+
+function toggleTreeGroup(id) {
+  for (var g = 0; g < treeData.length; g++) {
+    if (treeData[g].id === id) {
+      treeData[g].expanded = !treeData[g].expanded;
+      break;
+    }
+  }
+  renderTree();
+}
+
+function selectTreeItem(groupId, itemIdx) {
+  activeTreeItem = groupId + '_' + itemIdx;
+  renderTree();
+  currentPage = 1;
+  renderTable();
+}
+
+function toggleSubGroup(groupId, itemIdx) {
+  for (var g = 0; g < treeData.length; g++) {
+    if (treeData[g].id === groupId) {
+      treeData[g].items[itemIdx].subExpanded = !treeData[g].items[itemIdx].subExpanded;
+      break;
+    }
+  }
+  renderTree();
+}
+
+function selectTreeSubItem(groupId, itemIdx, subIdx) {
+  activeTreeItem = groupId + '_' + itemIdx + '_' + subIdx;
+  renderTree();
+  currentPage = 1;
+  renderTable();
+}
+
+function filterTree() {
+  var keyword = document.getElementById('treeSearch').value.toLowerCase();
+  var groups = document.querySelectorAll('.tree-group');
+  for (var g = 0; g < groups.length; g++) {
+    var allNodes = groups[g].querySelectorAll('.tree-item, .tree-sub-header, .tree-sub-item');
+    var anyVisible = false;
+    for (var i = 0; i < allNodes.length; i++) {
+      var nameEl = allNodes[i].querySelector('.ti-name, .tsh-name, .tsi-name');
+      if (!nameEl) continue;
+      var name = nameEl.textContent.toLowerCase();
+      if (!keyword || name.indexOf(keyword) !== -1) {
+        allNodes[i].style.display = '';
+        anyVisible = true;
+      } else {
+        allNodes[i].style.display = 'none';
+      }
+    }
+    var subGroups = groups[g].querySelectorAll('.tree-sub-group');
+    for (var s = 0; s < subGroups.length; s++) {
+      var subItems = subGroups[s].querySelectorAll('.tree-sub-item');
+      var subAnyVisible = false;
+      for (var si = 0; si < subItems.length; si++) {
+        if (subItems[si].style.display !== 'none') subAnyVisible = true;
+      }
+      subGroups[s].style.display = subAnyVisible ? '' : 'none';
+    }
+    groups[g].style.display = anyVisible ? '' : 'none';
+    if (keyword && anyVisible) {
+      var itemsDiv = groups[g].querySelector('.tree-group-items');
+      if (itemsDiv) itemsDiv.classList.remove('collapsed');
+      var arrow = groups[g].querySelector('.tg-arrow');
+      if (arrow) arrow.classList.remove('collapsed');
+    }
+  }
+}
+
+// ===== Tab 切换 =====
+function switchTab(tab) {
+  currentTab = tab;
+  currentPage = 1;
+  var tabs = document.querySelectorAll('.top-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.remove('active');
+    if (tabs[i].getAttribute('data-tab') === tab) tabs[i].classList.add('active');
+  }
+  renderTable();
+}
+
+// ===== 获取过滤后的数据 =====
+function getFilteredData() {
+  var data = allTableData.slice();
+  var keyword = (document.getElementById('tableSearch').value || '').toLowerCase();
+
+  // Tab 过滤
+  if (currentTab === 'pending') {
+    data = data.filter(function(d) { return d.status === 'processing'; });
+  } else if (currentTab === 'approved') {
+    data = data.filter(function(d) { return d.status === 'done'; });
+  } else if (currentTab === 'rejected') {
+    data = data.filter(function(d) { return d.status === 'rejected'; });
+  }
+
+  // 树项过滤
+  if (activeTreeItem) {
+    var parts = activeTreeItem.split('_');
+    var filterCode = '';
+    for (var g = 0; g < treeData.length; g++) {
+      if (treeData[g].id === parts[0]) {
+        var itemIdx = parseInt(parts[1]);
+        if (parts.length === 3) {
+          var subIdx = parseInt(parts[2]);
+          filterCode = treeData[g].items[itemIdx].subItems[subIdx].code;
+        } else {
+          filterCode = treeData[g].items[itemIdx].code;
+        }
+        break;
+      }
+    }
+    if (filterCode) {
+      data = data.filter(function(d) { return d.path && d.path.indexOf(filterCode) === 0; });
+    }
+  }
+
+  // 搜索过滤
+  if (keyword) {
+    data = data.filter(function(d) {
+      return d.title.toLowerCase().indexOf(keyword) !== -1 ||
+             d.path.toLowerCase().indexOf(keyword) !== -1 ||
+             d.node.toLowerCase().indexOf(keyword) !== -1;
+    });
+  }
+
+  return data;
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  var data = getFilteredData();
+  var total = data.length;
+  var totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+
+  var tbody = document.getElementById('tableBody');
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var d = pageData[i];
+    var isChecked = checkedIds[d.id] ? ' checked' : '';
+    var hasUnread = d.unread ? '<span class="t-dot"></span>' : '';
+    html += '<tr>';
+    html += '<td><input type="checkbox" class="cb" data-id="' + d.id + '"' + isChecked + ' onchange="toggleCheck(\'' + d.id + '\')"></td>';
+    html += '<td class="title-cell"><div class="t-main">' + hasUnread + d.title + '</div>';
+    if (d.titleSub) html += '<div class="t-sub">' + d.titleSub + '</div>';
+    html += '</td>';
+    html += '<td class="path-cell">' + d.path.replace(/^\d+-\d+(-\d+)?\s*/, '') + '</td>';
+    html += '<td class="date-cell">' + d.date + '</td>';
+    html += '<td class="node-cell">' + d.node + '</td>';
+    html += '<td class="operator-cell">' + (d.operators || '') + '</td>';
+    html += '</tr>';
+  }
+  if (!html) html = '<tr><td colspan="6" style="text-align:center;padding:60px 0;color:#999;">暂无数据</td></tr>';
+  tbody.innerHTML = html;
+
+  // 行点击打开详情
+  var rows = tbody.querySelectorAll('tr');
+  for (var r = 0; r < rows.length; r++) {
+    (function(row, item) {
+      row.style.cursor = 'pointer';
+      row.onclick = function(e) {
+        if (e.target.type === 'checkbox') return;
+        openDetail(item.id);
+      };
+    })(rows[r], pageData[i] !== undefined ? pageData[r] : null);
+  }
+
+  // 重新绑定行点击
+  for (var r = 0; r < pageData.length; r++) {
+    var row = rows[r];
+    if (row && pageData[r]) {
+      row.onclick = (function(item) {
+        return function(e) {
+          if (e.target.type === 'checkbox') return;
+          openDetail(item.id);
+        };
+      })(pageData[r]);
+    }
+  }
+
+  renderPagination(total, totalPages);
+  updateCheckAll();
+}
+
+// ===== 分页 =====
+function renderPagination(total, totalPages) {
+  var pg = document.getElementById('pagination');
+  var html = '<span class="pg-total">共' + total + '条</span>';
+
+  html += '<button class="pg-btn' + (currentPage <= 1 ? ' disabled' : '') + '" onclick="goPage(1)" title="首页">&#171;</button>';
+  html += '<button class="pg-btn' + (currentPage <= 1 ? ' disabled' : '') + '" onclick="goPage(' + (currentPage - 1) + ')" title="上一页">&#8249;</button>';
+
+  var startP = Math.max(1, currentPage - 2);
+  var endP = Math.min(totalPages, currentPage + 2);
+  for (var p = startP; p <= endP; p++) {
+    html += '<button class="pg-btn' + (p === currentPage ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+
+  html += '<button class="pg-btn' + (currentPage >= totalPages ? ' disabled' : '') + '" onclick="goPage(' + (currentPage + 1) + ')" title="下一页">&#8250;</button>';
+  html += '<button class="pg-btn' + (currentPage >= totalPages ? ' disabled' : '') + '" onclick="goPage(' + totalPages + ')" title="末页">&#187;</button>';
+
+  html += '<select class="pg-size" onchange="changePageSize(this.value)">';
+  var sizes = [10, 20, 50, 100];
+  for (var s = 0; s < sizes.length; s++) {
+    html += '<option value="' + sizes[s] + '"' + (pageSize === sizes[s] ? ' selected' : '') + '>' + sizes[s] + '</option>';
+  }
+  html += '</select>';
+
+  html += '<div class="pg-jump"><span>跳至</span><input type="number" id="jumpPage" min="1" max="' + totalPages + '" value="' + currentPage + '">';
+  html += '<button class="pg-btn" onclick="jumpToPage()" style="min-width:auto;padding:0 10px;">页</button></div>';
+
+  pg.innerHTML = html;
+}
+
+function goPage(p) {
+  var data = getFilteredData();
+  var totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+  if (p < 1 || p > totalPages) return;
+  currentPage = p;
+  renderTable();
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPage = 1;
+  renderTable();
+}
+
+function jumpToPage() {
+  var val = parseInt(document.getElementById('jumpPage').value);
+  var data = getFilteredData();
+  var totalPages = Math.max(1, Math.ceil(data.length / pageSize));
+  if (val >= 1 && val <= totalPages) {
+    currentPage = val;
+    renderTable();
+  }
+}
+
+// ===== 复选框 =====
+function toggleCheck(id) {
+  checkedIds[id] = !checkedIds[id];
+  updateCheckAll();
+}
+
+function toggleCheckAll() {
+  var data = getFilteredData();
+  var start = (currentPage - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+  var allChecked = document.getElementById('checkAll').checked;
+  for (var i = 0; i < pageData.length; i++) {
+    checkedIds[pageData[i].id] = allChecked;
+  }
+  renderTable();
+}
+
+function updateCheckAll() {
+  var data = getFilteredData();
+  var start = (currentPage - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+  var allChecked = pageData.length > 0 && pageData.every(function(d) { return checkedIds[d.id]; });
+  document.getElementById('checkAll').checked = allChecked;
+}
+
+// ===== 表格搜索 =====
+function doTableSearch() {
+  currentPage = 1;
+  renderTable();
+}
+
+// ===== 查找数据 =====
+function findItem(id) {
+  for (var i = 0; i < allTableData.length; i++) {
+    if (allTableData[i].id === id) return allTableData[i];
+  }
+  return null;
+}
+
+// ===== 申请详情弹窗 =====
+function openDetail(id) {
+  var item = findItem(id);
+  if (!item) return;
+  document.getElementById('detailTitle').textContent = item.title;
+  var html = '';
+  html += '<div style="margin-bottom:16px;padding:12px 16px;background:#fafbfc;border-radius:6px;border:1px solid #f0f0f0;">';
+  html += '<div style="font-size:14px;font-weight:600;color:#1890ff;margin-bottom:10px;border-left:3px solid #1890ff;padding-left:10px;">申请信息</div>';
+  html += drow('流程标题', item.title);
+  if (item.titleSub) html += drow('补充说明', item.titleSub);
+  html += drow('所属路径', item.path);
+  html += drow('创建日期', item.date);
+  html += drow('当前节点', item.node);
+  if (item.operators) html += drow('未操作者', item.operators);
+  html += drow('申请说明', item.detail);
+  html += '</div>';
+  if (item.steps) {
+    html += '<div style="margin-bottom:16px;padding:12px 16px;background:#fafbfc;border-radius:6px;border:1px solid #f0f0f0;">';
+    html += '<div style="font-size:14px;font-weight:600;color:#1890ff;margin-bottom:12px;border-left:3px solid #1890ff;padding-left:10px;">审批流程</div>';
+    html += '<div class="flow-steps">';
+    for (var i = 0; i < item.steps.length; i++) {
+      var s = item.steps[i];
+      var dotClass = s.status === 'done' ? 'done' : s.status === 'current' ? 'current' : s.status === 'rejected' ? 'rejected' : 'waiting';
+      var dotIcon = s.status === 'done' ? '\u2713' : s.status === 'current' ? '\u25cf' : s.status === 'rejected' ? '\u2715' : (i + 1);
+      html += '<div class="flow-step">';
+      html += '<div class="step-dot ' + dotClass + '">' + dotIcon + '</div>';
+      if (i < item.steps.length - 1) html += '<div class="step-line"></div>';
+      html += '<div class="step-info"><div class="step-name">' + s.name + '</div>';
+      html += '<div class="step-meta">';
+      if (s.status === 'done') html += s.user + ' \u00b7 ' + s.time + ' \u00b7 <span style="color:#52c41a;">已完成</span>';
+      else if (s.status === 'current') html += '<span style="color:#1890ff;font-weight:500;">当前步骤 \u00b7 等待 ' + s.user + ' 处理</span>';
+      else if (s.status === 'rejected') html += s.user + ' \u00b7 ' + s.time + ' \u00b7 <span style="color:#ff4d4f;">已驳回</span>';
+      else html += '等待 ' + s.user + ' 处理';
+      html += '</div></div></div>';
+    }
+    html += '</div></div>';
+  }
+  document.getElementById('detailBody').innerHTML = html;
+  var footerHtml = '';
+  if (item.status === 'processing') {
+    footerHtml += '<button class="btn btn-warning" onclick="doWithdraw(\'' + id + '\')">撤销申请</button>';
+  }
+  footerHtml += '<button class="btn" onclick="closeDetail()">关闭</button>';
+  document.getElementById('detailFooter').innerHTML = footerHtml;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+
+function closeDetail() { document.getElementById('detailOverlay').classList.remove('show'); }
+
+function drow(label, val) {
+  return '<div class="drow"><div class="dlbl">' + label + '</div><div class="dval">' + (val || '--') + '</div></div>';
+}
+
+// ===== 撤销申请 =====
+function doWithdraw(id) {
+  if (!confirm('确定要撤销此申请吗？')) return;
+  for (var i = 0; i < allTableData.length; i++) {
+    if (allTableData[i].id === id) {
+      allTableData[i].status = 'cancelled';
+      allTableData[i].node = '已撤销';
+      break;
+    }
+  }
+  closeDetail();
+  renderTable();
+  alert('已撤销申请！');
+}
+
+// ===== 初始化 =====
+renderTree();
+renderTable();
+</script>
+<script src="../menu.js"></script>
+</body>
+</html>

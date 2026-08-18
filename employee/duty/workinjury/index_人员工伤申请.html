@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人员工伤申请</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #666; white-space: nowrap; }
+    .filter-row input[type="text"],
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; height: 32px; font-family: inherit; background: #fff; min-width: 160px; }
+    .filter-row input[type="text"]:focus,
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .filter-row select { color: #bbb; }
+
+    /* ===== 按钮 ===== */
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #333; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pg-info { font-size: 13px; color: #666; }
+    .pg-info b { color: #333; }
+    .pg-controls { display: flex; align-items: center; gap: 6px; }
+    .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pg-input { width: 40px; text-align: center; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 6px; font-size: 13px; outline: none; }
+    .pg-input:focus { border-color: #1890ff; }
+    .pg-size { border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; }
+
+    /* ===== 标签 ===== */
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+    .tag-blue { background: #e6f7ff; color: #1890ff; }
+
+    /* ===== 流程图 ===== */
+    .flow-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: #1890ff; border: 1px solid #91d5ff; background: #e6f7ff; cursor: pointer; white-space: nowrap; }
+    .flow-btn:hover { background: #bae7ff; border-color: #1890ff; }
+    .flow-modal { background: #fff; border-radius: 8px; width: 95%; max-width: 1100px; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-height: 90vh; }
+    .flow-modal .modal-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .flow-modal .modal-header h3 { font-size: 18px; }
+    .flow-modal .modal-header-actions button { border: none; background: none; font-size: 16px; cursor: pointer; color: #999; }
+    .flow-modal .modal-header-actions button:hover { color: #333; }
+    .flow-diagram { display: flex; align-items: center; justify-content: flex-start; padding: 40px 20px; gap: 0; overflow-x: auto; min-height: 160px; }
+    .flow-node { display: flex; flex-direction: column; align-items: center; min-width: 120px; }
+    .flow-node-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; margin-bottom: 8px; }
+    .flow-node-icon.start { background: #4096ff; color: #fff; }
+    .flow-node-icon.process { background: #4096ff; color: #fff; }
+    .flow-node-icon.end { background: #e8e8e8; color: #999; }
+    .flow-node-name { font-size: 13px; font-weight: 500; color: #333; margin-bottom: 4px; text-align: center; }
+    .flow-node-person { font-size: 12px; color: #666; margin-bottom: 2px; text-align: center; }
+    .flow-node-date { font-size: 11px; color: #999; text-align: center; }
+    .flow-line { width: 60px; height: 2px; background: #4096ff; flex-shrink: 0; margin-bottom: 40px; }
+    .flow-line.inactive { background: #e8e8e8; }
+    .flow-reminder { background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px; padding: 12px 16px; margin: 0 20px 16px; }
+    .reminder-tip { font-size: 13px; color: #333; margin-bottom: 8px; }
+    .tip-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: #1677ff; color: #fff; font-size: 10px; margin-right: 4px; }
+    .reminder-label { font-size: 13px; color: #666; margin-bottom: 4px; }
+    .flow-reminder textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; resize: vertical; min-height: 60px; font-family: inherit; }
+    .flow-modal-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .btn-urge { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #fa8c16; background: #fa8c16; color: #fff; }
+    .btn-urge:hover { background: #faad14; }
+    .btn-close2 { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; }
+    .btn-close2:hover { border-color: #1890ff; color: #1890ff; }
+    .node-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; background: #e6f7ff; color: #1890ff; }
+
+    /* ===== 弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: flex-start; padding-top: 20px; overflow-y: auto; }
+    .overlay.show { display: flex; }
+    .wi-dialog { background: #fff; border-radius: 4px; width: 95%; max-width: 900px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); margin-bottom: 20px; }
+    .wi-dialog-header { padding: 12px 16px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .wi-dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .wi-dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .wi-dialog-close:hover { color: #333; }
+    .wi-dialog-body { padding: 0; }
+    .wi-dialog-footer { padding: 12px 16px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* ===== 折叠面板 ===== */
+    .wi-panel { border-bottom: 1px solid #e8e8e8; }
+    .wi-panel:last-child { border-bottom: none; }
+    .wi-panel-header { background: #e6f0ff; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .wi-panel-header h4 { font-size: 13px; font-weight: 500; color: #1a5fb4; margin: 0; }
+    .wi-panel-header .toggle-icon { font-size: 12px; color: #1a5fb4; transition: transform .2s; }
+    .wi-panel-header .toggle-icon.collapsed { transform: rotate(-90deg); }
+    .wi-panel-body { padding: 12px 16px; background: #fff; }
+    .wi-panel-body.collapsed { display: none; }
+
+    /* ===== 表单行 ===== */
+    .wi-row { display: flex; align-items: center; margin-bottom: 10px; gap: 0; }
+    .wi-row:last-child { margin-bottom: 0; }
+    .wi-field { display: flex; align-items: center; flex: 1; min-width: 0; }
+    .wi-field label { font-size: 13px; color: #333; white-space: nowrap; min-width: 72px; text-align: right; padding-right: 8px; }
+    .wi-field label .req { color: #ff4d4f; margin-right: 2px; }
+    .wi-field input, .wi-field select, .wi-field textarea { border: 1px solid #d9d9d9; border-radius: 3px; padding: 4px 8px; font-size: 13px; outline: none; height: 28px; font-family: inherit; background: #e8e8e8; }
+    .wi-field input:focus, .wi-field select:focus { border-color: #1890ff; }
+    .wi-field input[readonly] { background: #e8e8e8; color: #333; }
+    .wi-field textarea { height: auto; min-height: 80px; resize: vertical; }
+    .wi-field .fi { flex: 1; min-width: 0; }
+    .wi-field .fi input, .wi-field .fi select { width: 100%; box-sizing: border-box; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>姓名</label>
+      <input type="text" placeholder="请输入姓名">
+      <label>工号</label>
+      <input type="text" placeholder="请输入工号">
+      <label>部门</label>
+      <input type="text" placeholder="请输入部门">
+      <label>员工状态</label>
+      <select><option value="">请选择</option><option>在职员工</option><option>不宜务工</option><option>系统离厂</option><option>离厂</option><option>其他原因出</option></select>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">🔍 搜索</button>
+        <button class="btn" onclick="doReset()">↻ 重置</button>
+        <button class="btn btn-primary" onclick="openWorkInjuryApply()">➕ 人员工伤申请</button>
+        <button class="btn btn-primary" onclick="submitSelected()">📤 提交</button>
+        <button class="btn">📤 导出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+          <th>姓名</th>
+          <th>工号</th>
+          <th>部门</th>
+          <th>保险类型（事故发生时）</th>
+          <th>工伤发生时间</th>
+          <th>员工状态</th>
+          <th>状态</th>
+          <th>当前节点</th>
+          <th>工伤事故申报单</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select class="pg-size" id="pageSize" onchange="changePageSize()">
+        <option value="20">20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;color:#666;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1">
+      <span style="color:#666;">页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- 人员工伤申请弹窗 -->
+<div class="overlay" id="workInjuryOverlay">
+  <div class="wi-dialog">
+    <div class="wi-dialog-header"><h3>人员工伤申请</h3><button class="wi-dialog-close" onclick="closeWorkInjuryApply()">&times;</button></div>
+    <div class="wi-dialog-body">
+
+      <!-- 抬头信息 -->
+      <div class="wi-panel">
+        <div class="wi-panel-header" onclick="togglePanel(this)"><h4>抬头信息</h4><span class="toggle-icon">&#9660;</span></div>
+        <div class="wi-panel-body">
+          <div class="wi-row">
+            <div class="wi-field"><label>编码：</label><div class="fi"><input type="text" value="20000000001" readonly></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>部门：</label><div class="fi"><input type="text" value="人事保卫部" readonly></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>编制：</label><div class="fi"><input type="text" value="李彦" readonly></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>主题：</label><div class="fi"><input type="text" id="wiSubject" placeholder="请输入主题"><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工伤信息 -->
+      <div class="wi-panel">
+        <div class="wi-panel-header" onclick="togglePanel(this)"><h4>工伤信息</h4><span class="toggle-icon">&#9660;</span></div>
+        <div class="wi-panel-body">
+          <div class="wi-row">
+            <div class="wi-field"><label>员工姓名：</label><div class="fi"><select id="wiEmpName"><option value="">请选择</option><option>王金玲</option><option>甄丽义</option><option>高树强</option></select></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+            <div class="wi-field" style="margin-left:16px"><label>所属部门：</label><div class="fi"><input type="text" id="wiDept" readonly></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>工号：</label><div class="fi"><input type="text" id="wiEmpNo" readonly></div></div>
+            <div class="wi-field" style="margin-left:16px"><label>工种：</label><div class="fi"><select id="wiJobType"><option value="">请选择</option><option>电焊工</option><option>打磨工</option><option>装配工</option><option>质检员</option><option>钳工</option></select></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>电话号码：</label><div class="fi"><input type="text" id="wiPhone" readonly></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+            <div class="wi-field" style="margin-left:16px"><label>身份证号：</label><div class="fi"><input type="text" id="wiIdCard" readonly></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>事故日期：</label><div class="fi"><input type="date" id="wiAccidentDate"></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+            <div class="wi-field" style="margin-left:16px"><label>保险类型：</label><div class="fi"><select id="wiInsurance"><option value="">请选择</option><option>五险</option><option>商业险</option><option>五险一金</option></select></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>伤害部位：</label><div class="fi"><input type="text" id="wiInjuryPart" placeholder="请输入伤害部位"></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+            <div class="wi-field" style="margin-left:16px"><label>伤害程度：</label><div class="fi"><select id="wiInjuryLevel"><option value="">请选择</option><option>轻度</option><option>中度</option><option>重度</option></select></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>医院名称：</label><div class="fi"><input type="text" id="wiHospital" placeholder="请输入医院名称"></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>部门安全员：</label><div class="fi"><select id="wiSafetyOfficer"><option value="">请选择</option><option>王龙</option><option>李彦</option><option>赵刚</option></select></div><span class="req" style="color:#ff4d4f;margin-left:4px">*</span></div>
+            <div class="wi-field" style="margin-left:16px"><label>安全员电话：</label><div class="fi"><input type="text" id="wiSafetyPhone" readonly></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 事故详情 -->
+      <div class="wi-panel">
+        <div class="wi-panel-header" onclick="togglePanel(this)"><h4>事故详情</h4><span class="toggle-icon">&#9660;</span></div>
+        <div class="wi-panel-body">
+          <div class="wi-row">
+            <div class="wi-field"><label>事故经过：</label><div class="fi"><textarea id="wiAccidentDesc" placeholder="请详细描述事故经过"></textarea></div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>附件：</label><div class="fi" id="wiAttachArea">
+              <div style="margin-bottom:6px;display:flex;align-items:center;gap:8px;">
+                <button type="button" class="btn" onclick="document.getElementById('wiFileInput').click()">📎 上传附件</button>
+                <input type="file" id="wiFileInput" multiple style="display:none" onchange="handleAttachUpload(this)">
+                <span id="wiAttachCount" style="font-size:13px;color:#666;">0个附件</span>
+              </div>
+              <div id="wiAttachList"></div>
+            </div></div>
+          </div>
+          <div class="wi-row">
+            <div class="wi-field"><label>备注：</label><div class="fi"><input type="text" id="wiRemark" placeholder="请输入备注"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="wi-dialog-footer">
+      <button class="btn btn-primary" onclick="alert('工伤申请已提交')">保存并提交</button>
+      <button class="btn btn-primary" onclick="alert('工伤申请已保存')">保存</button>
+      <button class="btn" onclick="closeWorkInjuryApply()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openWorkInjuryApply() {
+  resetForm();
+  document.getElementById('workInjuryOverlay').classList.add('show');
+}
+function closeWorkInjuryApply() {
+  document.getElementById('workInjuryOverlay').classList.remove('show');
+}
+function resetForm() {
+  document.getElementById('wiSubject').value = '';
+  document.getElementById('wiEmpName').value = '';
+  document.getElementById('wiDept').value = '';
+  document.getElementById('wiEmpNo').value = '';
+  document.getElementById('wiJobType').value = '';
+  document.getElementById('wiPhone').value = '';
+  document.getElementById('wiIdCard').value = '';
+  document.getElementById('wiAccidentDate').value = '';
+  document.getElementById('wiInsurance').value = '';
+  document.getElementById('wiInjuryPart').value = '';
+  document.getElementById('wiInjuryLevel').value = '';
+  document.getElementById('wiHospital').value = '';
+  document.getElementById('wiSafetyOfficer').value = '';
+  document.getElementById('wiSafetyPhone').value = '';
+  document.getElementById('wiAccidentDesc').value = '';
+  document.getElementById('wiRemark').value = '';
+  clearAttachList();
+}
+function openEditApply(idx) {
+  resetForm();
+  var r = filtered[idx];
+  if (!r) return;
+  document.getElementById('wiEmpName').value = r.name || '';
+  document.getElementById('wiDept').value = r.dept || '';
+  document.getElementById('wiEmpNo').value = r.no || '';
+  document.getElementById('wiInsurance').value = r.insurance || '';
+  if (r.injuryDate) {
+    var parts = r.injuryDate.split('/');
+    if (parts.length === 3) {
+      document.getElementById('wiAccidentDate').value = parts[0] + '-' + (parts[1].length<2?'0'+parts[1]:parts[1]) + '-' + (parts[2].length<2?'0'+parts[2]:parts[2]);
+    }
+  }
+  document.getElementById('workInjuryOverlay').classList.add('show');
+}
+var attachFiles = [];
+function handleAttachUpload(input) {
+  var files = input.files;
+  for (var i = 0; i < files.length; i++) {
+    attachFiles.push({name: files[i].name, size: files[i].size});
+  }
+  renderAttachList();
+  input.value = '';
+}
+function removeAttach(idx) {
+  attachFiles.splice(idx, 1);
+  renderAttachList();
+}
+function renderAttachList() {
+  var list = document.getElementById('wiAttachList');
+  var count = document.getElementById('wiAttachCount');
+  count.textContent = attachFiles.length + '个附件';
+  if (attachFiles.length === 0) { list.innerHTML = ''; return; }
+  var html = '';
+  attachFiles.forEach(function(f, i) {
+    var sizeStr = f.size < 1024 ? f.size + 'B' : f.size < 1048576 ? (f.size/1024).toFixed(1) + 'KB' : (f.size/1048576).toFixed(1) + 'MB';
+    html += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;">'
+      + '<span style="color:#1890ff;cursor:pointer;">📄 ' + f.name + '</span>'
+      + '<span style="color:#999;font-size:12px;">(' + sizeStr + ')</span>'
+      + '<a href="#" onclick="removeAttach(' + i + ');return false;" style="color:#ff4d4f;text-decoration:none;font-size:12px;margin-left:4px;">删除</a>'
+      + '</div>';
+  });
+  list.innerHTML = html;
+}
+function clearAttachList() {
+  attachFiles = [];
+  renderAttachList();
+}
+function togglePanel(header) {
+  var body = header.nextElementSibling;
+  var icon = header.querySelector('.toggle-icon');
+  body.classList.toggle('collapsed');
+  icon.classList.toggle('collapsed');
+}
+</script>
+
+<script>
+var allData = [
+  {name:'甄义',no:'1356283',dept:'上建工区',insurance:'商业险',injuryDate:'2022/9/22',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'高强',no:'1352768',dept:'船体车间',insurance:'五险',injuryDate:'2023/10/20',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'安监部审批',attachments:'1个附件'},
+  {name:'都晋',no:'1355597',dept:'上建工区',insurance:'五险',injuryDate:'2025/6/6',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'工段长审批',attachments:'1个附件'},
+  {name:'付三强',no:'1310978',dept:'船体车间',insurance:'商业险',injuryDate:'2025/5/16',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'王军',no:'13516227',dept:'电装车间',insurance:'商业险',injuryDate:'2024/9/18',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'李儒',no:'3158709',dept:'船体车间',insurance:'五险',injuryDate:'2020/2/12',status:'在职员工',statusTag:'tag-green',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'马清',no:'2135690',dept:'船体车间',insurance:'商业险',injuryDate:'2021/12/13',status:'系统离厂',statusTag:'tag-orange',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'部门长审批',attachments:'1个附件'},
+  {name:'于世斌',no:'23317367',dept:'轮机车间',insurance:'商业险',injuryDate:'2024/4/4',status:'系统离厂',statusTag:'tag-orange',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'于华',no:'278333255',dept:'船体车间',insurance:'五险',injuryDate:'2016/10/11',status:'在职员工',statusTag:'tag-green',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'秦臣',no:'26515349',dept:'船体车间',insurance:'商业险',injuryDate:'2022/2/10',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'张志',no:'63117843',dept:'轮机车间',insurance:'商业险',injuryDate:'2024/10/4',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'商业保险主管审批',attachments:'1个附件'},
+  {name:'程玉',no:'613102',dept:'结构工区',insurance:'五险',injuryDate:'2023/11/28',status:'在职员工',statusTag:'tag-green',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'赵超',no:'6100542',dept:'上建工区新光彩',insurance:'五险',injuryDate:'2017/11/22',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'姜瑀',no:'614865',dept:'机电工区',insurance:'商业险',injuryDate:'2021/3/11',status:'不宜务工',statusTag:'tag-red',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'黄胜',no:'452286',dept:'船体车间',insurance:'商业险',injuryDate:'2015/11/11',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'人事保卫部协力队主管审批',attachments:'1个附件'},
+  {name:'刘岭',no:'6112754',dept:'船体车间新光彩',insurance:'商业险',injuryDate:'2020/2/5',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'刘全',no:'2613979',dept:'上建工区',insurance:'商业险',injuryDate:'2021/9/10',status:'在职员工',statusTag:'tag-green',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'刘军',no:'612361',dept:'船体车间',insurance:'五险',injuryDate:'2020/8/29',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'黄军',no:'260076',dept:'轮机车间',insurance:'五险',injuryDate:'2015/4/18',status:'在职员工',statusTag:'tag-green',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'李明',no:'2613715',dept:'结构工区',insurance:'商业险',injuryDate:'2023/10/17',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'外包室主任审批',attachments:'1个附件'},
+  {name:'王成',no:'2389897',dept:'上建工区',insurance:'五险',injuryDate:'2026/7/19',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'巩勇',no:'2311509',dept:'轮机车间',insurance:'五险',injuryDate:'2024/1/30',status:'系统离厂',statusTag:'tag-orange',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'宋说芹',no:'2317257',dept:'涂装车间',insurance:'商业险',injuryDate:'2024/6/22',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'张玉',no:'2311400',dept:'机电工区永悦',insurance:'商业险',injuryDate:'2020/11/15',status:'不宜务工',statusTag:'tag-red',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'邓明',no:'2311273',dept:'搭载工区永悦',insurance:'五险',injuryDate:'2014/3/28',status:'其他原因出',statusTag:'tag-gray',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'白成',no:'2311726',dept:'轮机车间',insurance:'商业险',injuryDate:'2022/9/1',status:'不宜务工',statusTag:'tag-red',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'法人单位审批',attachments:'1个附件'},
+  {name:'史雄',no:'2308231',dept:'搭载工区永悦',insurance:'五险',injuryDate:'2016/12/7',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'闫库',no:'2311731',dept:'轮机车间',insurance:'商业险',injuryDate:'2023/4/2',status:'不宜务工',statusTag:'tag-red',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'刘岭',no:'2311754',dept:'船体车间新光彩',insurance:'商业险',injuryDate:'2018/9/4',status:'不宜务工',statusTag:'tag-red',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'赵保',no:'2311213',dept:'船体车间',insurance:'商业险',injuryDate:'2020/7/2',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'0个附件'},
+  {name:'吕柏',no:'2308142',dept:'轮机车间',insurance:'五险一金',injuryDate:'2024/7/26',status:'在职员工',statusTag:'tag-green',applyStatus:'审批中',applyTag:'tag-blue',currentNode:'工段长审批',attachments:'1个附件'},
+  {name:'刘满',no:'2310046',dept:'轮机车间',insurance:'五险',injuryDate:'2026/6/26',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'},
+  {name:'慕振',no:'2311408',dept:'船体车间新光彩',insurance:'五险一金',injuryDate:'2020/5/13',status:'离厂',statusTag:'tag-gray',applyStatus:'已通过',applyTag:'tag-green',currentNode:'结束',attachments:'1个附件'},
+  {name:'周庆',no:'2311389',dept:'船体车间',insurance:'五险',injuryDate:'2026/3/11',status:'在职员工',statusTag:'tag-green',applyStatus:'未提交',applyTag:'tag-gray',currentNode:'—',attachments:'1个附件'}
+];
+var filtered = allData.slice();
+var currentPage = 1;
+var pageSize = 20;
+
+function renderTable() {
+  var total = filtered.length;
+  document.getElementById('totalCount').textContent = total;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filtered.slice(start, start + pageSize);
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="11">暂无数据</td></tr>';
+  } else {
+    pageData.forEach(function(r, i) {
+      html += '<tr>'
+        + '<td><input type="checkbox"></td>'
+        + '<td><a href="#" style="color:#1890ff;text-decoration:none;">' + r.name + '</a></td>'
+        + '<td>' + r.no + '</td>'
+        + '<td>' + r.dept + '</td>'
+        + '<td>' + r.insurance + '</td>'
+        + '<td>' + r.injuryDate + '</td>'
+        + '<td><span class="tag ' + r.statusTag + '">' + r.status + '</span></td>'
+        + '<td><span class="tag ' + (r.applyTag||'tag-gray') + '">' + (r.applyStatus||'未提交') + '</span></td>'
+        + '<td>' + (r.currentNode === '结束' ? '<span class="node-tag">结束</span>' : (r.currentNode === '—' ? '<span style="color:#999;">—</span>' : '<span class="node-tag">' + r.currentNode + '</span>')) + '</td>'
+        + '<td><a href="#" style="color:#1890ff;text-decoration:none;">' + r.attachments + '</a></td>'
+        + '<td><button class="flow-btn" onclick="openFlowModal()">&#128200; 流程图</button> <a href="#" onclick="openEditApply(' + (start + i) + ');return false;" style="color:#1890ff;text-decoration:none;">编辑</a> <a href="#" onclick="viewAttach(' + (start + i) + ');return false;" style="color:#1890ff;text-decoration:none;">查看附件</a> <a href="#" onclick="deleteRow(' + (start + i) + ');return false;" style="color:#ff4d4f;text-decoration:none;">删除</a></td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function doSearch() { renderTable(); }
+function doReset() { filtered = allData.slice(); currentPage = 1; renderTable(); }
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+function goPage(p) {
+  var total = Math.ceil(filtered.length / pageSize) || 1;
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { if (currentPage < total) currentPage++; }
+  else { currentPage = parseInt(p); }
+  renderTable();
+}
+function deleteRow(idx) {
+  if (!confirm('确定要删除该条记录吗？')) return;
+  filtered.splice(idx, 1);
+  var total = Math.ceil(filtered.length / pageSize) || 1;
+  if (currentPage > total) currentPage = total;
+  renderTable();
+}
+function submitSelected() {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]:checked');
+  if (cbs.length === 0) { alert('请先勾选需要提交的人员'); return; }
+  alert('已勾选 ' + cbs.length + ' 条记录，确认提交');
+}
+
+renderTable();
+</script>
+<!-- 查看附件弹窗 -->
+<div class="overlay" id="attachViewOverlay">
+  <div class="wi-dialog" style="max-width:600px;">
+    <div class="wi-dialog-header"><h3 id="attachViewTitle">查看附件</h3><button class="wi-dialog-close" onclick="closeAttachView()">&times;</button></div>
+    <div class="wi-dialog-body" style="padding:16px;min-height:150px;">
+      <div id="attachViewList"></div>
+    </div>
+    <div class="wi-dialog-footer">
+      <button class="btn" onclick="closeAttachView()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function viewAttach(idx) {
+  var r = filtered[idx];
+  if (!r) return;
+  document.getElementById('attachViewTitle').textContent = r.name + ' - 附件列表';
+  var files = [];
+  if (r.attachments && r.attachments !== '0个附件') {
+    var cnt = parseInt(r.attachments) || 1;
+    for (var j = 0; j < cnt; j++) {
+      files.push({name: '工伤事故申报单_' + (j+1) + '.pdf', category: '工伤事故申报单'});
+    }
+  }
+  var html = '';
+  if (files.length === 0) {
+    html = '<div style="text-align:center;color:#999;padding:40px 0;">暂无附件</div>';
+  } else {
+    files.forEach(function(f, i) {
+      html += '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #f0f0f0;">'
+        + '<span style="font-size:18px;">📄</span>'
+        + '<div style="flex:1;"><div style="color:#1890ff;font-size:13px;cursor:pointer;">' + f.name + '</div>'
+        + '<div style="color:#999;font-size:12px;">' + f.category + '</div></div>'
+        + '<a href="#" style="color:#1890ff;text-decoration:none;font-size:12px;" onclick="alert(\'预览: ' + f.name + '\');return false;">预览</a>'
+        + '</div>';
+    });
+  }
+  document.getElementById('attachViewList').innerHTML = html;
+  document.getElementById('attachViewOverlay').classList.add('show');
+}
+function closeAttachView() {
+  document.getElementById('attachViewOverlay').classList.remove('show');
+}
+</script>
+
+<!-- 审批流程图弹窗 -->
+<div class="overlay" id="flowModal" style="z-index:1100">
+  <div class="flow-modal">
+    <div class="modal-header">
+      <h3>&#128200; 审批流程图</h3>
+      <div class="modal-header-actions">
+        <button onclick="closeFlowModal()" title="关闭">&#x2715;</button>
+      </div>
+    </div>
+    <div style="padding:20px;overflow-y:auto">
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <div class="flow-node-icon start">&#128100;</div>
+          <div class="flow-node-name">发起人</div>
+          <div class="flow-node-person">用人部门</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">工段长审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">部门长审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">安监部审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">人事保卫部<br>协力队主管审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">外包室主任审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">商业保险主管审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon process">&#128101;</div>
+          <div class="flow-node-name">法人单位审批</div>
+          <div class="flow-node-person">—</div>
+          <div class="flow-node-date">—</div>
+        </div>
+        <div class="flow-line inactive"></div>
+        <div class="flow-node">
+          <div class="flow-node-icon end">&#127937;</div>
+          <div class="flow-node-name">结束</div>
+        </div>
+      </div>
+      <div class="flow-reminder">
+        <div class="reminder-tip"><span class="tip-icon">&#8505;</span> 向当前审批节点处理人发送催办通知，提醒尽快处理。</div>
+        <div class="reminder-label">催办备注</div>
+        <textarea placeholder="请输入催办备注"></textarea>
+      </div>
+    </div>
+    <div class="flow-modal-footer">
+      <button class="btn-urge" onclick="alert('催办通知已发送')">&#128276; 催办</button>
+      <button class="btn-close2" onclick="closeFlowModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openFlowModal() {
+  document.getElementById('flowModal').classList.add('show');
+}
+function closeFlowModal() {
+  document.getElementById('flowModal').classList.remove('show');
+}
+</script>
+
+<script src="../../../menu.js"></script>
+</body>
+</html>

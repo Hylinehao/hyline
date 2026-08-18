@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>基础设施</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 20px; overflow-y: auto; background: #f5f6f9; }
+    .module-banner { background: linear-gradient(135deg, #bfbfbf, #595959); border-radius: 8px; padding: 30px 36px; color: #fff; margin-bottom: 20px; }
+    .module-banner h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+    .module-banner p { font-size: 14px; opacity: 0.85; }
+    .section-title { font-size: 16px; font-weight: 600; color: #333; margin: 20px 0 14px; padding-left: 10px; border-left: 3px solid #8c8c8c; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .nav-card { background: #fff; border-radius: 8px; padding: 20px; cursor: pointer; transition: all .2s; border: 1px solid #e8e8e8; position: relative; overflow: hidden; }
+    .nav-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-color: #8c8c8c; transform: translateY(-2px); }
+    .nav-card .nc-icon { font-size: 28px; margin-bottom: 10px; }
+    .nav-card .nc-title { font-size: 15px; font-weight: 500; color: #333; margin-bottom: 4px; }
+    .nav-card .nc-desc { font-size: 12px; color: #999; }
+    .nav-card .nc-arrow { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #ccc; font-size: 16px; }
+    .nav-card:hover .nc-arrow { color: #8c8c8c; }
+    .empty-tip { text-align: center; color: #999; padding: 60px 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header"><div class="crumb"><b>基础设施</b></div><div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div></div>
+  <div class="page">
+    <div class="module-banner"><h1>&#9881; 基础设施</h1><p>基础设施管理、服务配置等基础支撑功能</p></div>
+    <div class="section-title">功能模块</div>
+    <div class="card-grid" id="mainCards"></div>
+    <div class="empty-tip">更多功能正在开发中，敬请期待...</div>
+  </div>
+</div>
+<script>
+var icons=['&#9881;','&#128421;','&#128268;'],colors=['#f4ae47','#6f97ff','#56c7b4'];
+function renderCards(){var groups=(typeof menuConfig!=='undefined'&&menuConfig.level2&&menuConfig.level2['基础设施'])?menuConfig.level2['基础设施']:[];var allItems=[];for(var g=0;g<groups.length;g++){for(var i=0;i<groups[g].items.length;i++)allItems.push(groups[g].items[i]);}var el=document.getElementById('mainCards');if(!el)return;var html='';for(var i=0;i<allItems.length;i++){var item=allItems[i];var idx=i%icons.length;var oc=item.url?'onclick="window.location.href=\''+item.url+'\'"':'';html+='<div class="nav-card" '+oc+'><div class="nc-icon" style="color:'+colors[idx]+'">'+icons[idx]+'</div><div class="nc-title">'+item.name+'</div><div class="nc-desc">点击进入'+item.name+'页面</div><span class="nc-arrow">&#9654;</span></div>';}el.innerHTML=html||'<div class="empty-tip">暂无子模块</div>';}
+renderCards();
+</script>
+<script src="../menu.js"></script>
+</body>
+</html>

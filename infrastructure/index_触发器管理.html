@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>触发器管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f5f6f9; }
+    .content-card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* Filter */
+    .filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input, .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 32px; font-family: inherit; }
+    .filter-row input { width: 200px; }
+    .filter-row select { width: 180px; color: #999; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 32px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-row { display: flex; gap: 8px; }
+    /* Table */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 1100px; }
+    .tbl th { background: #fafafa; padding: 10px 8px; text-align: center; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 8px; border-bottom: 1px solid #f0f0f0; color: #555; text-align: center; }
+    .tbl tr:hover td { background: #fafafa; }
+    .tbl td.left { text-align: left; }
+    .empty { text-align: center; color: #bbb; padding: 40px; font-size: 14px; }
+    .link-blue { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .link-blue:hover { text-decoration: underline; }
+    .link-red { color: #ff4d4f; cursor: pointer; text-decoration: none; }
+    .link-red:hover { text-decoration: underline; }
+    .tag-green { display: inline-block; padding: 2px 10px; border-radius: 3px; font-size: 12px; color: #52c41a; background: #f6ffed; border: 1px solid #b7eb8f; }
+    /* Pagination */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; }
+    .pager input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; text-align: center; }
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 60px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 90%; max-width: 700px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; }
+    .modal-header h3 { font-size: 16px; font-weight: 600; color: #333; }
+    .modal-header .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+    .modal-header .close-btn:hover { color: #333; }
+    .modal-body { padding: 24px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; }
+    .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+    .form-group { flex: 1; }
+    .form-group label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; }
+    .form-group label .req { color: #ff4d4f; margin-right: 2px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #1890ff; }
+    .form-group textarea { height: 80px; resize: vertical; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>基础设施</b><i>/</i><b>元数据管理</b><i>/</i><b>触发器管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="content-card">
+      <!-- Filter -->
+      <div class="filter-row">
+        <label>触发阶段</label>
+        <select id="fStage">
+          <option value="">请选择触发阶段</option>
+          <option>提交前</option>
+          <option>提交后</option>
+          <option>保存前</option>
+          <option>保存后</option>
+          <option>删除前</option>
+          <option>删除后</option>
+        </select>
+        <label>触发类型</label>
+        <select id="fType">
+          <option value="">请选择触发类型</option>
+          <option>REDIS_MQ</option>
+          <option>HTTP</option>
+          <option>KAFKA</option>
+          <option>BEAN</option>
+          <option>SCRIPT</option>
+        </select>
+        <label>触发动作</label>
+        <input type="text" id="fAction" placeholder="Bean名称 / URL / Topic">
+        <label>状态</label>
+        <select id="fStatus">
+          <option value="">请选择状态</option>
+          <option>启用</option>
+          <option>停用</option>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+        <button class="btn" onclick="resetFilter()">&#128260; 重置</button>
+        <button class="btn btn-primary" onclick="openAddModal()">＋ 新增</button>
+      </div>
+      <!-- Table -->
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>来源对象</th>
+              <th>触发阶段</th>
+              <th>触发类型</th>
+              <th>触发动作</th>
+              <th>状态</th>
+              <th>备注</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">新增触发器</h3>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>来源对象</label>
+          <input type="text" id="mSource" placeholder="请输入来源对象">
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>触发阶段</label>
+          <select id="mStage">
+            <option value="">请选择触发阶段</option>
+            <option>提交前</option>
+            <option>提交后</option>
+            <option>保存前</option>
+            <option>保存后</option>
+            <option>删除前</option>
+            <option>删除后</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label><span class="req">*</span>触发类型</label>
+          <select id="mType">
+            <option value="">请选择触发类型</option>
+            <option>REDIS_MQ</option>
+            <option>HTTP</option>
+            <option>KAFKA</option>
+            <option>BEAN</option>
+            <option>SCRIPT</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>触发动作</label>
+          <input type="text" id="mAction" placeholder="Bean名称 / URL / Topic">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>状态</label>
+          <select id="mStatus">
+            <option>启用</option>
+            <option>停用</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>备注</label>
+          <input type="text" id="mRemark" placeholder="请输入备注">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="doSave()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentPage = 'index_触发器管理.html';
+
+// ===== 样例数据 =====
+var triggerData = [
+  { id:1, source:'-', stage:'提交后', type:'REDIS_MQ', action:'systemDeptDynamicEventListener', status:'启用', remark:'system_dept 数据变更后，通过 Redis MQ 广播至系统监听器', createTime:'2026-07-26 16:37:50' },
+  { id:2, source:'-', stage:'提交后', type:'REDIS_MQ', action:'postRankSeriesDynamicEventListener', status:'启用', remark:'system_post 数据变更后广播至 system_post_series 监听器', createTime:'2026-07-20 00:29:56' },
+  { id:3, source:'-', stage:'提交后', type:'REDIS_MQ', action:'postRankSeriesDynamicEventListener', status:'启用', remark:'system_post_series 数据变更后广播至相关监听器', createTime:'2026-07-20 00:29:56' },
+  { id:4, source:'-', stage:'提交后', type:'REDIS_MQ', action:'postRankSeriesDynamicEventListener', status:'启用', remark:'system_job_rank 数据变更后广播至相关监听器', createTime:'2026-07-20 00:29:56' },
+];
+
+var editingIdx = -1;
+var pageSize = 10;
+var currentPageNum = 1;
+
+function getFilteredData() {
+  var data = triggerData.slice();
+  var st = document.getElementById('fStage').value;
+  var tp = document.getElementById('fType').value;
+  var ac = document.getElementById('fAction').value.trim().toLowerCase();
+  var ss = document.getElementById('fStatus').value;
+  if (st) data = data.filter(function(r) { return r.stage === st; });
+  if (tp) data = data.filter(function(r) { return r.type === tp; });
+  if (ac) data = data.filter(function(r) { return r.action.toLowerCase().indexOf(ac) !== -1; });
+  if (ss) data = data.filter(function(r) { return r.status === ss; });
+  return data;
+}
+
+function renderTable() {
+  var data = getFilteredData();
+  var tbody = document.getElementById('tbody');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无数据</td></tr>';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+  var total = data.length;
+  var totalPages = Math.ceil(total / pageSize);
+  if (currentPageNum > totalPages) currentPageNum = totalPages;
+  var start = (currentPageNum - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    var origIdx = triggerData.indexOf(r);
+    html += '<tr>';
+    html += '<td>' + r.source + '</td>';
+    html += '<td><span class="tag-green">' + r.stage + '</span></td>';
+    html += '<td><span class="tag-green">' + r.type + '</span></td>';
+    html += '<td class="left">' + r.action + '</td>';
+    html += '<td><span class="tag-green">' + r.status + '</span></td>';
+    html += '<td class="left">' + truncate(r.remark, 30) + '</td>';
+    html += '<td>' + r.createTime + '</td>';
+    html += '<td>';
+    html += '<a class="link-blue" onclick="openEditModal(' + origIdx + ')">编辑</a> ';
+    html += '<a class="link-red" onclick="deleteItem(' + origIdx + ')">删除</a>';
+    html += '</td></tr>';
+  }
+  tbody.innerHTML = html;
+  renderPager(total, totalPages);
+}
+
+function truncate(str, len) {
+  if (!str) return '';
+  return str.length > len ? str.substring(0, len) + '...' : str;
+}
+
+function renderPager(total, totalPages) {
+  var pager = document.getElementById('pager');
+  var html = '<span>共 <b>' + total + '</b> 条</span>';
+  html += '<select onchange="changePageSize(this.value)"><option value="10"' + (pageSize===10?' selected':'') + '>10条/页</option><option value="20"' + (pageSize===20?' selected':'') + '>20条/页</option><option value="50"' + (pageSize===50?' selected':'') + '>50条/页</option></select>';
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum-1) + ')" ' + (currentPageNum<=1?'disabled':'') + '>&lt;</button>';
+  for (var p = 1; p <= Math.min(totalPages, 6); p++) {
+    html += '<button class="pg-btn' + (p === currentPageNum ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+  if (totalPages > 6) {
+    html += '<button class="pg-btn" disabled>...</button>';
+    html += '<button class="pg-btn' + (totalPages === currentPageNum ? ' active' : '') + '" onclick="goPage(' + totalPages + ')">' + totalPages + '</button>';
+  }
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum+1) + ')" ' + (currentPageNum>=totalPages?'disabled':'') + '>&gt;</button>';
+  html += '<span>前往</span><input type="number" id="goPageInput" value="' + currentPageNum + '" min="1" max="' + totalPages + '">';
+  html += '<button class="pg-btn" onclick="goPage(parseInt(document.getElementById(\'goPageInput\').value))">页</button>';
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  var data = getFilteredData();
+  var totalPages = Math.ceil(data.length / pageSize);
+  if (p < 1) p = 1;
+  if (p > totalPages) p = totalPages;
+  currentPageNum = p;
+  renderTable();
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPageNum = 1;
+  renderTable();
+}
+
+function doSearch() { currentPageNum = 1; renderTable(); }
+
+function resetFilter() {
+  document.getElementById('fStage').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fAction').value = '';
+  document.getElementById('fStatus').value = '';
+  currentPageNum = 1;
+  renderTable();
+}
+
+function openAddModal() {
+  editingIdx = -1;
+  document.getElementById('modalTitle').textContent = '新增触发器';
+  document.getElementById('mSource').value = '';
+  document.getElementById('mStage').value = '';
+  document.getElementById('mType').value = '';
+  document.getElementById('mAction').value = '';
+  document.getElementById('mStatus').value = '启用';
+  document.getElementById('mRemark').value = '';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function openEditModal(idx) {
+  editingIdx = idx;
+  var r = triggerData[idx];
+  document.getElementById('modalTitle').textContent = '编辑触发器';
+  document.getElementById('mSource').value = r.source === '-' ? '' : r.source;
+  document.getElementById('mStage').value = r.stage;
+  document.getElementById('mType').value = r.type;
+  document.getElementById('mAction').value = r.action;
+  document.getElementById('mStatus').value = r.status;
+  document.getElementById('mRemark').value = r.remark || '';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editingIdx = -1;
+}
+
+function doSave() {
+  var stage = document.getElementById('mStage').value;
+  var type = document.getElementById('mType').value;
+  var action = document.getElementById('mAction').value.trim();
+  if (!stage) { alert('请选择触发阶段'); return; }
+  if (!type) { alert('请选择触发类型'); return; }
+  if (!action) { alert('请输入触发动作'); return; }
+  var now = new Date();
+  var dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+  var record = {
+    source: document.getElementById('mSource').value.trim() || '-',
+    stage: stage,
+    type: type,
+    action: action,
+    status: document.getElementById('mStatus').value,
+    remark: document.getElementById('mRemark').value.trim(),
+    createTime: dateStr
+  };
+  if (editingIdx >= 0) {
+    record.id = triggerData[editingIdx].id;
+    triggerData[editingIdx] = record;
+    alert('编辑成功');
+  } else {
+    record.id = triggerData.length > 0 ? Math.max.apply(null, triggerData.map(function(r){return r.id;})) + 1 : 1;
+    triggerData.push(record);
+    alert('新增成功');
+  }
+  closeModal();
+  renderTable();
+}
+
+function deleteItem(idx) {
+  if (confirm('确认删除触发器：' + triggerData[idx].action + '？')) {
+    triggerData.splice(idx, 1);
+    renderTable();
+  }
+}
+
+renderTable();
+</script>
+<script src="../menu.js"></script>
+</body>
+</html>

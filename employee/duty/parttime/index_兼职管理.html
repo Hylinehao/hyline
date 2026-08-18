@@ -1,0 +1,269 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>兼职管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 子Tab ===== */
+    .sub-tabs { background: #fff; display: flex; align-items: center; padding: 0 16px; height: 44px; border-bottom: 1px solid #e8e8e8; flex-shrink: 0; }
+    .sub-tabs .st-item { padding: 10px 16px; font-size: 14px; color: #555; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .sub-tabs .st-item.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .sub-tabs .st-right { margin-left: auto; display: flex; gap: 8px; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #666; white-space: nowrap; }
+    .filter-row input[type="text"],
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; height: 32px; font-family: inherit; background: #fff; min-width: 160px; }
+    .filter-row input[type="text"]:focus,
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .filter-row select { color: #bbb; }
+
+    /* ===== 按钮 ===== */
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #333; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pg-info { font-size: 13px; color: #666; }
+    .pg-info b { color: #333; }
+    .pg-controls { display: flex; align-items: center; gap: 6px; }
+    .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pg-input { width: 40px; text-align: center; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 6px; font-size: 13px; outline: none; }
+    .pg-input:focus { border-color: #1890ff; }
+    .pg-size { border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; }
+
+    /* ===== 弹窗 ===== */
+    .overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; justify-content: center; align-items: center; }
+    .overlay.show { display: flex; }
+    .dialog { background: #fff; border-radius: 6px; width: 720px; max-height: 90vh; overflow-y: auto; box-shadow: 0 6px 30px rgba(0,0,0,0.15); }
+    .dialog-header { padding: 16px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .dialog-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .dialog-close { cursor: pointer; font-size: 18px; color: #999; border: none; background: none; }
+    .dialog-close:hover { color: #333; }
+    .dialog-body { padding: 20px; }
+    .dialog-footer { padding: 12px 20px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+    .fg { margin-bottom: 16px; display: flex; align-items: flex-start; }
+    .fg label { width: 100px; min-width: 100px; text-align: right; padding-right: 12px; font-size: 13px; color: #333; line-height: 32px; }
+    .fg label .req { color: #ff4d4f; margin-right: 2px; }
+    .fg .fc { flex: 1; }
+    .fg input, .fg select, .fg textarea { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 10px; font-size: 13px; outline: none; height: 32px; font-family: inherit; }
+    .fg input:focus, .fg select:focus { border-color: #1890ff; }
+    .fg input[readonly] { background: #f5f5f5; color: #999; }
+    .fg textarea { height: auto; min-height: 60px; resize: vertical; }
+    .section-title { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .section-title .bar { width: 4px; height: 16px; border-radius: 2px; }
+    .section-title .bar-blue { background: #1890ff; }
+    .section-title .bar-orange { background: #fa8c16; }
+    .file-upload-area { background: #fff; border: 1px dashed #d9d9d9; border-radius: 4px; padding: 10px; text-align: left; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 子Tab -->
+  <div class="sub-tabs">
+    <div class="st-item" data-sub="pending">审批中的兼职</div>
+    <div class="st-item active" data-sub="active">兼职中</div>
+    <div class="st-item" data-sub="all">全部兼职记录</div>
+    <div class="st-right">
+      <button class="btn btn-primary" id="btnParttimeApply" onclick="openParttimeApplyModal()" style="display:none">➕ 兼职申请</button>
+      <button class="btn">导出</button>
+    </div>
+  </div>
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" placeholder="请输入姓名">
+      <label>兼职类型</label>
+      <select><option value="">请选择</option><option>内部兼职</option><option>外部兼职</option></select>
+      <label>兼职开始日期</label>
+      <input type="text" placeholder="请选择" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'">
+      <label>兼职结束日期</label>
+      <input type="text" placeholder="请选择" onfocus="this.type='date'" onblur="if(!this.value)this.type='text'">
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">🔍 搜索</button>
+        <button class="btn" onclick="doReset()">↻ 重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+          <th>姓名</th>
+          <th>工号</th>
+          <th>兼职类型</th>
+          <th>兼职开始时间</th>
+          <th>兼职单位</th>
+          <th>兼职岗位</th>
+          <th>兼职部门</th>
+          <th>兼职原因</th>
+          <th>预计结束时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select class="pg-size" id="pageSize" onchange="changePageSize()">
+        <option value="20">20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;color:#666;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1">
+      <span style="color:#666;">页</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- 发起兼职申请弹窗 -->
+<div class="overlay" id="parttimeApplyOverlay">
+  <div class="dialog">
+    <div class="dialog-header"><h3>发起兼职申请</h3><button class="dialog-close" onclick="closeParttimeApplyModal()">&times;</button></div>
+    <div class="dialog-body">
+      <!-- 员工信息 -->
+      <div style="margin-bottom:20px">
+        <div class="section-title"><div class="bar bar-blue"></div>员工信息</div>
+        <div style="display:flex;gap:16px;align-items:flex-end">
+          <div class="fg" style="flex:1;margin-bottom:0"><label><span class="req">*</span>姓名</label><div class="fc" style="display:flex;gap:6px"><input type="text" id="paName" placeholder="请输入员工姓名" style="flex:1"><button class="btn" style="padding:5px 10px;font-size:14px;white-space:nowrap" title="选择员工">🔍</button></div></div>
+          <div class="fg" style="flex:1;margin-bottom:0"><label><span class="req">*</span>工号</label><div class="fc"><input type="text" id="paEmpNo" placeholder="请输入员工工号"></div></div>
+        </div>
+        <div style="display:flex;gap:16px;align-items:flex-end;margin-top:12px">
+          <div class="fg" style="flex:1;margin-bottom:0"><label>身份证号</label><div class="fc"><input type="text" id="paIdNo" placeholder="选择员工后自动带出" readonly></div></div>
+          <div class="fg" style="flex:1;margin-bottom:0"><label>性别</label><div class="fc"><input type="text" id="paGender" placeholder="选择员工后自动带出" readonly></div></div>
+        </div>
+      </div>
+      <!-- 兼职申请 -->
+      <div style="border-top:1px solid #e8e8e8;padding-top:16px">
+        <div class="section-title"><div class="bar bar-orange"></div>兼职申请</div>
+        <div style="display:flex;gap:16px;margin-bottom:12px">
+          <div class="fg" style="flex:1;margin-bottom:0"><label><span class="req">*</span>兼职类型</label><div class="fc"><select id="paType"><option value="">请选择</option><option>内部兼职</option><option>外部兼职</option></select></div></div>
+          <div class="fg" style="flex:1;margin-bottom:0"><label><span class="req">*</span>兼职时间</label><div class="fc"><input type="date" id="paDate"></div></div>
+        </div>
+        <div class="fg" style="margin-bottom:12px"><label>申请原因</label><div class="fc"><input type="text" id="paReason" placeholder="请输入申请原因"></div></div>
+        <div class="fg" style="margin-bottom:0"><label>附件上传</label><div class="fc">
+          <div class="file-upload-area">
+            <input type="file" multiple style="font-size:12px">
+            <div style="margin-top:6px;color:#999;font-size:12px">未选择文件</div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn" onclick="closeParttimeApplyModal()">取消</button>
+      <button class="btn btn-primary" onclick="alert('兼职申请已提交')">下一步</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var allData = [];
+var filtered = [];
+var currentPage = 1;
+var pageSize = 20;
+
+function renderTable() {
+  var total = filtered.length;
+  document.getElementById('totalCount').textContent = total;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filtered.slice(start, start + pageSize);
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="11">暂无数据</td></tr>';
+  } else {
+    pageData.forEach(function(r) {
+      html += '<tr>'
+        + '<td><input type="checkbox"></td>'
+        + '<td><a href="#" style="color:#1890ff;text-decoration:none;">' + r.name + '</a></td>'
+        + '<td>' + r.no + '</td>'
+        + '<td>' + (r.type || '') + '</td>'
+        + '<td>' + (r.startDate || '') + '</td>'
+        + '<td>' + (r.unit || '') + '</td>'
+        + '<td>' + (r.post || '') + '</td>'
+        + '<td>' + (r.dept || '') + '</td>'
+        + '<td>' + (r.reason || '') + '</td>'
+        + '<td>' + (r.endDate || '') + '</td>'
+        + '<td><a href="#" style="color:#1890ff;text-decoration:none;">查看</a></td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function doSearch() { renderTable(); }
+function doReset() { filtered = allData.slice(); currentPage = 1; renderTable(); }
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+function goPage(p) {
+  var total = Math.ceil(filtered.length / pageSize) || 1;
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { if (currentPage < total) currentPage++; }
+  else { currentPage = parseInt(p); }
+  renderTable();
+}
+
+// Tab切换
+var stItems = document.querySelectorAll('.st-item');
+for (var i = 0; i < stItems.length; i++) {
+  stItems[i].addEventListener('click', function() {
+    for (var j = 0; j < stItems.length; j++) stItems[j].classList.remove('active');
+    this.classList.add('active');
+    document.getElementById('btnParttimeApply').style.display = (this.getAttribute('data-sub') === 'pending') ? '' : 'none';
+  });
+}
+
+function openParttimeApplyModal() {
+  document.getElementById('parttimeApplyOverlay').classList.add('show');
+}
+function closeParttimeApplyModal() {
+  document.getElementById('parttimeApplyOverlay').classList.remove('show');
+}
+
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

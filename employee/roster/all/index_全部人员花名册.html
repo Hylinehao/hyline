@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全部人员花名册</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input[type="text"] { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; }
+    .filter-row input[type="text"]:focus { border-color: #1890ff; }
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 5px 10px; font-size: 13px; outline: none; height: 30px; width: 180px; font-family: inherit; background: #fff; }
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-tags { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 8px; min-height: 30px; cursor: pointer; background: #fff; }
+    .filter-tags .ft-tag { background: #e6f7ff; color: #1890ff; border-radius: 3px; padding: 1px 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; }
+    .filter-tags .ft-tag .ft-close { cursor: pointer; font-size: 10px; margin-left: 2px; }
+    .filter-tags .ft-add { color: #1890ff; font-size: 12px; cursor: pointer; }
+    .filter-tags .ft-arrow { color: #999; margin-left: 4px; font-size: 10px; }
+    .btn { padding: 5px 14px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-outline { border-color: #d9d9d9; }
+    .btn-outline:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-green { background: #52c41a; color: #fff; border-color: #52c41a; }
+    .btn-green:hover { background: #73d13d; border-color: #73d13d; color: #fff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .tbl th { background: #fafafa; padding: 10px 12px; text-align: left; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; color: #555; }
+    .tbl tr:hover td { background: #f5f5f5; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>人员</label>
+      <input type="text" id="txtName" placeholder="请输入姓名">
+      <label>用工形式</label>
+      <select id="selType"><option value="">请选择</option><option>全日制</option><option>劳务派遣</option><option>兼职</option></select>
+      <label>人员状态</label>
+      <div class="filter-tags" id="statusFilter" onclick="toggleStatusDropdown()">
+        <span class="ft-tag">试用 <span class="ft-close" onclick="event.stopPropagation();removeStatusTag(this)">&#10005;</span></span>
+        <span class="ft-add" id="statusCount">+2</span>
+        <span class="ft-arrow">&#9660;</span>
+      </div>
+    </div>
+    <div class="filter-row" style="margin-top:10px;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="doSearch()">查询</button>
+      <button class="btn btn-outline" onclick="doReset()">重置</button>
+      <button class="btn btn-outline" onclick="doExport()">&#128229; 导出</button>
+      <button class="btn btn-green" onclick="doExportEdu()">&#128229; 导出教育台账</button>
+      <button class="btn btn-outline" onclick="doAdvancedFilter()">&#10010; 高级筛选</button>
+      <button class="btn btn-outline" onclick="doColSettings()">&#9881; 列设置</button>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead><tr>
+        <th width="40"><input type="checkbox" id="cbAll" onclick="toggleAll(this)"></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+var allData = [];
+var filteredData = allData.slice();
+
+function renderTable() {
+  var tbody = document.getElementById('tbody');
+  if (filteredData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="1" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < filteredData.length; i++) {
+    var r = filteredData[i];
+    html += '<tr>';
+    html += '<td><input type="checkbox"></td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function doSearch() {
+  var name = document.getElementById('txtName').value.trim().toLowerCase();
+  var type = document.getElementById('selType').value;
+  filteredData = allData.filter(function(r) {
+    if (name && r.name && r.name.toLowerCase().indexOf(name) === -1) return false;
+    if (type && r.type !== type) return false;
+    return true;
+  });
+  renderTable();
+}
+
+function doReset() {
+  document.getElementById('txtName').value = '';
+  document.getElementById('selType').value = '';
+  filteredData = allData.slice();
+  renderTable();
+}
+
+function toggleAll(cb) {
+  var cbs = document.querySelectorAll('#tbody input[type="checkbox"]');
+  for (var i = 0; i < cbs.length; i++) cbs[i].checked = cb.checked;
+}
+
+function removeStatusTag(el) {
+  el.parentElement.remove();
+  updateStatusCount();
+}
+
+function updateStatusCount() {
+  var tags = document.querySelectorAll('#statusFilter .ft-tag');
+  var countEl = document.getElementById('statusCount');
+  if (tags.length === 0) { countEl.textContent = ''; }
+  else if (tags.length <= 1) { countEl.style.display = 'none'; }
+  else { countEl.textContent = '+' + (tags.length - 1); countEl.style.display = ''; }
+}
+
+function toggleStatusDropdown() { alert('状态下拉筛选（示例）'); }
+function doExport() { alert('导出功能（示例）'); }
+function doExportEdu() { alert('导出教育台账（示例）'); }
+function doAdvancedFilter() { alert('高级筛选（示例）'); }
+function doColSettings() { alert('列设置功能（示例）'); }
+
+renderTable();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

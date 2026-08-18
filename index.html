@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background-color: #f0f2f5; display: flex; flex-direction: row; height: 100vh; overflow: hidden; color: #333; font-size: 13px;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header {
+      height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; padding: 0 20px; justify-content: space-between;
+    }
+    .crumb { font-size: 13px; color: #666; }
+    .crumb b { color: #333; font-weight: 500; }
+    .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #666; }
+    .uavatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 12px;
+      cursor: pointer; position: relative; transition: opacity .2s;
+    }
+    .uavatar:hover { opacity: 0.85; }
+    /* 头像下拉菜单 */
+    .avatar-wrap { position: relative; }
+    .avatar-menu {
+      display: none; position: absolute; top: 36px; right: 0;
+      background: #fff; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+      min-width: 140px; z-index: 999; overflow: hidden;
+    }
+    .avatar-menu.show { display: block; }
+    .avatar-menu .am-item {
+      padding: 10px 18px; font-size: 13px; color: #333; cursor: pointer;
+      transition: background .15s; display: flex; align-items: center; gap: 8px;
+    }
+    .avatar-menu .am-item:hover { background: #e6f7ff; color: #1890ff; }
+    .avatar-menu .am-item.danger { color: #f5222d; }
+    .avatar-menu .am-item.danger:hover { background: #fff1f0; }
+    .avatar-menu .am-divider { height: 1px; background: #e8e8e8; margin: 2px 0; }
+    /* 顶栏左侧：组织名 + 工号 */
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .org-name { font-size: 14px; font-weight: 600; color: #1890ff; letter-spacing: 0.5px; }
+    .emp-no { font-size: 12px; color: #999; background: #f0f5ff; border-radius: 4px; padding: 2px 8px; }
+    /* 顶栏右侧操作区 */
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    /* 菜单搜索 */
+    .menu-search-wrap { position: relative; }
+    .menu-search-input {
+      width: 160px; height: 30px; border: 1px solid #d9d9d9; border-radius: 15px;
+      padding: 0 30px 0 12px; font-size: 12px; outline: none; transition: all .2s;
+      background: #fafafa;
+    }
+    .menu-search-input:focus { border-color: #1890ff; background: #fff; width: 200px; }
+    .menu-search-icon {
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      color: #bbb; font-size: 13px; pointer-events: none;
+    }
+    .search-results {
+      display: none; position: absolute; top: 34px; left: 0; right: 0;
+      background: #fff; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.13);
+      max-height: 240px; overflow-y: auto; z-index: 999;
+    }
+    .search-results.show { display: block; }
+    .sr-item {
+      padding: 8px 14px; font-size: 13px; color: #333; cursor: pointer;
+      transition: background .15s;
+    }
+    .sr-item:hover { background: #e6f7ff; color: #1890ff; }
+    .sr-item .sr-path { font-size: 11px; color: #bbb; margin-left: 4px; }
+    .sr-empty { padding: 12px 14px; font-size: 12px; color: #bbb; text-align: center; }
+    /* 岗位说明书链接 */
+    .job-desc-link {
+      color: #1890ff;
+      cursor: pointer;
+      margin-left: 8px;
+      font-size: 12px;
+      text-decoration: underline;
+    }
+    .job-desc-link:hover { color: #40a9ff; }
+    /* 抽屉遮罩 */
+    .drawer-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 2000;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .drawer-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    /* 抽屉面板 */
+    .drawer-panel {
+      position: fixed;
+      top: 0; right: 0;
+      width: 30vw;
+      min-width: 400px;
+      height: 100vh;
+      background: #fff;
+      z-index: 2001;
+      transform: translateX(100%);
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+    }
+    .drawer-panel.show {
+      transform: translateX(0);
+    }
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid #e8e8e8;
+      flex-shrink: 0;
+    }
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #333;
+    }
+    .drawer-close {
+      font-size: 20px;
+      color: #999;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+    .drawer-close:hover { color: #f5222d; }
+    /* Tab */
+    .drawer-tabs {
+      display: flex;
+      border-bottom: 1px solid #e8e8e8;
+      flex-shrink: 0;
+      padding: 0 20px;
+    }
+    .drawer-tab {
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #666;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .drawer-tab:hover { color: #1890ff; }
+    .drawer-tab.active {
+      color: #1890ff;
+      border-bottom-color: #1890ff;
+      font-weight: 500;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    .tab-panel h4 {
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 12px;
+      padding-left: 8px;
+      border-left: 3px solid #1890ff;
+    }
+    .tab-panel p, .tab-panel li {
+      font-size: 13px;
+      color: #666;
+      line-height: 1.8;
+    }
+    .tab-panel ul {
+      padding-left: 20px;
+    }
+    .tab-panel li {
+      margin-bottom: 6px;
+    }
+    /* 附件列表 */
+    .attach-section {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px dashed #d9d9d9;
+    }
+    .attach-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .attach-section-title::before {
+      content: '📎';
+      font-size: 14px;
+    }
+    .attach-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .attach-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid #e8e8e8;
+      border-radius: 6px;
+      background: #fafafa;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .attach-item:hover {
+      background: #e6f7ff;
+      border-color: #91d5ff;
+    }
+    .attach-icon {
+      font-size: 22px;
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+    .attach-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .attach-name {
+      font-size: 13px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .attach-meta {
+      font-size: 11px;
+      color: #999;
+      margin-top: 2px;
+    }
+    .attach-download {
+      color: #1890ff;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-left: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .attach-download:hover {
+      color: #40a9ff;
+    }
+    /* 消息通知 */
+    .notify-wrap { position: relative; cursor: pointer; }
+    .notify-icon { font-size: 18px; color: #666; transition: color .2s; }
+    .notify-wrap:hover .notify-icon { color: #1890ff; }
+    .notify-badge {
+      position: absolute; top: -4px; right: -6px;
+      min-width: 16px; height: 16px; background: #f52222;
+      border-radius: 8px; color: #fff; font-size: 10px;
+      line-height: 16px; text-align: center; padding: 0 4px;
+    }
+    .notify-panel {
+      display: none; position: absolute; top: 36px; right: -40px;
+      width: 300px; background: #fff; border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.14); z-index: 999; overflow: hidden;
+    }
+    .notify-panel.show { display: block; }
+    .np-header {
+      padding: 12px 16px; font-size: 14px; font-weight: 600; color: #333;
+      border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center;
+    }
+    .np-header .np-clear { font-size: 12px; color: #1890ff; cursor: pointer; font-weight: 400; }
+    .np-list { max-height: 260px; overflow-y: auto; }
+    .np-item {
+      padding: 10px 16px; border-bottom: 1px solid #f5f5f5; cursor: pointer;
+      transition: background .15s;
+    }
+    .np-item:hover { background: #fafafa; }
+    .np-item .np-title { font-size: 13px; color: #333; margin-bottom: 3px; }
+    .np-item .np-time { font-size: 11px; color: #bbb; }
+    .np-item.unread .np-title::before {
+      content: ''; display: inline-block; width: 6px; height: 6px;
+      background: #f52222; border-radius: 50%; margin-right: 6px; vertical-align: middle;
+    }
+    .np-empty { padding: 30px 0; text-align: center; color: #bbb; font-size: 13px; }
+    .page { flex: 1; padding: 12px; overflow-y: auto; background: #f5f6f9; }
+    /* ===== 卡片 ===== */
+    .card {
+      margin: 10px 0; padding: 14px 18px; border-radius: 6px; background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .card:first-child { margin-top: 0; }
+    .card:last-child { margin-bottom: 0; }
+    .card-title { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 12px; padding-left: 10px; border-left: 3px solid #1890ff; }
+    .card-content { padding: 10px; }
+    /* ===== 左右分栏布局 ===== */
+    .row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .row .card {
+      margin: 0;
+      flex: 1;
+    }
+    .card-todo {
+      flex: 3;
+    }
+    .card-notify {
+      flex: 2;
+    }
+    .card-apps .app-item {
+      width: calc(25% - 6px);
+      min-width: 60px;
+    }
+    /* 个人信息面板 */
+    .user-profile { padding: 0; }
+    .profile-header {
+      display: flex; align-items: flex-start; gap: 16px;
+      padding-bottom: 14px; border-bottom: 1px solid #f0f0f0;
+    }
+    .user-avatar-large {
+      width: 72px; height: 72px; border-radius: 6px;
+      background: #1890ff; color: #fff; display: flex;
+      align-items: center; justify-content: center;
+      font-size: 26px; flex-shrink: 0;
+    }
+    .profile-info { flex: 1; }
+    .greeting { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 6px; }
+    .dept-post { font-size: 12px; color: #666; margin-bottom: 5px; }
+    .last-login { font-size: 11px; color: #999; margin-bottom: 6px; }
+    .today-status { font-size: 12px; color: #666; }
+    .today-status .status-rest { color: #f5222d; font-weight: 600; margin: 0 6px; }
+    .today-status .status-normal { color: #52c41a; font-weight: 600; margin: 0 6px; }
+    /* 统计卡片 */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 12px; }
+    .stats-card { border-radius: 4px; padding: 8px 4px; text-align: center; color: #fff; }
+    .stats-card.brown { background: #a07878; }
+    .stats-card.orange { background: #fa8c35; }
+    .stats-card.green { background: #5ad8a6; }
+    .stats-card.green-light { background: #87d68a; }
+    .stats-card.red { background: #f5222d; }
+    .stats-card.blue { background: #4c7dff; }
+    .stats-num { font-size: 18px; font-weight: 700; }
+    .stats-unit { font-size: 11px; }
+    .stats-label { font-size: 10px; margin-top: 2px; }
+    /* ===== 我的应用 ===== */
+    .apps-grid {
+      display: flex; flex-wrap: wrap; padding: 0; gap: 0;
+    }
+    .app-item {
+      display: flex; flex-direction: column; align-items: center;
+      cursor: pointer; margin: 0 6px 6px 0;
+      width: calc(12.5% - 6px); min-width: 80px;
+    }
+    .app-item:hover .app-icon { opacity: 0.8; }
+    .app-icon {
+      width: 52px; height: 52px; border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 22px; color: #fff; transition: opacity .2s;
+    }
+    .app-icon.c1 { background: #f4ae47; }
+    .app-icon.c2 { background: #6f97ff; }
+    .app-icon.c3 { background: #56c7b4; }
+    .app-icon.c4 { background: #ff9350; }
+    .app-title { line-height: 40px; font-size: 14px; font-weight: 400; color: #333; white-space: nowrap; }
+    /* ===== 员工自助 ===== */
+    .self-grid {
+      display: flex; flex-wrap: wrap; padding: 0; gap: 8px;
+    }
+    .self-item {
+      display: flex; align-items: center; padding: 10px 14px;
+      border-radius: 6px; cursor: pointer; transition: all .2s;
+      width: calc(16.666% - 8px); min-width: 120px;
+    }
+    .self-item:hover { opacity: 0.85; }
+    .self-item.orange { background: rgba(244,174,71,0.06); border: 1px solid rgba(244,174,71,0.08); }
+    .self-item.blue { background: rgba(111,151,255,0.06); border: 1px solid rgba(111,151,255,0.08); }
+    .self-item .s-icon { width: 30px; height: 30px; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+    .self-item.orange .s-icon { color: #f4ae47; }
+    .self-item.blue .s-icon { color: #6f97ff; }
+    .self-item .s-name { margin-left: 16px; font-size: 14px; font-weight: 500; color: #7c7d84; }
+    /* ===== 我的待办 ===== */
+    .todo-tabs { display: flex; border-bottom: 1px solid #e8e8e8; padding: 0; margin-bottom: 8px; }
+    .todo-tab {
+      padding: 10px 20px; cursor: pointer; font-size: 14px; color: #666;
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .2s;
+      position: relative;
+    }
+    .todo-tab:hover { color: #1890ff; }
+    .todo-tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .todo-tab .badge {
+      position: absolute; top: 2px; right: 4px;
+      min-width: 16px; height: 16px; background: #f52222;
+      border-radius: 8px; color: #fff; font-size: 10px;
+      line-height: 16px; text-align: center; padding: 0 4px;
+    }
+    .todo-grid {
+      display: flex; flex-direction: column; padding: 0;
+    }
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0f0f0;
+      background: #fff;
+      border-radius: 0;
+      min-height: auto;
+      cursor: pointer;
+      transition: background .15s;
+      position: relative;
+    }
+    .todo-item:last-child { border-bottom: none; }
+    .todo-item:hover { background: #fafafa; box-shadow: none; }
+    .todo-title {
+      flex: 1;
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0;
+      padding-right: 16px;
+    }
+    .todo-user { width: 80px; text-align: center; font-size: 13px; color: #666; font-weight: 400; margin-bottom: 0; }
+    .todo-time { width: 160px; text-align: center; font-size: 13px; color: #999; font-weight: 400; }
+    .todo-link {
+      position: static;
+      width: 60px;
+      text-align: right;
+      color: #1890ff;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .todo-link:hover { text-decoration: underline; }
+    .empty-tip { text-align: center; color: #999; padding: 40px; font-size: 14px; }
+    /* ===== 合同查阅弹窗 ===== */
+    .contract-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.45); z-index: 3000; align-items: center; justify-content: center;
+    }
+    .contract-overlay.show { display: flex; }
+    .contract-modal {
+      width: 90vw; max-width: 1200px; height: 85vh; background: #fff; border-radius: 8px;
+      display: flex; flex-direction: column; box-shadow: 0 8px 40px rgba(0,0,0,0.2);
+    }
+    .contract-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; background: #1890ff; color: #fff; border-radius: 8px 8px 0 0;
+      height: 48px; flex-shrink: 0;
+    }
+    .contract-modal-header h3 { font-size: 16px; font-weight: 600; margin: 0; }
+    .contract-header-actions { display: flex; align-items: center; gap: 12px; }
+    .btn-agree {
+      background: #fff; color: #1890ff; border: none; padding: 6px 20px; border-radius: 4px;
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s;
+    }
+    .btn-agree:hover { background: #e6f7ff; }
+    .contract-modal-close {
+      background: none; border: none; color: #fff; font-size: 20px; cursor: pointer;
+      line-height: 1; padding: 4px; transition: opacity .2s;
+    }
+    .contract-modal-close:hover { opacity: 0.7; }
+    .contract-modal-body { display: flex; flex: 1; overflow: hidden; }
+    .contract-sidebar {
+      width: 220px; border-right: 1px solid #e8e8e8; padding: 20px 16px; flex-shrink: 0;
+      overflow-y: auto; background: #fafafa;
+    }
+    .contract-sidebar-icon {
+      width: 64px; height: 64px; border-radius: 8px; background: #e6f7ff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; margin: 0 auto 12px; color: #1890ff;
+    }
+    .contract-sidebar-title { text-align: center; font-size: 15px; font-weight: 600; color: #333; margin-bottom: 16px; }
+    .contract-sidebar-info { font-size: 12px; color: #666; line-height: 2; }
+    .contract-sidebar-info .si-label { color: #999; display: inline-block; width: 80px; }
+    .contract-sidebar-info .si-value { color: #333; font-weight: 500; }
+    .contract-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .contract-tabs {
+      display: flex; border-bottom: 1px solid #e8e8e8; padding: 0 20px; flex-shrink: 0; justify-content: space-between; align-items: center;
+    }
+    .contract-tabs-left { display: flex; }
+    .contract-tab {
+      padding: 12px 20px; font-size: 14px; color: #666; cursor: pointer;
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .2s;
+    }
+    .contract-tab:hover { color: #1890ff; }
+    .contract-tab.active { color: #1890ff; border-bottom-color: #1890ff; font-weight: 500; }
+    .contract-tabs-right { display: flex; align-items: center; }
+    .btn-agree {
+      padding: 6px 16px; background: #1890ff; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 13px;
+    }
+    .btn-agree:hover { background: #40a9ff; }
+    .contract-content { flex: 1; overflow-y: auto; padding: 20px; }
+    .contract-panel { display: none; }
+    .contract-panel.active { display: block; }
+    /* 概要信息表格 */
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .summary-table td { padding: 10px 12px; border: 1px solid #e8e8e8; }
+    .summary-table td:nth-child(odd) { background: #fafafa; color: #666; width: 15%; white-space: nowrap; }
+    .summary-table td:nth-child(even) { color: #333; width: 35%; }
+    /* 合同文本 */
+    .contract-text-select { margin-bottom: 16px; }
+    .contract-text-select select {
+      padding: 6px 12px; border: 1px solid #d9d9d9; border-radius: 4px; font-size: 13px; outline: none;
+    }
+    .contract-text-area {
+      font-family: SimSun, serif; font-size: 14px; line-height: 2.2; color: #333;
+      padding: 24px 32px; border: 1px solid #e8e8e8; border-radius: 4px; min-height: 400px;
+    }
+    .contract-text-area h2 { text-align: center; font-size: 20px; margin-bottom: 20px; }
+    .contract-text-area p { margin-bottom: 12px; }
+    .contract-text-area h4 { margin-top: 20px; margin-bottom: 8px; font-size: 15px; }
+    .sign-area { display: flex; justify-content: space-between; margin-top: 40px; }
+    .sign-area > div { flex: 1; }
+    .sign-label { margin-top: 8px; }
+    .e-seal { position: relative; width: 120px; height: 120px; margin-top: 10px; }
+    .e-seal svg { width: 100%; height: 100%; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+
+
+<!-- 合同查阅弹窗 -->
+<div class="contract-overlay" id="contractOverlay">
+  <div class="contract-modal">
+    <div class="contract-modal-header">
+      <h3>合同查阅</h3>
+      <div class="contract-header-actions">
+        <button class="contract-modal-close" onclick="closeContractModal()">&times;</button>
+      </div>
+    </div>
+    <div class="contract-modal-body">
+      <div class="contract-sidebar">
+        <div class="contract-sidebar-icon">&#128196;</div>
+        <div class="contract-sidebar-title">劳动合同</div>
+        <div class="contract-sidebar-info">
+          <div><span class="si-label">合同编号：</span><span class="si-value" id="cContractNo">0139-14</span></div>
+          <div><span class="si-label">合同起始日期：</span><span class="si-value" id="cStartDate">2026-07-01</span></div>
+          <div><span class="si-label">合同结束日期：</span><span class="si-value" id="cEndDate">2026-07-31</span></div>
+          <div><span class="si-label">合同期限：</span><span class="si-value" id="cPeriod">1月</span></div>
+          <div><span class="si-label">合同状态：</span><span class="si-value" id="cStatus">无效</span></div>
+          <div><span class="si-label">合同标志：</span><span class="si-value" id="cMark">新签</span></div>
+        </div>
+      </div>
+      <div class="contract-main">
+        <div class="contract-tabs">
+          <div class="contract-tabs-left">
+            <div class="contract-tab active" data-ctab="summary" onclick="switchContractTab('summary')">概要信息</div>
+            <div class="contract-tab" data-ctab="text" onclick="switchContractTab('text')">合同文本</div>
+          </div>
+          <div class="contract-tabs-right">
+            <button class="btn-agree" onclick="alert('同意')">同意</button>
+          </div>
+        </div>
+        <div class="contract-content">
+          <div class="contract-panel active" id="contractPanelSummary">
+            <table class="summary-table">
+              <tr><td>人员类别</td><td>正式人员</td><td>合同编号</td><td>0139-14</td></tr>
+              <tr><td>签订次数</td><td>1</td><td>审批状态</td><td>通过</td></tr>
+              <tr><td>人员姓名</td><td>黄成</td><td>合同状态</td><td>无效</td></tr>
+              <tr><td>试用期限</td><td>0月</td><td>合同期限</td><td>1月</td></tr>
+              <tr><td>合同类型</td><td>固定期限合同</td><td>合同签订单位</td><td>大连中远海运重有...</td></tr>
+              <tr><td>工时制度</td><td>标准工时制</td><td>表内容分类</td><td>&mdash;</td></tr>
+              <tr><td>试用开始日期</td><td>&mdash;</td><td>试用结束日期</td><td>&mdash;</td></tr>
+              <tr><td>合同签订日期</td><td>2024-01-02</td><td>合同起始日期</td><td>2026-07-01</td></tr>
+              <tr><td>合同终止日期</td><td>2026-07-31</td><td>合同年限</td><td>0年</td></tr>
+              <tr><td>备注</td><td>&mdash;</td><td>2008年后签订次数</td><td>1</td></tr>
+              <tr><td>合同附件</td><td>&mdash;</td><td>电子签签署状态</td><td>未签署</td></tr>
+              <tr><td>部门</td><td>人力资源部11</td><td>合同标志</td><td>新签</td></tr>
+              <tr><td>员工编号</td><td>0139</td><td>报表名称</td><td>&mdash;</td></tr>
+              <tr><td>附件</td><td>&mdash;</td><td>合同文件</td><td>&mdash;</td></tr>
+            </table>
+          </div>
+          <div class="contract-panel" id="contractPanelText">
+            <div class="contract-text-area">
+              <h2>劳动合同书</h2>
+              <p>甲方（用人单位）：大连中远海运重工有限公司  法定代表人：林昆</p>
+              <p>地址：辽宁省大连市甘井子区大连湾街道</p>
+              <p>乙方（劳动者）：张伟  身份证号：210200199001011234</p>
+              <p>地址：辽宁省大连市沙河口区星海广场</p>
+              <p>根据《中华人民共和国劳动法》和《中华人民共和国劳动合同法》及有关法律法规，甲乙双方在平等自愿、协商一致的基础上，签订本劳动合同，共同遵守。</p>
+              <p><b>一、合同期限</b></p>
+              <p>本合同为固定期限劳动合同，自2024年03月01日起至2027年02月28日止，共计36个月。其中试用期自2024年03月01日起至2024年05月31日止，共计3个月。</p>
+              <p><b>二、工作内容和工作地点</b></p>
+              <p>乙方同意根据甲方工作需要，担任船舶装配工岗位（工种）工作。乙方的工作地点为辽宁省大连市甘井子区大连湾街道。</p>
+              <p><b>三、工作时间和休息休假</b></p>
+              <p>甲方安排乙方执行标准工时制度，每日工作时间不超过八小时，平均每周工作时间不超过四十小时。甲方应保证乙方每周至少休息一日。</p>
+              <p><b>四、劳动报酬</b></p>
+              <p>甲方每月15日前以货币形式支付乙方工资，月工资为人民币8500元。试用期工资为人民币6800元。</p>
+              <p><b>五、社会保险和福利待遇</b></p>
+              <p>甲方依法为乙方缴纳养老保险、医疗保险、失业保险、工伤保险和生育保险。乙方患病或非因工负伤的医疗待遇按照国家和地方有关规定执行。</p>
+              <p><b>六、劳动争议处理</b></p>
+              <p>因履行本合同发生的劳动争议，双方应协商解决；协商不成的，可以向劳动争议仲裁委员会申请仲裁。</p>
+              <div class="sign-area">
+                <div>
+                  <div style="display: flex; align-items: flex-start;">
+                    <div style="flex: 1;">
+                      甲方（盖章）：<br><br>
+                      <div class="sign-label">法定代表人（签字）：</div>
+                      <div class="sign-label">日期：2024年03月01日</div>
+                    </div>
+                    <div class="e-seal"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="none" stroke="#d42a2a" stroke-width="4"/><circle cx="100" cy="100" r="82" fill="none" stroke="#d42a2a" stroke-width="1.5"/><path id="sealArc" d="M 30,100 A 70,70 0 0,1 170,100" fill="none"/><text font-size="18" fill="#d42a2a" font-weight="bold" font-family="SimSun,serif"><textPath href="#sealArc" startOffset="50%" text-anchor="middle">大连中远海运重工有限公司</textPath></text><polygon points="100,60 104,72 117,72 107,80 111,93 100,85 89,93 93,80 83,72 96,72" fill="#d42a2a"/><text x="100" y="130" text-anchor="middle" font-size="13" fill="#d42a2a" font-family="SimSun,serif">合同专用章</text><text x="100" y="155" text-anchor="middle" font-size="10" fill="#d42a2a" font-family="SimSun,serif">210200000000</text></svg></div>
+                  </div>
+                </div>
+                <div>
+                  乙方（签字）：<br><br>
+                  <div class="sign-label">日期：2024年03月01日</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 岗位说明书抽屉 -->
+<div class="drawer-overlay" id="jobDrawerOverlay" onclick="closeJobDrawer()"></div>
+<div class="drawer-panel" id="jobDrawerPanel">
+  <div class="drawer-header">
+    <span class="drawer-title">岗位说明书</span>
+    <span class="drawer-close" onclick="closeJobDrawer()">&#10005;</span>
+  </div>
+  <div class="drawer-tabs" id="jobDrawerTabs">
+    <div class="drawer-tab active" onclick="switchJobTab(0)">岗位职责</div>
+    <div class="drawer-tab" onclick="switchJobTab(1)">任职资格</div>
+    <div class="drawer-tab" onclick="switchJobTab(2)">任职要求</div>
+  </div>
+  <div class="drawer-body">
+    <div class="tab-panel active" id="jobTab0">
+      <h4>岗位职责</h4>
+      <ul>
+        <li>协助总经理制定公司发展战略、经营计划及各项管理制度，并推动落实执行。</li>
+        <li>分管公司人力资源、行政后勤等日常运营管理工作，确保各项业务有序开展。</li>
+        <li>负责公司组织结构的优化调整，提升组织效能与团队协作能力。</li>
+        <li>主持或参与公司重大项目的决策与推进，协调解决跨部门问题。</li>
+        <li>定期向总经理汇报分管领域的工作进展，提出改进建议和方案。</li>
+        <li>负责公司人才梯队建设，推动关键岗位的人才培养与储备。</li>
+        <li>代表公司出席外部商务活动，维护与政府、客户及合作伙伴的良好关系。</li>
+      </ul>
+      <div class="attach-section">
+        <div class="attach-section-title">附件（3）</div>
+        <div class="attach-list">
+          <div class="attach-item" onclick="downloadAttach('副总经理岗位职责说明书_v2.3.pdf', '2.8 MB')">
+            <span class="attach-icon">&#128196;</span>
+            <div class="attach-info">
+              <div class="attach-name">副总经理岗位职责说明书_v2.3.pdf</div>
+              <div class="attach-meta">PDF · 2.8 MB · 2026-03-15</div>
+            </div>
+            <span class="attach-download">&#11123; 下载</span>
+          </div>
+          <div class="attach-item" onclick="downloadAttach('副总经理工作手册.docx', '1.5 MB')">
+            <span class="attach-icon">&#128196;</span>
+            <div class="attach-info">
+              <div class="attach-name">副总经理工作手册.docx</div>
+              <div class="attach-meta">DOCX · 1.5 MB · 2026-02-20</div>
+            </div>
+            <span class="attach-download">&#11123; 下载</span>
+          </div>
+          <div class="attach-item" onclick="downloadAttach('组织架构与岗位权责表.xlsx', '856 KB')">
+            <span class="attach-icon">&#128196;</span>
+            <div class="attach-info">
+              <div class="attach-name">组织架构与岗位权责表.xlsx</div>
+              <div class="attach-meta">XLSX · 856 KB · 2026-01-08</div>
+            </div>
+            <span class="attach-download">&#11123; 下载</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tab-panel" id="jobTab1">
+      <h4>任职资格</h4>
+      <ul>
+        <li>学历要求：本科及以上学历，管理学、经济学、人力资源等相关专业优先。</li>
+        <li>工作经验：10年以上大型企业或集团化公司管理工作经验，5年以上同岗位任职经历。</li>
+        <li>专业知识：熟悉现代企业管理制度、劳动法律法规及人力资源管理各模块。</li>
+        <li>技能要求：具备优秀的战略规划能力、团队领导力和跨部门沟通协调能力。</li>
+        <li>资质证书：持有高级人力资源管理师或相关中高级职业资格证书者优先。</li>
+        <li>年龄要求：35-50岁，条件优秀者可适当放宽。</li>
+      </ul>
+    </div>
+    <div class="tab-panel" id="jobTab2">
+      <h4>任职要求</h4>
+      <ul>
+        <li>政治立场坚定，具有良好的职业道德和敬业精神，认同公司企业文化。</li>
+        <li>具备较强的抗压能力和应变能力，能够适应高强度、快节奏的工作环境。</li>
+        <li>具备全局观念和战略思维，能够统筹兼顾、科学决策。</li>
+        <li>具有良好的文字功底和语言表达能力，能够独立完成各类报告和方案撰写。</li>
+        <li>熟练使用办公软件及相关管理工具，具备基本的数据分析能力。</li>
+        <li>身体健康，能够适应经常性出差及加班工作安排。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 主内容 ========== -->
+<div class="main">
+  <!-- 顶栏 -->
+  <div class="header">
+    <div class="header-left">
+      <span class="org-name">中远海运重工股份有限公司</span>
+      <span class="emp-no">工号：HR001</span>
+      
+    </div>
+    <div class="header-right">
+      <!-- 菜单搜索 -->
+      <div class="menu-search-wrap">
+        <input class="menu-search-input" id="menuSearchInput" type="text" placeholder="搜索菜单..." autocomplete="off" oninput="onMenuSearch(this.value)" onfocus="onMenuSearch(this.value)">
+        <span class="menu-search-icon">&#128269;</span>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <!-- 消息通知 -->
+      <div class="notify-wrap" id="notifyWrap" onclick="toggleNotify(event)">
+        <span class="notify-icon">&#128276;</span>
+        <span class="notify-badge" id="notifyBadge">3</span>
+        <div class="notify-panel" id="notifyPanel">
+          <div class="np-header"><span>消息通知</span><span class="np-clear" onclick="clearNotify(event)">全部已读</span></div>
+          <div class="np-list" id="notifyList"></div>
+        </div>
+      </div>
+      <!-- 用户信息 + 头像下拉 -->
+      <div class="uinfo">
+        <span>管理员</span>
+        <div class="avatar-wrap">
+          <div class="uavatar" onclick="toggleAvatarMenu(event)">管</div>
+          <div class="avatar-menu" id="avatarMenu">
+            <div class="am-item" onclick="onAvatarAction('profile')">&#128100; 个人中心</div>
+            <div class="am-item" onclick="onAvatarAction('manual')">&#128214; 操作手册</div>
+            <div class="am-divider"></div>
+            <div class="am-item danger" onclick="onAvatarAction('logout')">&#128682; 退出系统</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页面 -->
+  <div class="page">
+    <!-- 我的待办 + 消息通知 并排 -->
+    <div class="row">
+      <div class="card card-todo">
+        <div class="card-title">我的待办</div>
+        <div class="todo-tabs" id="todoTabs"></div>
+        <div class="todo-grid" id="todoGrid"></div>
+      </div>
+      <div class="card card-notify">
+        <div class="card-title">个人信息</div>
+        <div class="user-profile">
+          <div class="profile-header">
+            <div class="user-avatar-large">管</div>
+            <div class="profile-info">
+              <div class="dept-post">部门：总经办    岗位：副总经理<span class="job-desc-link" onclick="openJobDrawer()">岗位说明书</span></div>
+              <div class="last-login">上次登录：2026年 8月 12日(星期三) 20:23</div>
+              <div class="today-status">今日 <span class="status-rest">休息</span> 出勤 <span class="status-normal">正常</span> 打卡</div>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stats-card brown"><span class="stats-num">47</span><span class="stats-unit">次</span><div class="stats-label">工资发放次数</div></div>
+            <div class="stats-card orange"><span class="stats-num">10</span><span class="stats-unit">次</span><div class="stats-label">请假总次数</div></div>
+            <div class="stats-card green"><span class="stats-num">0</span><span class="stats-unit">次</span><div class="stats-label">本月申请总次数</div></div>
+            <div class="stats-card green-light"><span class="stats-num">0</span><span class="stats-unit">次</span><div class="stats-label">被催办次数</div></div>
+            <div class="stats-card red"><span class="stats-num">0</span><span class="stats-unit">天</span><div class="stats-label">本年剩余年假天数</div></div>
+            <div class="stats-card blue"><span class="stats-num">0</span><span class="stats-unit">小时</span><div class="stats-label">截止当前已加班小时数</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 我的应用 -->
+    <div class="card">
+      <div class="card-title">我的应用</div>
+      <div class="apps-grid" id="appsGrid"></div>
+    </div>
+
+    <!-- 员工自助 -->
+    <div class="card">
+      <div class="card-title">员工自助</div>
+      <div class="self-grid" id="selfGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== 我的应用模块数据 =====
+var appModules = [
+  { name: '组织', icon: '&#127970;', color: 'c1', page: '组织' },
+  { name: '员工', icon: '&#128101;', color: 'c3', page: '员工' },
+  { name: '招聘', icon: '&#128188;', color: 'c2', page: '招聘' },
+  { name: '假勤', icon: '&#128197;', color: 'c4', page: '假勤' },
+  { name: '绩效', icon: '&#127942;', color: 'c1', page: '绩效' },
+  { name: '薪酬', icon: '&#128176;', color: 'c2', page: '薪酬' },
+  { name: '报表', icon: '&#128202;', color: 'c3', page: '报表' },
+  { name: '流程', icon: '&#128260;', color: 'c4', page: '流程' }
+];
+
+// ===== 员工自助数据 =====
+var selfServices = [
+  { name: '我的签署', icon: '&#9997;', color: 'orange' },
+  { name: '我的假勤', icon: '&#128197;', color: 'blue' },
+  { name: '离职', icon: '&#128682;', color: 'orange' },
+  { name: '开证明', icon: '&#128196;', color: 'blue' },
+  { name: '新增证书', icon: '&#127941;', color: 'orange' },
+  { name: '我的绩效', icon: '&#127942;', color: 'blue' },
+  { name: '我的工资', icon: '&#128176;', color: 'orange' },
+  { name: '我的审批', icon: '&#128203;', color: 'blue' },
+  { name: '我的档案', icon: '&#128451;', color: 'orange' },
+  { name: '自助申请', icon: '&#128221;', color: 'blue' },
+  { name: '我的招聘', icon: '&#128188;', color: 'orange' },
+  { name: '操作手册', icon: '&#128214;', color: 'blue' }
+];
+
+// ===== 我的待办数据 =====
+var todoCategories = [
+  { key: '', label: '全部', count: 6 },
+  { key: 'shenpi', label: '审批', count: 2 },
+  { key: 'yuebao', label: '月报', count: 0 },
+  { key: 'zhaopin', label: '招聘', count: 1 },
+  { key: 'qianshu', label: '签署', count: 1 },
+  { key: 'ruzhi', label: '入职', count: 1 },
+  { key: 'gongzi', label: '工资', count: 0 },
+  { key: 'jixiao', label: '绩效', count: 1 }
+];
+
+var todoTasks = [
+  { id: 1, orderName: '刘洋的离职审批', userName: '刘洋', createTime: '2026-07-28 09:30:00', type: 'shenpi' },
+  { id: 2, orderName: '陈伟的入职办理', userName: '陈伟', createTime: '2026-07-27 14:20:00', type: 'ruzhi' },
+  { id: 3, orderName: '轮机车间7月工资核算审批', userName: '李明', createTime: '2026-07-26 10:15:00', type: 'gongzi' },
+  { id: 4, orderName: '大连重工船舶工程有限公司劳动合同签署', userName: '张建国', createTime: '2026-07-25 16:45:00', type: 'qianshu' },
+  { id: 5, orderName: '涂装车间招聘需求审批', userName: '赵刚', createTime: '2026-07-25 11:00:00', type: 'zhaopin' },
+  { id: 6, orderName: '王强的绩效考核确认', userName: '王强', createTime: '2026-07-24 09:00:00', type: 'jixiao' }
+];
+
+var currentTodoType = '';
+
+// ===== 渲染我的应用 =====
+function renderApps() {
+  var html = '';
+  for (var i = 0; i < appModules.length; i++) {
+    var m = appModules[i];
+    html += '<div class="app-item" onclick="goApp(\'' + m.page + '\')" title="' + m.name + '">';
+    html += '<div class="app-icon ' + m.color + '">' + m.icon + '</div>';
+    html += '<div class="app-title">' + m.name + '</div>';
+    html += '</div>';
+  }
+  document.getElementById('appsGrid').innerHTML = html;
+}
+
+// ===== 渲染员工自助 =====
+function renderSelf() {
+  var html = '';
+  for (var i = 0; i < selfServices.length; i++) {
+    var s = selfServices[i];
+    html += '<div class="self-item ' + s.color + '" title="' + s.name + '">';
+    html += '<div class="s-icon">' + s.icon + '</div>';
+    html += '<div class="s-name">' + s.name + '</div>';
+    html += '</div>';
+  }
+  document.getElementById('selfGrid').innerHTML = html;
+}
+
+// ===== 渲染我的待办 =====
+function renderTodoTabs() {
+  var html = '';
+  for (var i = 0; i < todoCategories.length; i++) {
+    var c = todoCategories[i];
+    var cls = 'todo-tab' + (currentTodoType === c.key ? ' active' : '');
+    html += '<div class="' + cls + '" onclick="switchTodo(\'' + c.key + '\')">';
+    if (c.count > 0) html += '<span class="badge">' + c.count + '</span>';
+    html += c.label + '</div>';
+  }
+  document.getElementById('todoTabs').innerHTML = html;
+}
+
+function renderTodoList() {
+  var filtered = currentTodoType === '' ? todoTasks : todoTasks.filter(function(t) { return t.type === currentTodoType; });
+  if (filtered.length === 0) {
+    document.getElementById('todoGrid').innerHTML = '<div class="empty-tip">暂无数据</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var t = filtered[i];
+    html += '<div class="todo-item" onclick="onTodoView(' + t.id + ',\'' + t.type + '\')">';
+    html += '<div class="todo-title">' + t.orderName + '</div>';
+    html += '<div class="todo-user">' + t.userName + '</div>';
+    html += '<div class="todo-time">' + t.createTime + '</div>';
+    html += '<div class="todo-link">查看 &#9654;</div>';
+    html += '</div>';
+  }
+  document.getElementById('todoGrid').innerHTML = html;
+}
+
+function switchTodo(type) {
+  currentTodoType = type;
+  renderTodoTabs();
+  renderTodoList();
+}
+
+// ===== 应用跳转 =====
+function goApp(page) {
+  var crossMap = {
+    '组织': 'organization/page_组织架构/mage_组织架构管理/index_组织架构管理.html',
+    '员工': 'employee/index_员工概览.html',
+    '招聘': 'recruit/index_招聘概览.html',
+    '假勤': 'attendance/index_假勤概览.html',
+    '绩效': 'performance/index_绩效概览.html',
+    '薪酬': 'compensation/index_薪酬概览.html',
+    '报表': 'report/index_报表概览.html',
+    '流程': 'workflow/index_流程概览.html',
+    '系统': 'system/index_系统概览.html',
+    '基础设施': 'infrastructure/index_基础设施概览.html'
+  };
+  if (crossMap[page]) {
+    window.location.href = crossMap[page];
+  } else {
+    alert(page + ' 模块（示例）');
+  }
+}
+
+// ===== 消息通知数据 =====
+var notifyMessages = [
+  { id: 1, title: '刘洋提交了离职申请，待审批', time: '2026-08-05 09:30', unread: true },
+  { id: 2, title: '7月工资核算已完成', time: '2026-08-04 17:00', unread: true },
+  { id: 3, title: '涂装车间招聘需求已审批通过', time: '2026-08-04 11:20', unread: true },
+  { id: 4, title: '系统将于今晚22:00进行维护升级', time: '2026-08-03 16:00', unread: false },
+  { id: 5, title: '王强的绩效考核已提交', time: '2026-08-03 10:15', unread: false }
+];
+
+// ===== 渲染消息通知列表 =====
+function renderNotifyList() {
+  var list = document.getElementById('notifyList');
+  if (notifyMessages.length === 0) {
+    list.innerHTML = '<div class="np-empty">暂无消息</div>';
+    document.getElementById('notifyBadge').style.display = 'none';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < notifyMessages.length; i++) {
+    var m = notifyMessages[i];
+    html += '<div class="np-item' + (m.unread ? ' unread' : '') + '">';
+    html += '<div class="np-title">' + m.title + '</div>';
+    html += '<div class="np-time">' + m.time + '</div>';
+    html += '</div>';
+  }
+  list.innerHTML = html;
+  var unreadCount = 0;
+  for (var j = 0; j < notifyMessages.length; j++) { if (notifyMessages[j].unread) unreadCount++; }
+  var badge = document.getElementById('notifyBadge');
+  if (unreadCount > 0) { badge.textContent = unreadCount; badge.style.display = ''; }
+  else { badge.style.display = 'none'; }
+}
+
+function toggleNotify(e) {
+  e.stopPropagation();
+  var panel = document.getElementById('notifyPanel');
+  panel.classList.toggle('show');
+  // 关闭头像菜单
+  document.getElementById('avatarMenu').classList.remove('show');
+}
+
+function clearNotify(e) {
+  e.stopPropagation();
+  for (var i = 0; i < notifyMessages.length; i++) { notifyMessages[i].unread = false; }
+  renderNotifyList();
+}
+
+// ===== 头像下拉菜单 =====
+function toggleAvatarMenu(e) {
+  e.stopPropagation();
+  var menu = document.getElementById('avatarMenu');
+  menu.classList.toggle('show');
+  // 关闭通知面板
+  document.getElementById('notifyPanel').classList.remove('show');
+}
+
+function onAvatarAction(action) {
+  document.getElementById('avatarMenu').classList.remove('show');
+  if (action === 'profile') {
+    alert('个人中心（示例）');
+  } else if (action === 'manual') {
+    alert('操作手册（示例）');
+  } else if (action === 'logout') {
+    if (confirm('确认退出系统？')) { alert('已退出系统（示例）'); }
+  }
+}
+
+// ===== 合同查阅弹窗 =====
+function onTodoView(id, type) {
+  if (type === 'qianshu') {
+    openContractModal(id);
+  } else {
+    var task = todoTasks.find(function(t) { return t.id === id; });
+    alert('查看：' + (task ? task.orderName : ''));
+  }
+}
+function openContractModal(taskId) {
+  document.getElementById('contractOverlay').classList.add('show');
+  switchContractTab('summary');
+}
+function closeContractModal() {
+  document.getElementById('contractOverlay').classList.remove('show');
+}
+function switchContractTab(tab) {
+  document.querySelectorAll('.contract-tab').forEach(function(el) { el.classList.remove('active'); });
+  document.querySelector('.contract-tab[data-ctab="' + tab + '"]').classList.add('active');
+  document.getElementById('contractPanelSummary').classList.toggle('active', tab === 'summary');
+  document.getElementById('contractPanelText').classList.toggle('active', tab === 'text');
+}
+function onContractAgree() {
+  if (confirm('确认同意该合同签署？')) {
+    alert('已同意合同签署！');
+    closeContractModal();
+  }
+}
+
+// ===== 岗位说明书抽屉 =====
+function openJobDrawer() {
+  document.getElementById('jobDrawerOverlay').classList.add('show');
+  document.getElementById('jobDrawerPanel').classList.add('show');
+}
+
+function closeJobDrawer() {
+  document.getElementById('jobDrawerOverlay').classList.remove('show');
+  document.getElementById('jobDrawerPanel').classList.remove('show');
+}
+
+function switchJobTab(index) {
+  var tabs = document.querySelectorAll('#jobDrawerTabs .drawer-tab');
+  var panels = document.querySelectorAll('#jobDrawerPanel .tab-panel');
+  for (var i = 0; i < tabs.length; i++) {
+    if (i === index) {
+      tabs[i].classList.add('active');
+      panels[i].classList.add('active');
+    } else {
+      tabs[i].classList.remove('active');
+      panels[i].classList.remove('active');
+    }
+  }
+}
+
+function downloadAttach(fileName, size) {
+  alert('开始下载：' + fileName + '（' + size + '）');
+}
+
+// ===== 点击页面其他区域关闭弹出层 =====
+document.addEventListener('click', function() {
+  document.getElementById('avatarMenu').classList.remove('show');
+  document.getElementById('notifyPanel').classList.remove('show');
+  document.getElementById('searchResults').classList.remove('show');
+});
+document.getElementById('contractOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeContractModal();
+});
+
+// ===== 初始化渲染 =====
+renderApps();
+renderSelf();
+renderTodoTabs();
+renderTodoList();
+renderNotifyList();
+</script>
+<script>
+// 首页加载菜单
+(function(){
+  var s = document.createElement('script');
+  s.src = './menu.js';
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>

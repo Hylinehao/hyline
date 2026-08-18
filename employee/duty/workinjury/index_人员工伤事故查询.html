@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人员工伤事故查询</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background: #f0f2f5; height: 100vh; overflow: hidden; color: #333; font-size: 13px; display: flex !important; flex-direction: row !important; }
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-width: 0; }
+
+    /* ===== 筛选区 ===== */
+    .filter-bar { background: #fff; padding: 16px 16px 12px; border-bottom: 1px solid #f0f0f0; flex-shrink: 0; }
+    .filter-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #666; white-space: nowrap; }
+    .filter-row input[type="text"],
+    .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; height: 32px; font-family: inherit; background: #fff; min-width: 160px; }
+    .filter-row input[type="text"]:focus,
+    .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .filter-row select { color: #bbb; }
+
+    /* ===== 按钮 ===== */
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; color: #333; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+
+    /* ===== 表格区 ===== */
+    .table-area { flex: 1; overflow: auto; background: #fff; margin: 0; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 3200px; }
+    .tbl thead { position: sticky; top: 0; z-index: 10; }
+    .tbl th { background: #fafafa; padding: 8px 6px; text-align: center; border: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl th.ro-header { background: #ffe066; }
+    .tbl td { padding: 6px 6px; border: 1px solid #e8e8e8; color: #555; text-align: center; }
+    .tbl td.ro-cell { background: #fffbe6; }
+    .tbl tr:hover td { background: #f5f7fa; }
+    .tbl tr:hover td.ro-cell { background: #fff8cc; }
+    .empty-row td { text-align: center; color: #bbb; padding: 60px 0; font-size: 14px; }
+
+    /* ===== 分页 ===== */
+    .pager-bar { background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid #f0f0f0; flex-shrink: 0; }
+    .pg-info { font-size: 13px; color: #666; }
+    .pg-info b { color: #333; }
+    .pg-controls { display: flex; align-items: center; gap: 6px; }
+    .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pg-input { width: 40px; text-align: center; border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 6px; font-size: 13px; outline: none; }
+    .pg-input:focus { border-color: #1890ff; }
+    .pg-size { border: 1px solid #d9d9d9; border-radius: 4px; padding: 4px 8px; font-size: 13px; outline: none; }
+
+    /* ===== 标签 ===== */
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .tag-green { background: #f6ffed; color: #52c41a; }
+    .tag-red { background: #fff2f0; color: #ff4d4f; }
+    .tag-orange { background: #fff7e6; color: #fa8c16; }
+    .tag-gray { background: #f5f5f5; color: #999; }
+
+    /* ===== 操作链接 ===== */
+    .btn-link { border: none; background: none; color: #1890ff; padding: 2px 6px; cursor: pointer; font-size: 13px; text-decoration: none; }
+    .btn-link:hover { color: #40a9ff; text-decoration: underline; }
+
+
+
+    /* ===== 编辑弹窗 ===== */
+    .edit-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.45); z-index: 1200; justify-content: center; align-items: center; }
+    .edit-overlay.show { display: flex; }
+    .edit-dialog { background: #fff; border-radius: 4px; width: 95%; max-width: 900px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); max-height: 90vh; display: flex; flex-direction: column; }
+    .edit-dialog .edit-header { padding: 12px 16px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
+    .edit-dialog .edit-header h3 { font-size: 15px; font-weight: 500; color: #333; }
+    .edit-dialog .edit-header button { border: none; background: none; font-size: 18px; cursor: pointer; color: #999; }
+    .edit-dialog .edit-header button:hover { color: #333; }
+    .edit-dialog .edit-body { padding: 0; overflow-y: auto; flex: 1; }
+    .edit-panel { border-bottom: 1px solid #e8e8e8; }
+    .edit-panel:last-child { border-bottom: none; }
+    .edit-panel-header { background: #e6f0ff; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    .edit-panel-header h4 { font-size: 13px; font-weight: 500; color: #1a5fb4; margin: 0; }
+    .edit-panel-header .arrow { font-size: 12px; color: #1a5fb4; transition: transform .2s; }
+    .edit-panel-header .arrow.collapsed { transform: rotate(-90deg); }
+    .edit-panel-body { padding: 12px 16px; background: #fff; }
+    .edit-panel-body.collapsed { display: none; }
+    .edit-row { display: flex; align-items: center; margin-bottom: 10px; gap: 0; }
+    .edit-row:last-child { margin-bottom: 0; }
+    .edit-field { display: flex; align-items: center; flex: 1; min-width: 0; }
+    .edit-field label { font-size: 13px; color: #333; white-space: nowrap; min-width: 72px; text-align: right; padding-right: 8px; }
+    .edit-field label .req { color: #ff4d4f; margin-right: 2px; }
+    .edit-field input, .edit-field select, .edit-field textarea { border: 1px solid #d9d9d9; border-radius: 3px; padding: 4px 8px; font-size: 13px; outline: none; height: 28px; font-family: inherit; background: #e8e8e8; }
+    .edit-field input:focus, .edit-field select:focus, .edit-field textarea:focus { border-color: #1890ff; }
+    .edit-field input[readonly] { background: #e8e8e8; color: #333; }
+    .edit-field textarea { height: auto; min-height: 80px; resize: vertical; }
+    .edit-field .fi { flex: 1; min-width: 0; }
+    .edit-field .fi input, .edit-field .fi select { width: 100%; box-sizing: border-box; }
+    .edit-field .file-link { color: #1890ff; text-decoration: none; font-size: 13px; }
+    .edit-field .file-link:hover { text-decoration: underline; }
+    .edit-dialog .edit-footer { padding: 12px 16px; border-top: 1px solid #e8e8e8; display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+<div class="main">
+
+  <!-- 筛选区 -->
+  <div class="filter-bar">
+    <div class="filter-row">
+      <label>姓名</label>
+      <input type="text" placeholder="请输入姓名">
+      <label>工号</label>
+      <input type="text" placeholder="请输入工号">
+      <label>部门</label>
+      <input type="text" placeholder="请输入部门">
+      <label>保险类型</label>
+      <select><option value="">请选择</option><option>五险</option><option>商业险</option><option>五险一金</option></select>
+      <label>员工状态</label>
+      <select><option value="">请选择</option><option>在职员工</option><option>不宜务工</option><option>系统离厂</option><option>离厂</option><option>其他原因出</option></select>
+      <label>劳动能力鉴定等级</label>
+      <select><option value="">请选择</option><option>九级</option><option>十级</option><option>工亡</option><option>不够定级标准</option><option>放弃评残</option></select>
+      <label>是否理赔完毕</label>
+      <select><option value="">请选择</option><option>是</option><option>否</option></select>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-primary" onclick="doSearch()">🔍 搜索</button>
+        <button class="btn" onclick="doReset()">↻ 重置</button>
+        <button class="btn">📤 导出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 表格区 -->
+  <div class="table-area">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th class="ro-header">姓名</th>
+          <th class="ro-header">工号</th>
+          <th class="ro-header">部门</th>
+          <th class="ro-header">保险类型（事故发生时）</th>
+          <th class="ro-header">工伤发生时间</th>
+          <th class="ro-header">员工状态</th>
+          <th class="ro-header">工伤事故申报单</th>
+          <th>工伤认定时间</th>
+          <th>认定工伤决定书</th>
+          <th>劳动能力鉴定决定时间</th>
+          <th>劳动能力鉴定决定书</th>
+          <th>劳动能力鉴定等级</th>
+          <th>商业险理赔金额</th>
+          <th>应赔付额度</th>
+          <th>实际赔付额度</th>
+          <th>赔付协议</th>
+          <th>赔付时间</th>
+          <th>支付凭证</th>
+          <th>是否理赔完毕</th>
+          <th>备注</th>
+          <th>商业险是否报案</th>
+          <th>商业险是否理赔</th>
+          <th>商业险报案时间</th>
+          <th>商业险理赔时间</th>
+          <th>商业险材料邮寄时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- 分页 -->
+  <div class="pager-bar">
+    <div class="pg-info">共 <b id="totalCount">0</b> 条</div>
+    <div class="pg-controls">
+      <select class="pg-size" id="pageSize" onchange="changePageSize()">
+        <option value="20">20条/页</option>
+        <option value="50">50条/页</option>
+        <option value="100">100条/页</option>
+      </select>
+      <button class="pg-btn" onclick="goPage('prev')">&lt;</button>
+      <button class="pg-btn active" onclick="goPage(1)">1</button>
+      <button class="pg-btn" onclick="goPage('next')">&gt;</button>
+      <span style="margin-left:8px;color:#666;">前往</span>
+      <input class="pg-input" type="text" id="pgJump" value="1">
+      <span style="color:#666;">页</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var allData = [
+  {name:'甄丽义',no:'23116283',dept:'上建工区',insurance:'商业险',injuryDate:'2022/9/22',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2023/1/17',recogDoc:'1个附件',assessDate:'2023/4/25',assessDoc:'1个附件',assessLevel:'九级',claimAmt:'180000',payableAmt:'',actualAmt:'180000',agreeDoc:'1个附件',payDate:'2023/9/27',payVoucher:'1个附件',claimDone:'是',remark:'仲裁调解书',insReport:'是',insClaim:'是',insReportDate:'2022/9/22',insClaimDate:'2024/2/5',insMailDate:'2023/5/18'},
+  {name:'高树强',no:'23112768',dept:'船体车间',insurance:'五险',injuryDate:'2023/10/20',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2023/11/24',recogDoc:'1个附件',assessDate:'2025/4/10',assessDoc:'1个附件',assessLevel:'九级',claimAmt:'',payableAmt:'0',actualAmt:'0',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'都书晋',no:'23115597',dept:'上建工区',insurance:'五险',injuryDate:'2025/6/6',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2025/8/5',recogDoc:'1个附件',assessDate:'2025/9/29',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'0',actualAmt:'0',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'付强',no:'23010978',dept:'船体车间',insurance:'商业险',injuryDate:'2025/5/16',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2025/7/26',recogDoc:'1个附件',assessDate:'2025/9/9',assessDoc:'1个附件',assessLevel:'九级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'2025/8/12',insMailDate:'2025/6/17'},
+  {name:'王有军',no:'23116227',dept:'电装车间',insurance:'商业险',injuryDate:'2024/9/18',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2024/12/12',recogDoc:'1个附件',assessDate:'2025/2/24',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'150000',payableAmt:'',actualAmt:'150000',agreeDoc:'4个附件',payDate:'',payVoucher:'2个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'李华儒',no:'23088709',dept:'船体车间',insurance:'五险',injuryDate:'2020/2/12',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2020/4/1',recogDoc:'1个附件',assessDate:'2020/7/22',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'57000',agreeDoc:'1个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'马小清',no:'23115690',dept:'船体车间',insurance:'商业险',injuryDate:'2021/12/13',status:'系统离厂',statusTag:'tag-orange',report:'1个附件',recogDate:'2022/3/1',recogDoc:'1个附件',assessDate:'2022/8/15',assessDoc:'1个附件',assessLevel:'不够定级标准',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'于斌',no:'23117367',dept:'轮机车间',insurance:'商业险',injuryDate:'2024/4/4',status:'系统离厂',statusTag:'tag-orange',report:'1个附件',recogDate:'2024/5/30',recogDoc:'1个附件',assessDate:'2024/6/3',assessDoc:'1个附件',assessLevel:'放弃评残',claimAmt:'',payableAmt:'0',actualAmt:'0',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'2024/4/8',insMailDate:''},
+  {name:'于美华',no:'23112755',dept:'船体车间',insurance:'五险',injuryDate:'2016/10/11',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2016/12/8',recogDoc:'1个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'工伤鉴定材料丢失',insReport:'否',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'秦振臣',no:'23115349',dept:'船体车间',insurance:'商业险',injuryDate:'2022/2/10',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2022/11/28',recogDoc:'1个附件',assessDate:'2023/5/4',assessDoc:'1个附件',assessLevel:'不够定级标准',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'张洪志',no:'23117843',dept:'轮机车间',insurance:'商业险',injuryDate:'2024/10/4',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2024/12/12',recogDoc:'1个附件',assessDate:'2025/3/20',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'130000',payableAmt:'',actualAmt:'130000',agreeDoc:'2个附件',payDate:'',payVoucher:'2个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'程广玉',no:'23113102',dept:'结构工区',insurance:'五险',injuryDate:'2023/11/28',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2024/1/17',recogDoc:'1个附件',assessDate:'2024/4/15',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'1个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'赵信超',no:'23100542',dept:'上建工区新光彩',insurance:'五险',injuryDate:'2017/11/22',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2017/12/27',recogDoc:'1个附件',assessDate:'2018/6/8',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'0',payableAmt:'70443.12',actualAmt:'70000',agreeDoc:'2个附件',payDate:'2024/7/15',payVoucher:'1个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'姜乃瑜',no:'23114865',dept:'机电工区',insurance:'商业险',injuryDate:'2021/3/11',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2021/3/26',recogDoc:'1个附件',assessDate:'2021/6/7',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'73567',payableAmt:'',actualAmt:'73567',agreeDoc:'1个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'商业险直接理赔到个人',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'2021/1/29',insMailDate:''},
+  {name:'黄广胜',no:'23112286',dept:'船体车间',insurance:'商业险',injuryDate:'2015/11/11',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'',recogDoc:'0个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'工伤认定、工伤鉴定材料丢失',insReport:'否',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'刘云岭',no:'23112754',dept:'船体车间新光彩',insurance:'商业险',injuryDate:'2020/2/5',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2020/4/1',recogDoc:'1个附件',assessDate:'2020/12/1',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'110877.75',payableAmt:'',actualAmt:'110877.75',agreeDoc:'1个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'商业险直接理赔到个人',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'2020/2/14',insMailDate:''},
+  {name:'刘贵全',no:'23113979',dept:'上建工区',insurance:'商业险',injuryDate:'2021/9/10',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2022/2/14',recogDoc:'1个附件',assessDate:'2022/7/14',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'随第二次工伤赔付',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'刘海军',no:'23112361',dept:'船体车间',insurance:'五险',injuryDate:'2020/8/29',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2021/1/5',recogDoc:'1个附件',assessDate:'2022/1/7',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'65414.12',agreeDoc:'1个附件',payDate:'2023/9/8',payVoucher:'2个附件',claimDone:'是',remark:'',insReport:'否',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'黄海军',no:'23100076',dept:'轮机车间',insurance:'五险',injuryDate:'2015/4/18',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2015/7/27',recogDoc:'1个附件',assessDate:'2015/10/13',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'210750',payableAmt:'237087',actualAmt:'198835',agreeDoc:'2个附件',payDate:'2024/6/27',payVoucher:'4个附件',claimDone:'是',remark:'前期已支付33835.00元',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'李世明',no:'23113715',dept:'结构工区',insurance:'商业险',injuryDate:'2023/10/17',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2024/1/31',recogDoc:'1个附件',assessDate:'2024/4/1',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'王长成',no:'23089897',dept:'上建工区',insurance:'五险',injuryDate:'2026/7/19',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'',recogDoc:'0个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'第二次视同工亡 无伤残鉴定',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'2024/2/4',insMailDate:''},
+  {name:'巩志勇',no:'23112509',dept:'轮机车间',insurance:'五险',injuryDate:'2024/1/30',status:'系统离厂',statusTag:'tag-orange',report:'1个附件',recogDate:'2024/3/6',recogDoc:'1个附件',assessDate:'',assessDoc:'1个附件',assessLevel:'工亡',claimAmt:'162000',payableAmt:'208111.06',actualAmt:'162000',agreeDoc:'2个附件',payDate:'2026/5/22',payVoucher:'3个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'宋芹',no:'23117257',dept:'涂装车间',insurance:'商业险',injuryDate:'2024/6/22',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2024/10/14',recogDoc:'1个附件',assessDate:'2025/10/29',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'171588.45',payableAmt:'',actualAmt:'171588.45',agreeDoc:'3个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'张广玉',no:'23114900',dept:'机电工区永悦',insurance:'商业险',injuryDate:'2020/11/15',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2021/1/28',recogDoc:'1个附件',assessDate:'2021/4/27',assessDoc:'1个附件',assessLevel:'九级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'否',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'邓昆明',no:'23112783',dept:'搭载工区永悦',insurance:'五险',injuryDate:'2014/3/28',status:'其他原因出',statusTag:'tag-gray',report:'1个附件',recogDate:'2014/5/30',recogDoc:'1个附件',assessDate:'2014/11/6',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'216153',actualAmt:'164000',agreeDoc:'2个附件',payDate:'2024/10/31',payVoucher:'1个附件',claimDone:'是',remark:'迟报工伤，商业险不予理赔',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'2024/6/19',insMailDate:''},
+  {name:'白建成',no:'23113726',dept:'轮机车间',insurance:'商业险',injuryDate:'2022/9/1',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2023/9/5',recogDoc:'1个附件',assessDate:'2023/11/13',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'120000',payableAmt:'144568',actualAmt:'120000',agreeDoc:'1个附件',payDate:'2024/3/12',payVoucher:'1个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'史明雄',no:'23082331',dept:'搭载工区永悦',insurance:'五险',injuryDate:'2016/12/7',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2017/1/12',recogDoc:'1个附件',assessDate:'2017/5/12',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'工伤鉴定材料丢失',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'闫世库',no:'23116731',dept:'轮机车间',insurance:'商业险',injuryDate:'2023/4/2',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2023/6/16',recogDoc:'1个附件',assessDate:'2023/11/20',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'1400',payableAmt:'',actualAmt:'1400',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'商业保险快速处理，未通过工伤认定及评残。工伤事故申报单材料丢失。',insReport:'是',insClaim:'是',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'刘云岭',no:'23112754',dept:'船体车间新光彩',insurance:'商业险',injuryDate:'2018/9/4',status:'不宜务工',statusTag:'tag-red',report:'1个附件',recogDate:'2018/10/11',recogDoc:'1个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'赵艾保',no:'23112173',dept:'船体车间',insurance:'商业险',injuryDate:'2020/7/2',status:'在职员工',statusTag:'tag-green',report:'0个附件',recogDate:'',recogDoc:'0个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'2024/8/8',insMailDate:''},
+  {name:'吕松柏',no:'23081942',dept:'轮机车间',insurance:'五险一金',injuryDate:'2024/7/26',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2024/10/14',recogDoc:'1个附件',assessDate:'2025/1/20',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'114576.8',agreeDoc:'1个附件',payDate:'',payVoucher:'0个附件',claimDone:'是',remark:'',insReport:'否',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'刘中满',no:'23100046',dept:'轮机车间',insurance:'五险',injuryDate:'2026/6/26',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'',recogDoc:'0个附件',assessDate:'',assessDoc:'0个附件',assessLevel:'',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'慕同振',no:'23114908',dept:'船体车间新光彩',insurance:'五险一金',injuryDate:'2020/5/13',status:'离厂',statusTag:'tag-gray',report:'1个附件',recogDate:'2020/7/14',recogDoc:'1个附件',assessDate:'2020/11/5',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''},
+  {name:'周国庆',no:'23113989',dept:'船体车间',insurance:'五险',injuryDate:'2026/3/11',status:'在职员工',statusTag:'tag-green',report:'1个附件',recogDate:'2026/5/26',recogDoc:'1个附件',assessDate:'2026/6/23',assessDoc:'1个附件',assessLevel:'十级',claimAmt:'',payableAmt:'',actualAmt:'',agreeDoc:'0个附件',payDate:'',payVoucher:'0个附件',claimDone:'否',remark:'',insReport:'是',insClaim:'否',insReportDate:'',insClaimDate:'',insMailDate:''}
+];
+var filtered = allData.slice();
+var currentPage = 1;
+var pageSize = 20;
+
+function renderTable() {
+  var total = filtered.length;
+  document.getElementById('totalCount').textContent = total;
+  var start = (currentPage - 1) * pageSize;
+  var pageData = filtered.slice(start, start + pageSize);
+  var html = '';
+  if (pageData.length === 0) {
+    html = '<tr class="empty-row"><td colspan="26">暂无数据</td></tr>';
+  } else {
+    pageData.forEach(function(r) {
+      html += '<tr>'
+        + '<td class="ro-cell"><a href="#" style="color:#1890ff;text-decoration:none;">' + r.name + '</a></td>'
+        + '<td class="ro-cell">' + r.no + '</td>'
+        + '<td class="ro-cell">' + r.dept + '</td>'
+        + '<td class="ro-cell">' + r.insurance + '</td>'
+        + '<td class="ro-cell">' + r.injuryDate + '</td>'
+        + '<td class="ro-cell"><span class="tag ' + r.statusTag + '">' + r.status + '</span></td>'
+        + '<td class="ro-cell"><a href="#" style="color:#1890ff;text-decoration:none;">' + r.report + '</a></td>'
+        + '<td>' + (r.recogDate ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.recogDate + '</a>' : '') + '</td>'
+        + '<td>' + (r.recogDoc ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.recogDoc + '</a>' : '') + '</td>'
+        + '<td>' + (r.assessDate ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.assessDate + '</a>' : '') + '</td>'
+        + '<td>' + (r.assessDoc ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.assessDoc + '</a>' : '') + '</td>'
+        + '<td>' + r.assessLevel + '</td>'
+        + '<td>' + r.claimAmt + '</td>'
+        + '<td>' + r.payableAmt + '</td>'
+        + '<td>' + r.actualAmt + '</td>'
+        + '<td>' + (r.agreeDoc ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.agreeDoc + '</a>' : '') + '</td>'
+        + '<td>' + r.payDate + '</td>'
+        + '<td>' + (r.payVoucher ? '<a href="#" style="color:#1890ff;text-decoration:none;">' + r.payVoucher + '</a>' : '') + '</td>'
+        + '<td>' + r.claimDone + '</td>'
+        + '<td style="text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + (r.remark||'') + '">' + r.remark + '</td>'
+        + '<td>' + r.insReport + '</td>'
+        + '<td>' + r.insClaim + '</td>'
+        + '<td>' + r.insReportDate + '</td>'
+        + '<td>' + r.insClaimDate + '</td>'
+        + '<td>' + r.insMailDate + '</td>'
+        + '<td><a href="#" class="btn-link" onclick="editWorkInjury(\'' + r.no + '\')">编辑</a></td>'
+        + '</tr>';
+    });
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function doSearch() { renderTable(); }
+function doReset() { filtered = allData.slice(); currentPage = 1; renderTable(); }
+function changePageSize() {
+  pageSize = parseInt(document.getElementById('pageSize').value);
+  currentPage = 1;
+  renderTable();
+}
+function goPage(p) {
+  var total = Math.ceil(filtered.length / pageSize) || 1;
+  if (p === 'prev') { if (currentPage > 1) currentPage--; }
+  else if (p === 'next') { if (currentPage < total) currentPage++; }
+  else { currentPage = parseInt(p); }
+  renderTable();
+}
+
+renderTable();
+</script>
+
+<!-- 编辑弹窗 -->
+<div class="edit-overlay" id="editModal">
+  <div class="edit-dialog">
+    <div class="edit-header">
+      <h3>编辑工伤事故信息</h3>
+      <button onclick="closeEditModal()" title="关闭">&#x2715;</button>
+    </div>
+    <div class="edit-body">
+      <!-- 抬头信息 -->
+      <div class="edit-panel">
+        <div class="edit-panel-header" onclick="toggleEditPanel('header')"><h4>抬头信息</h4><span class="arrow" id="header_arrow">&#x25BC;</span></div>
+        <div class="edit-panel-body" id="header_body">
+          <div class="edit-row"><div class="edit-field"><label>编码</label><input type="text" value="202604200001" readonly></div><div class="edit-field" style="margin-left:16px"><label>部门</label><input type="text" value="人事保卫部" readonly></div></div>
+          <div class="edit-row"><div class="edit-field"><label>编制</label><input type="text" value="李明彦" readonly></div><div class="edit-field" style="margin-left:16px"><label><span class="req">*</span>主题</label><input type="text" value="结构同泽王金玲工伤申报"></div></div>
+        </div>
+      </div>
+      <!-- 工伤信息 -->
+      <div class="edit-panel">
+        <div class="edit-panel-header" onclick="toggleEditPanel('injury')"><h4>工伤信息</h4><span class="arrow" id="injury_arrow">&#x25BC;</span></div>
+        <div class="edit-panel-body" id="injury_body">
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>员工姓名</label><div class="fi"><select disabled><option>王金玲</option></select></div></div><div class="edit-field" style="margin-left:16px"><label><span class="req">*</span>所属部门</label><input type="text" value="结构工区同泽" readonly></div></div>
+          <div class="edit-row"><div class="edit-field"><label>工号</label><input type="text" value="23011451" readonly></div><div class="edit-field" style="margin-left:16px"><label>工种</label><div class="fi"><select><option value="">请选择</option></select></div></div></div>
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>电话号码</label><input type="text" value="15214250288" readonly></div><div class="edit-field" style="margin-left:16px"><label>身份证号</label><input type="text" value="2112821986110" readonly></div></div>
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>事故日期</label><input type="date" value="2025-10-08" readonly></div><div class="edit-field" style="margin-left:16px"><label><span class="req">*</span>保险类型</label><div class="fi"><select disabled><option>商业险</option><option>五险</option><option>五险一金</option></select></div></div></div>
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>伤害部位</label><input type="text" value="右手中指"></div><div class="edit-field" style="margin-left:16px"><label><span class="req">*</span>伤害程度</label><div class="fi"><select><option>轻度</option><option>中度</option><option>重度</option></select></div></div></div>
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>医院名称</label><input type="text" value="大连辽渔医院"></div></div>
+          <div class="edit-row"><div class="edit-field"><label><span class="req">*</span>部门安全员</label><div class="fi"><select><option>王凤龙</option></select></div></div><div class="edit-field" style="margin-left:16px"><label>安全员电话</label><input type="text" value="15942445354" readonly></div></div>
+        </div>
+      </div>
+      <!-- 事故详情 -->
+      <div class="edit-panel">
+        <div class="edit-panel-header" onclick="toggleEditPanel('accident')"><h4>事故详情</h4><span class="arrow" id="accident_arrow">&#x25BC;</span></div>
+        <div class="edit-panel-body" id="accident_body">
+          <div class="edit-row"><div class="edit-field" style="flex-direction:column;align-items:flex-start"><label style="text-align:left;padding-right:0;margin-bottom:6px">事故经过</label><div class="fi" style="width:100%"><textarea rows="5">2025年10月8日11时20分左右，在主厂区西区二跨吊耳库工作期间，受伤人王金玲和同事进行吊耳入库翻转作业，因放于地面的T90吊耳需要调整位置，进行和抬过程中因为力气不足导致吊耳切斜掉落，挤伤王金玲右手中指指尖，经送往大连辽渔医院检查，医生诊断为右手中指远节爪粗隆骨折，伴周围软组织肿胀。</textarea></div></div></div>
+          <div class="edit-row"><div class="edit-field"><label>附件</label><a href="#" class="file-link">0个附件</a></div></div>
+          <div class="edit-row"><div class="edit-field"><label>备注</label><div class="fi"><input type="text" value=""></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="edit-footer">
+      <button class="btn btn-primary" onclick="alert('工伤事故信息已提交')">提交</button>
+      <button class="btn btn-primary" onclick="alert('工伤事故信息已保存')">保存</button>
+      <button class="btn" onclick="closeEditModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+function editWorkInjury(empNo) {
+  document.getElementById('editModal').classList.add('show');
+}
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('show');
+}
+function toggleEditPanel(id) {
+  var body = document.getElementById(id + '_body');
+  var arrow = document.getElementById(id + '_arrow');
+  body.classList.toggle('collapsed');
+  arrow.classList.toggle('collapsed');
+}
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>

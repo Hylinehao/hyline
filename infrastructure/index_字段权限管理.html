@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>字段权限管理</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f0f2f5; display: flex; height: 100vh; overflow: hidden; color: #333; font-size: 13px; }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 20px; justify-content: space-between; }
+    .crumb { font-size: 13px; color: #666; } .crumb b { color: #333; font-weight: 500; } .crumb i { color: #ccc; margin: 0 6px; font-style: normal; }
+    .uinfo { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+    .uavatar { width: 28px; height: 28px; border-radius: 50%; background: #1890ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+    .page { flex: 1; padding: 16px; overflow-y: auto; background: #f5f6f9; }
+    .content-card { background: #fff; border-radius: 4px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    /* Filter */
+    .filter-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-row label { font-size: 13px; color: #333; white-space: nowrap; }
+    .filter-row input, .filter-row select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 6px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 32px; font-family: inherit; }
+    .filter-row input { width: 200px; }
+    .filter-row select { width: 200px; color: #999; }
+    .filter-row input:focus, .filter-row select:focus { border-color: #1890ff; }
+    .filter-row input::placeholder { color: #bbb; }
+    .btn { padding: 6px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid #d9d9d9; background: #fff; transition: all .2s; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; height: 32px; }
+    .btn:hover { border-color: #1890ff; color: #1890ff; }
+    .btn-primary { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .btn-primary:hover { background: #40a9ff; border-color: #40a9ff; color: #fff; }
+    .btn-row { display: flex; gap: 8px; }
+    /* Table */
+    .tbl-wrap { overflow-x: auto; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+    .tbl th { background: #fafafa; padding: 10px 8px; text-align: center; border-bottom: 1px solid #e8e8e8; font-weight: 500; color: #333; white-space: nowrap; }
+    .tbl td { padding: 10px 8px; border-bottom: 1px solid #f0f0f0; color: #555; text-align: center; }
+    .tbl tr:hover td { background: #fafafa; }
+    .empty { text-align: center; color: #bbb; padding: 40px; font-size: 14px; }
+    .link-blue { color: #1890ff; cursor: pointer; text-decoration: none; }
+    .link-blue:hover { text-decoration: underline; }
+    .link-red { color: #ff4d4f; cursor: pointer; text-decoration: none; }
+    .link-red:hover { text-decoration: underline; }
+    /* Pagination */
+    .pager { margin-top: 16px; display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 13px; color: #666; }
+    .pager .pg-btn { padding: 4px 10px; border: 1px solid #d9d9d9; border-radius: 4px; cursor: pointer; background: #fff; font-size: 13px; }
+    .pager .pg-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .pager .pg-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .pager select { border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; }
+    .pager input { width: 50px; border: 1px solid #d9d9d9; border-radius: 4px; padding: 3px 6px; font-size: 13px; outline: none; height: 28px; text-align: center; }
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 1000; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 60px 0; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #fff; border-radius: 8px; width: 90%; max-width: 600px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid #e8e8e8; }
+    .modal-header h3 { font-size: 16px; font-weight: 600; color: #333; }
+    .modal-header .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; }
+    .modal-header .close-btn:hover { color: #333; }
+    .modal-body { padding: 24px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #e8e8e8; }
+    .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+    .form-group { flex: 1; }
+    .form-group label { display: block; font-size: 13px; color: #333; margin-bottom: 6px; }
+    .form-group label .req { color: #ff4d4f; margin-right: 2px; }
+    .form-group input, .form-group select { width: 100%; border: 1px solid #d9d9d9; border-radius: 4px; padding: 7px 12px; font-size: 13px; outline: none; transition: border-color .2s; height: 34px; font-family: inherit; box-sizing: border-box; }
+    .form-group input:focus, .form-group select:focus { border-color: #1890ff; }
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>基础设施</b><i>/</i><b>元数据管理</b><i>/</i><b>字段权限管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="content-card">
+      <!-- Filter -->
+      <div class="filter-row">
+        <label>角色ID</label>
+        <select id="fRoleId">
+          <option value="">请选择角色ID</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+        <label>标的防区表模型ID</label>
+        <input type="text" id="fModelId" placeholder="请输入标的防区表模型ID">
+        <label>打击/隐蔽管控列ID</label>
+        <input type="text" id="fColumnId" placeholder="请输入打击/隐蔽管控列ID">
+        <label>权限类型(1-读写权限, 2-只读权限, 3-脱敏Masking)</label>
+        <select id="fPermType">
+          <option value="">请选择权限类型(1-读写权限, ...</option>
+          <option value="1">1-读写权限</option>
+          <option value="2">2-只读权限</option>
+          <option value="3">3-脱敏Masking</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label>创建时间</label>
+        <input type="date" id="fDateFrom">
+        <span style="color:#999;">-</span>
+        <input type="date" id="fDateTo">
+        <div class="btn-row">
+          <button class="btn" onclick="doSearch()">&#128269; 搜索</button>
+          <button class="btn" onclick="resetFilter()">&#128260; 重置</button>
+        </div>
+      </div>
+      <!-- Table -->
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>主键</th>
+              <th>角色ID</th>
+              <th>标的防区表模型ID</th>
+              <th>打击/隐蔽管控列ID</th>
+              <th>权限类型(1-读写权限, 2-只读权限, 3-脱敏Masking)</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新增/编辑弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">新增字段权限</h3>
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label><span class="req">*</span>角色ID</label>
+          <input type="number" id="mRoleId" placeholder="请输入角色ID" min="1">
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>标的防区表模型ID</label>
+          <input type="number" id="mModelId" placeholder="请输入标的防区表模型ID" min="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label><span class="req">*</span>打击/隐蔽管控列ID</label>
+          <input type="number" id="mColumnId" placeholder="请输入打击/隐蔽管控列ID" min="1">
+        </div>
+        <div class="form-group">
+          <label><span class="req">*</span>权限类型</label>
+          <select id="mPermType">
+            <option value="1">1-读写权限</option>
+            <option value="2">2-只读权限</option>
+            <option value="3">3-脱敏Masking</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="doSave()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var currentPage = 'index_字段权限管理.html';
+
+// ===== 样例数据 =====
+var permData = [];
+(function(){
+  var permTypes = [1, 2, 3];
+  for (var i = 1; i <= 6024; i++) {
+    var colIds = [1197, 5212, 2261, 5213, 2262, 5214, 23, 1198, 5215, 2263];
+    var ci = (i - 1) % colIds.length;
+    permData.push({
+      id: 6025 - i,
+      roleId: 1,
+      modelId: '',
+      columnId: colIds[ci],
+      permType: '',
+      createTime: '2026-07-20 00:29:55'
+    });
+  }
+})();
+
+var editingIdx = -1;
+var pageSize = 10;
+var currentPageNum = 1;
+
+function getFilteredData() {
+  var data = permData.slice();
+  var rid = document.getElementById('fRoleId').value;
+  var mid = document.getElementById('fModelId').value.trim();
+  var cid = document.getElementById('fColumnId').value.trim();
+  var pt = document.getElementById('fPermType').value;
+  var df = document.getElementById('fDateFrom').value;
+  var dt = document.getElementById('fDateTo').value;
+  if (rid) data = data.filter(function(r) { return String(r.roleId) === rid; });
+  if (mid) data = data.filter(function(r) { return String(r.modelId).indexOf(mid) !== -1; });
+  if (cid) data = data.filter(function(r) { return String(r.columnId).indexOf(cid) !== -1; });
+  if (pt) data = data.filter(function(r) { return String(r.permType) === pt; });
+  if (df) data = data.filter(function(r) { return r.createTime >= df; });
+  if (dt) data = data.filter(function(r) { return r.createTime <= dt + ' 23:59:59'; });
+  return data;
+}
+
+function renderTable() {
+  var data = getFilteredData();
+  var tbody = document.getElementById('tbody');
+  if (data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">暂无数据</td></tr>';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+  var total = data.length;
+  var totalPages = Math.ceil(total / pageSize);
+  if (currentPageNum > totalPages) currentPageNum = totalPages;
+  var start = (currentPageNum - 1) * pageSize;
+  var pageData = data.slice(start, start + pageSize);
+
+  var html = '';
+  for (var i = 0; i < pageData.length; i++) {
+    var r = pageData[i];
+    var origIdx = permData.indexOf(r);
+    html += '<tr>';
+    html += '<td>' + r.id + '</td>';
+    html += '<td>' + r.roleId + '</td>';
+    html += '<td>' + (r.modelId || '') + '</td>';
+    html += '<td>' + r.columnId + '</td>';
+    html += '<td>' + (r.permType || '') + '</td>';
+    html += '<td>' + r.createTime + '</td>';
+    html += '<td>';
+    html += '<a class="link-blue" onclick="openEditModal(' + origIdx + ')">编辑</a> ';
+    html += '<a class="link-red" onclick="deleteItem(' + origIdx + ')">删除</a>';
+    html += '</td></tr>';
+  }
+  tbody.innerHTML = html;
+  renderPager(total, totalPages);
+}
+
+function renderPager(total, totalPages) {
+  var pager = document.getElementById('pager');
+  var html = '<span>共 <b>' + total + '</b> 条</span>';
+  html += '<select onchange="changePageSize(this.value)"><option value="10"' + (pageSize===10?' selected':'') + '>10条/页</option><option value="20"' + (pageSize===20?' selected':'') + '>20条/页</option><option value="50"' + (pageSize===50?' selected':'') + '>50条/页</option></select>';
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum-1) + ')" ' + (currentPageNum<=1?'disabled':'') + '>&lt;</button>';
+  for (var p = 1; p <= Math.min(totalPages, 6); p++) {
+    html += '<button class="pg-btn' + (p === currentPageNum ? ' active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+  }
+  if (totalPages > 6) {
+    html += '<button class="pg-btn" disabled>...</button>';
+    html += '<button class="pg-btn' + (totalPages === currentPageNum ? ' active' : '') + '" onclick="goPage(' + totalPages + ')">' + totalPages + '</button>';
+  }
+  html += '<button class="pg-btn" onclick="goPage(' + (currentPageNum+1) + ')" ' + (currentPageNum>=totalPages?'disabled':'') + '>&gt;</button>';
+  html += '<span>前往</span><input type="number" id="goPageInput" value="' + currentPageNum + '" min="1" max="' + totalPages + '">';
+  html += '<button class="pg-btn" onclick="goPage(parseInt(document.getElementById(\'goPageInput\').value))">页</button>';
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  var data = getFilteredData();
+  var totalPages = Math.ceil(data.length / pageSize);
+  if (p < 1) p = 1;
+  if (p > totalPages) p = totalPages;
+  currentPageNum = p;
+  renderTable();
+}
+
+function changePageSize(val) {
+  pageSize = parseInt(val);
+  currentPageNum = 1;
+  renderTable();
+}
+
+function doSearch() { currentPageNum = 1; renderTable(); }
+
+function resetFilter() {
+  document.getElementById('fRoleId').value = '';
+  document.getElementById('fModelId').value = '';
+  document.getElementById('fColumnId').value = '';
+  document.getElementById('fPermType').value = '';
+  document.getElementById('fDateFrom').value = '';
+  document.getElementById('fDateTo').value = '';
+  currentPageNum = 1;
+  renderTable();
+}
+
+function openAddModal() {
+  editingIdx = -1;
+  document.getElementById('modalTitle').textContent = '新增字段权限';
+  document.getElementById('mRoleId').value = '';
+  document.getElementById('mModelId').value = '';
+  document.getElementById('mColumnId').value = '';
+  document.getElementById('mPermType').value = '1';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function openEditModal(idx) {
+  editingIdx = idx;
+  var r = permData[idx];
+  document.getElementById('modalTitle').textContent = '编辑字段权限';
+  document.getElementById('mRoleId').value = r.roleId;
+  document.getElementById('mModelId').value = r.modelId || '';
+  document.getElementById('mColumnId').value = r.columnId;
+  document.getElementById('mPermType').value = r.permType || '1';
+  document.getElementById('modalOverlay').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  editingIdx = -1;
+}
+
+function doSave() {
+  var roleId = document.getElementById('mRoleId').value.trim();
+  var modelId = document.getElementById('mModelId').value.trim();
+  var columnId = document.getElementById('mColumnId').value.trim();
+  if (!roleId) { alert('请输入角色ID'); return; }
+  if (!columnId) { alert('请输入打击/隐蔽管控列ID'); return; }
+  var now = new Date();
+  var dateStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+  var record = {
+    roleId: parseInt(roleId),
+    modelId: modelId ? parseInt(modelId) : '',
+    columnId: parseInt(columnId),
+    permType: parseInt(document.getElementById('mPermType').value),
+    createTime: dateStr
+  };
+  if (editingIdx >= 0) {
+    record.id = permData[editingIdx].id;
+    permData[editingIdx] = record;
+    alert('编辑成功');
+  } else {
+    record.id = permData.length > 0 ? Math.max.apply(null, permData.map(function(r){return r.id;})) + 1 : 1;
+    permData.push(record);
+    alert('新增成功');
+  }
+  closeModal();
+  renderTable();
+}
+
+function deleteItem(idx) {
+  if (confirm('确认删除该字段权限记录？')) {
+    permData.splice(idx, 1);
+    renderTable();
+  }
+}
+
+renderTable();
+</script>
+<script src="../menu.js"></script>
+</body>
+</html>

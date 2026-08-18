@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>面试管理</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:#f0f2f5;display:flex;height:100vh;overflow:hidden;color:#333;font-size:13px}.menu-level1{width:80px;min-width:80px;background:#001529;height:100vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center}.menu-level1 .logo{color:#fff;font-size:17px;font-weight:bold;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.1);width:100%;text-align:center;margin-bottom:6px}.menu-level1 .mi{width:100%;padding:11px 0;text-align:center;color:rgba(255,255,255,.65);cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level1 .mi:hover{color:#fff;background:rgba(24,144,255,.15)}.menu-level1 .mi.active{color:#fff;background:#1890ff;border-left-color:#1890ff;font-weight:500}.menu-level2{width:200px;min-width:200px;background:#fff;height:100vh;overflow-y:auto;border-right:1px solid #e8e8e8;padding-top:8px}.menu-level2 .grp{margin-bottom:4px}.menu-level2 .grp-title{padding:10px 16px 4px;font-size:12px;color:#999;font-weight:600;letter-spacing:1px}.menu-level2 .mi{padding:9px 16px 9px 24px;color:#333;cursor:pointer;font-size:13px;transition:all .2s;border-left:3px solid transparent}.menu-level2 .mi:hover{color:#1890ff;background:#e6f7ff}.menu-level2 .mi.active{color:#1890ff;background:#e6f7ff;border-left-color:#1890ff;font-weight:500}.main{flex:1;display:flex;flex-direction:column;overflow:hidden}.header{height:48px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;padding:0 20px;justify-content:space-between}.crumb{font-size:13px;color:#666}.crumb b{color:#333;font-weight:500}.crumb i{color:#ccc;margin:0 6px;font-style:normal}.uinfo{display:flex;align-items:center;gap:8px;font-size:13px;color:#666}.uavatar{width:28px;height:28px;border-radius:50%;background:#1890ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}.page{flex:1;padding:16px;overflow-y:auto}.card{background:#fff;border-radius:4px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}.toolbar-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.toolbar-right{display:flex;gap:8px;flex-wrap:wrap}.toolbar label{font-size:13px;color:#333;white-space:nowrap}select,input[type="text"]{border:1px solid #d9d9d9;border-radius:4px;padding:5px 10px;font-size:13px;outline:none;transition:border-color .2s;height:30px;font-family:inherit}select:focus,input[type="text"]:focus{border-color:#1890ff}select{width:240px}.btn{padding:5px 14px;border-radius:4px;font-size:13px;cursor:pointer;border:1px solid #d9d9d9;background:#fff;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.btn:hover{border-color:#1890ff;color:#1890ff}.btn-primary{background:#1890ff;color:#fff;border-color:#1890ff}.btn-primary:hover{background:#40a9ff;border-color:#40a9ff;color:#fff}.btn-link{border:none;background:none;color:#1890ff;padding:2px 6px;cursor:pointer;font-size:13px}.btn-link:hover{color:#40a9ff;text-decoration:underline}.btn-link.danger{color:#ff4d4f}.btn-link.danger:hover{color:#ff7875}.tbl-wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{background:#fafafa;padding:10px 12px;text-align:left;border:1px solid #e8e8e8;font-weight:500;color:#333;white-space:nowrap}.tbl td{padding:10px 12px;border:1px solid #e8e8e8;color:#555}.tbl tr:hover td{background:#f5f5f5}.pager{margin-top:16px;display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;color:#666}.pager .pg-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;cursor:pointer;background:#fff}.pager .pg-btn:hover{border-color:#1890ff;color:#1890ff}.pager .pg-btn.active{background:#1890ff;color:#fff;border-color:#1890ff}.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px}.tag-green{background:#f6ffed;color:#52c41a}.tag-red{background:#fff2f0;color:#ff4d4f}.tag-blue{background:#e6f7ff;color:#1890ff}.tag-yellow{background:#fefce8;color:#ca8a04}.tag-gray{background:#f5f5f5;color:#999}.radio-group{display:inline-flex;border:1px solid #d9d9d9;border-radius:4px;overflow:hidden}.radio-group label{padding:5px 14px;cursor:pointer;font-size:13px;border-right:1px solid #d9d9d9;background:#fff;transition:all .2s}.radio-group label:last-child{border-right:none}.radio-group label.active{background:#1890ff;color:#fff}.toggle{background:#f3f4f6;border-radius:5px;display:inline-flex;margin-left:12px}.toggle div{display:flex;align-items:center;justify-content:center;width:30px;height:30px;cursor:pointer;font-size:14px}.toggle div.active{background:#1d4ed8;color:#fff;border-radius:5px}.interview-card{border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:10px}.interview-card .ic-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.interview-card .ic-header .time{font-size:18px;font-weight:500;color:#000;padding-right:10px;border-right:1px solid #e5e7eb}.interview-card .ic-header .info{color:#6b7280;font-size:14px}.interview-card .ic-row{display:flex;gap:20px;margin:6px 0}.interview-card .ic-row span:first-child{color:#6b7280;width:80px;display:inline-block}.interview-card .ic-row span:last-child{color:#000;margin-left:20px}.cancel-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:16px;margin:10px 0;display:flex;gap:12px;align-items:flex-start}.cancel-box h4{font-size:13px;font-weight:700;color:#1e293b;margin-bottom:4px}.cancel-box p{font-size:13px;color:#475569}
+  </style>
+</head>
+<body>
+<div class="main">
+  <div class="header">
+    <div class="crumb"><b>招聘</b><i>/</i><b>甄选管理</b><i>/</i><b>面试管理</b></div>
+    <div class="uinfo"><span>管理员</span><div class="uavatar">管</div></div>
+  </div>
+  <div class="page">
+    <div class="card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label>面试时间：</label>
+          <div class="radio-group" id="dayGroup">
+            <label onclick="setDay(this,'today')">今天</label>
+            <label onclick="setDay(this,'tomorrow')">明天</label>
+            <label onclick="setDay(this,'thisweek')">本周</label>
+            <label class="active" onclick="setDay(this,'thismonth')">本月</label>
+            <label onclick="setDay(this,'all')">全部</label>
+          </div>
+          <input type="text" id="txtPost" placeholder="请输入应聘岗位" style="width:240px">
+          <select id="selStatus"><option value="">请选择面试状态</option><option value="0">待确认</option><option value="1">已取消</option><option value="2">已完成</option><option value="3">已接受</option></select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" onclick="doSearch()">&#128269; 查询</button>
+          <button class="btn" onclick="doReset()">&#128260; 重置</button>
+          <div class="toggle" id="toggleView"><div class="active" onclick="switchView('list')">&#9776;</div><div onclick="switchView('table')">&#9783;</div></div>
+        </div>
+      </div>
+      <!-- 卡片模式 -->
+      <div id="listView"></div>
+      <!-- 表格模式 -->
+      <div id="tableView" style="display:none">
+        <div class="tbl-wrap">
+          <table class="tbl"><thead><tr>
+            <th>面试时间</th><th>面试方式</th><th>应聘者</th><th>接收状态</th><th>应聘岗位</th><th>安排人</th><th>联系方式</th><th>邮箱</th><th>面试官</th><th style="width:180px">操作</th>
+          </tr></thead><tbody id="tbody"></tbody></table>
+        </div>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+<script>
+// ===== 演示数据 =====
+var interviewData = [
+  { id:1, time:'09:00', date:'2026-08-07', mode:'现场面试', name:'张三', post:'船舶电工', status:3, person:'李四', phone:'138****1234', email:'zhangsan@email.com', interviewer:'王总' },
+  { id:2, time:'10:30', date:'2026-08-07', mode:'视频面试', name:'李四', post:'涂装工', status:2, person:'王五', phone:'139****5678', email:'lisi@email.com', interviewer:'赵总' },
+  { id:3, time:'14:00', date:'2026-08-08', mode:'电话面试', name:'王五', post:'焊工', status:0, person:'赵六', phone:'137****9012', email:'wangwu@email.com', interviewer:'钱总' },
+  { id:4, time:'15:30', date:'2026-08-09', mode:'现场面试', name:'赵六', post:'管工', status:3, person:'孙七', phone:'136****3456', email:'zhaoliu@email.com', interviewer:'孙总' },
+  { id:5, time:'09:30', date:'2026-08-10', mode:'视频面试', name:'孙七', post:'质量检验员', status:1, person:'周八', phone:'135****7890', email:'sunqi@email.com', interviewer:'李总' },
+  { id:6, time:'11:00', date:'2026-08-12', mode:'现场面试', name:'周八', post:'船舶设计师', status:0, person:'吴九', phone:'134****1234', email:'zhouba@email.com', interviewer:'王总' },
+  { id:7, time:'14:30', date:'2026-08-15', mode:'电话面试', name:'吴九', post:'安全员', status:3, person:'郑十', phone:'133****5678', email:'wujiu@email.com', interviewer:'赵总' },
+  { id:8, time:'16:00', date:'2026-08-18', mode:'视频面试', name:'郑十', post:'起重工', status:2, person:'张三', phone:'132****9012', email:'zhengshi@email.com', interviewer:'钱总' }
+];
+
+var statusMap = {0:'待确认',1:'已取消',2:'已完成',3:'已接受'};
+var statusCls = {0:'tag-yellow',1:'tag-gray',2:'tag-green',3:'tag-blue'};
+var currentView = 'list';
+var currentDay = 'thismonth';
+
+function renderList(data) {
+  var html = '';
+  if (!data || data.length === 0) {
+    html = '<div style="text-align:center;color:#999;padding:40px;">暂无面试安排</div>';
+  } else {
+    for (var i = 0; i < data.length; i++) {
+      var r = data[i];
+      html += '<div class="interview-card">';
+      html += '<div class="ic-header">';
+      html += '<span class="time">' + r.time + '</span>';
+      html += '<span class="info">' + r.date + ' | ' + r.mode + '</span>';
+      html += '<span class="tag ' + statusCls[r.status] + '">' + statusMap[r.status] + '</span>';
+      html += '</div>';
+      html += '<div class="ic-row"><span>应聘者</span><span>' + r.name + '</span></div>';
+      html += '<div class="ic-row"><span>应聘岗位</span><span>' + r.post + '</span></div>';
+      html += '<div class="ic-row"><span>面试官</span><span>' + r.interviewer + '</span></div>';
+      html += '<div class="ic-row"><span>联系方式</span><span>' + r.phone + '</span></div>';
+      html += '</div>';
+    }
+  }
+  document.getElementById('listView').innerHTML = html;
+}
+
+function renderTable(data) {
+  var tbody = document.getElementById('tbody');
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#999;padding:40px;">暂无数据</td></tr>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var r = data[i];
+    html += '<tr>';
+    html += '<td>' + r.date + ' ' + r.time + '</td>';
+    html += '<td>' + r.mode + '</td>';
+    html += '<td>' + r.name + '</td>';
+    html += '<td><span class="tag ' + statusCls[r.status] + '">' + statusMap[r.status] + '</span></td>';
+    html += '<td>' + r.post + '</td>';
+    html += '<td>' + r.person + '</td>';
+    html += '<td>' + r.phone + '</td>';
+    html += '<td>' + r.email + '</td>';
+    html += '<td>' + r.interviewer + '</td>';
+    html += '<td>';
+    html += '<button class="btn-link" onclick="alert(\'查看详情\')">查看</button>';
+    if (r.status === 0) html += '<button class="btn-link success" onclick="alert(\'确认面试\')">确认</button>';
+    if (r.status !== 1 && r.status !== 2) html += '<button class="btn-link danger" onclick="alert(\'取消面试\')">取消</button>';
+    html += '</td>';
+    html += '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+function render() {
+  var filtered = interviewData;
+  if (currentDay === 'today') filtered = interviewData.filter(function(r){return r.date==='2026-08-07';});
+  else if (currentDay === 'tomorrow') filtered = interviewData.filter(function(r){return r.date==='2026-08-08';});
+  else if (currentDay === 'thisweek') filtered = interviewData.filter(function(r){return r.date<='2026-08-12';});
+  renderList(filtered);
+  renderTable(filtered);
+}
+
+function setDay(el, day) {
+  currentDay = day;
+  var labels = document.querySelectorAll('#dayGroup label');
+  for (var i = 0; i < labels.length; i++) labels[i].classList.remove('active');
+  el.classList.add('active');
+  render();
+}
+
+function switchView(view) {
+  currentView = view;
+  var toggle = document.querySelectorAll('#toggleView div');
+  for (var i = 0; i < toggle.length; i++) toggle[i].classList.remove('active');
+  if (view === 'list') { toggle[0].classList.add('active'); document.getElementById('listView').style.display=''; document.getElementById('tableView').style.display='none'; }
+  else { toggle[1].classList.add('active'); document.getElementById('listView').style.display='none'; document.getElementById('tableView').style.display=''; }
+}
+
+function doSearch() {
+  var post = document.getElementById('txtPost').value.trim().toLowerCase();
+  var status = document.getElementById('selStatus').value;
+  var filtered = interviewData.filter(function(r) {
+    if (post && r.post.toLowerCase().indexOf(post) === -1) return false;
+    if (status !== '' && r.status != status) return false;
+    return true;
+  });
+  renderList(filtered);
+  renderTable(filtered);
+}
+
+function doReset() {
+  document.getElementById('txtPost').value = '';
+  document.getElementById('selStatus').value = '';
+  render();
+}
+
+// 初始化
+render();
+</script>
+<script src="../../../menu.js"></script>
+</body>
+</html>
